@@ -22,6 +22,7 @@ function saveFilters() {
   if (state.tier !== 'all') query.set('tier', state.tier);
   if (state.query) query.set('q', state.query);
   if (state.view !== 'services') query.set('view', state.view);
+  if (params.has('configPreview')) query.set('configPreview', '1');
   history.replaceState(null, '', location.pathname + (query.size ? `?${query}` : '') + location.hash);
 }
 

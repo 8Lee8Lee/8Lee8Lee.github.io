@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "typography": {
+    "font": "Noto Sans KR",
+    "headingFont": "Noto Sans KR",
+    "headingStyle": "normal",
+    "scale": {
+      "t1": {
+        "size": 30,
+        "line": 40
+      },
+      "t2": {
+        "size": 26,
+        "line": 35
+      },
+      "t3": {
+        "size": 22,
+        "line": 31
+      },
+      "t4": {
+        "size": 20,
+        "line": 29
+      },
+      "t5": {
+        "size": 17,
+        "line": 25.5
+      },
+      "t6": {
+        "size": 15,
+        "line": 22.5
+      },
+      "t7": {
+        "size": 13,
+        "line": 19.5
+      }
+    },
+    "display": {
+      "desktop": 56,
+      "mobile": 36
+    }
+  },
+  "colors": {
+    "grey": {
+      "50": "#f9fafb",
+      "100": "#f2f4f6",
+      "200": "#e5e8eb",
+      "300": "#d1d6db",
+      "400": "#b0b8c1",
+      "500": "#8b95a1",
+      "600": "#6b7684",
+      "700": "#4e5968",
+      "800": "#333d4b",
+      "900": "#191f28"
+    },
+    "blue": {
+      "50": "#e8f3ff",
+      "100": "#c9e2ff",
+      "200": "#90c2ff",
+      "300": "#64a8ff",
+      "400": "#4593fc",
+      "500": "#3182f6",
+      "600": "#2272eb",
+      "700": "#1b64da",
+      "800": "#1957c2",
+      "900": "#194aa6"
+    },
+    "roles": {
+      "primary": "blue500",
+      "primaryHover": "blue600",
+      "primaryStrong": "blue900",
+      "primarySoft": "blue50",
+      "accent": "blue200",
+      "background": "grey50",
+      "surface": "#ffffff",
+      "text": "grey900",
+      "body": "grey700",
+      "muted": "grey600",
+      "border": "grey200"
+    }
+  },
+  "layout": {
+    "spacingUnit": 4,
+    "radius": 12,
+    "controlHeight": 48
+  },
+  "brand": {
+    "name": "정글메이커",
+    "text": "junglemaker.",
+    "font": "DM Sans",
+    "textSize": 27,
+    "textWeight": 800,
+    "logoHeight": 34,
+    "logoMobileHeight": 28
+  },
+  "images": {
+    "logo": {
+      "url": "",
+      "alt": "정글메이커"
+    },
+    "favicon": {
+      "url": "",
+      "alt": ""
+    },
+    "homeHero": {
+      "url": "",
+      "alt": "정글메이커 글로벌 마케팅"
+    },
+    "ctaBackground": {
+      "url": "",
+      "alt": ""
+    }
+  },
+  "navigation": [
+    {
+      "label": "서비스",
+      "url": "./#services"
+    },
+    {
+      "label": "일하는 방식",
+      "url": "./#approach"
+    },
+    {
+      "label": "견적 안내",
+      "url": "estimate.html"
+    }
+  ]
+}
