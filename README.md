@@ -36,6 +36,16 @@ npm run dev
 
 GitHub Actions를 설정하기 전에도 `main` 루트에서 배포하도록 기존 Pages 설정이 되어 있으면 정적 파일로 동작합니다. Actions 배포는 `dist/`의 공개 파일만 업로드합니다.
 
+## 디자인 시스템과 설정
+
+- 설정 화면: `/config.html`. Text 1~7, 행간, 글꼴, 그레이·블루 팔레트, 역할별 색상, 버튼·입력창 높이와 모서리, 로고·이미지·공통 메뉴를 관리합니다.
+- 공통 설정 원본: `data/site-config.json`. 설정 페이지에서 **설정 복사 → GitHub에서 저장 → 기존 JSON 전체를 교체 → Commit changes**로 반영합니다. 이 화면의 미리보기와 브라우저 초안 저장만으로 공개 사이트 설정은 변경되지 않습니다. 별도 비밀 키나 관리자 비밀번호를 프런트엔드에 넣지 않습니다.
+- `assets/theme-core.js`는 검증과 CSS 변수 변환을 담당합니다. `scripts/build_tokens.js`는 배포 시 설정 파일에서 `assets/design-tokens.css`를 생성합니다. `assets/design-system.css`가 각 컴포넌트를 이 토큰에 연결합니다. 새 페이지에도 세 스타일시트와 `assets/site-config.js`를 포함하면 같은 설정을 사용합니다.
+- Text 1~7의 기본 크기·행간과 Grey/Blue 팔레트는 공개 [TDS Typography](https://tossmini-docs.toss.im/tds-mobile/foundation/typography/) 및 [TDS Colors](https://tossmini-docs.toss.im/tds-mobile/foundation/colors/)를 참고합니다. 폰트는 공개 웹폰트를 사용하며, 메인 배너의 Display 크기, 간격과 모서리 등은 이 사이트의 확장입니다. 토스의 공식 서비스나 전체 TDS 컴포넌트 라이브러리라는 의미는 아닙니다.
+- 역할 색상에는 `grey900`, `blue500` 같은 팔레트 참조 또는 `#3182f6` 형태의 HEX 값을 지정합니다. 값은 검증하고 허용한 필드만 적용합니다.
+- 일반 이미지는 HTTPS 직접 이미지 주소 또는 `assets/` 경로를 입력합니다. 드라이브 이미지 공유 링크도 지원하며, `scripts/sync_assets.py`가 **로그아웃 상태에서 다운로드할 수 있는 파일**을 배포할 때 `assets/managed/`로 복사합니다. 링크에 대한 접근 권한은 자동 변경하지 않습니다. PNG/JPEG/WebP/GIF/SVG/ICO, 파일당 최대 5 MB를 지원합니다. 첫 배포 전 드라이브 주소의 미리보기는 대체 화면을 표시합니다. 다운로드가 실패하면 배포를 중단하여 현재 공개 사이트를 보존합니다.
+- 원본 이미지를 드라이브에서 교체해도 파일 ID를 유지하면 예약 배포 때 새 파일이 반영됩니다. 파일 ID가 바뀌면 설정 주소를 갱신해야 합니다. 비공개 Drive 파일은 현재의 인증 없는 배포에서 가져올 수 없습니다.
+
 ## 기존 사이트 복구
 
 기존 포트폴리오와 capture 도구는 교체 커밋 전 이력에 남아 있습니다. 기존 기준 커밋은 `1d2f98570c988e119a0d66e1d902db35459aed1c`입니다. 다른 저장소인 meta-ad-tracker와 meta-ad-downloader는 변경하지 않았습니다.
