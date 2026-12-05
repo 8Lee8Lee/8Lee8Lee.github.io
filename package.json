@@ -1,0 +1,11 @@
+{
+  "name": "junglemaker-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "python3 scripts/build.py",
+    "sync": "python3 scripts/sync_sheet.py",
+    "dev": "python3 -m http.server 4173 --bind 0.0.0.0"
+  }
+}
