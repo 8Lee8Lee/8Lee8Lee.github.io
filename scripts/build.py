@@ -1,6 +1,8 @@
 """Create a Pages artifact with a strict allow-list of public files."""
 import json
+import hashlib
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -17,4 +19,19 @@ for name in ("index.html", "estimate.html", "config.html", "404.html", ".nojekyl
 for name in ("assets", "data"):
     shutil.copytree(ROOT / name, DESTINATION / name)
 subprocess.run(["node",str(ROOT / "scripts" / "build_tokens.js"),str(DESTINATION / "assets" / "design-tokens.css")],check=True)
+asset_files=sorted(path for path in (DESTINATION / "assets").rglob("*") if path.is_file())
+digest=hashlib.sha256()
+for path in asset_files:
+    digest.update(str(path.relative_to(DESTINATION)).encode())
+    digest.update(path.read_bytes())
+version=digest.hexdigest()[:12]
+# Keep module imports and entry assets on the same cache version.
+for path in (DESTINATION / "assets").glob("*.js"):
+    content=path.read_text(encoding="utf-8")
+    content=re.sub(r"(\bfrom\s*['\"])(\./[^'\"?]+\.js)(['\"])",lambda match:match[1]+match[2]+"?v="+version+match[3],content)
+    path.write_text(content,encoding="utf-8")
+for path in DESTINATION.glob("*.html"):
+    content=path.read_text(encoding="utf-8")
+    content=re.sub(r"(\b(?:src|href)=['\"])(assets/[^'\"?]+\.(?:css|js|svg))(['\"])",lambda match:match[1]+match[2]+"?v="+version+match[3],content)
+    path.write_text(content,encoding="utf-8")
 print(f"Built site with {len(catalog['services'])} pricing rows in dist/.")
