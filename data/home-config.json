@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "specs": {
+    "heroBannerPx": "1920x760 (최소 1440x570 권장 · 가로:세로 약 2.5:1)",
+    "heroMobilePx": "1080x1200 (선택 · 미입력 시 PC 이미지 중앙 크롭)",
+    "partnerLogoPx": "높이 32px 통일 (원본 세로 80px 이상 투명 PNG 또는 SVG 권장)",
+    "tierSquarePx": "800x800 (1:1 정사각형 · 최소 600x600 권장)"
+  },
+  "heroImages": [
+    {
+      "url": "",
+      "mobileUrl": "",
+      "alt": "정글메이커 북미 시장 진출 메인 배너",
+      "eyebrow": "NORTH AMERICA GROWTH PARTNER",
+      "title": "브랜드의 다음 무대,\n북미 시장에서.",
+      "description": "진출 전략부터 아마존·Shopify·TikTok Shop 운영, 콘텐츠와 광고까지.\n우리 브랜드 단계에 맞는 실행 범위와 견적을 먼저 확인해 보세요."
+    }
+  ],
+  "partnerLogos": [
+    {
+      "name": "Amazon",
+      "url": "https://drive.google.com/file/d/1dYU52pPVLxnI17UYzwri2RZQXp7GgGo5/view?usp=drive_link"
+    },
+    {
+      "name": "Shopify",
+      "url": "https://drive.google.com/file/d/1u-otpp4VxprWyLWoAj7BlRXsewQH05cP/view?usp=drive_link"
+    },
+    {
+      "name": "TikTok Shop",
+      "url": "https://drive.google.com/file/d/1Jm3WFgipX-OdD6Hn1h2I41eiBPMVE14d/view?usp=drive_link"
+    },
+    {
+      "name": "Meta",
+      "url": "https://drive.google.com/file/d/1N_J7DY9waHPgD8lKCZuyjzIFQeOyhkes/view?usp=drive_link"
+    }
+  ],
+  "tierCards": [
+    {
+      "tier": 1,
+      "label": "Tier 1",
+      "title": "올인원 풀스케일",
+      "summary": "자사몰·아마존·틱톡샵 전 채널 통합 진출",
+      "imageUrl": "",
+      "alt": "Tier 1 올인원 풀스케일 대표 이미지",
+      "solidColor": "#040d23"
+    },
+    {
+      "tier": 2,
+      "label": "Tier 2",
+      "title": "자사몰 풀마케팅",
+      "summary": "Shopify 구축 + 법인·물류 + 멀티채널 광고",
+      "imageUrl": "",
+      "alt": "Tier 2 자사몰 풀마케팅 대표 이미지",
+      "solidColor": "#12194a"
+    },
+    {
+      "tier": 3,
+      "label": "Tier 3",
+      "title": "자사몰 그로스",
+      "summary": "전담 PM 기반 Shopify + Meta 광고·시딩",
+      "imageUrl": "",
+      "alt": "Tier 3 자사몰 그로스 대표 이미지",
+      "solidColor": "#222972"
+    },
+    {
+      "tier": 4,
+      "label": "Tier 4",
+      "title": "아마존 집중 성장",
+      "summary": "아마존 입점·운영 + A+ 제작·초기 광고",
+      "imageUrl": "",
+      "alt": "Tier 4 아마존 집중 성장 대표 이미지",
+      "solidColor": "#35369b"
+    },
+    {
+      "tier": 5,
+      "label": "Tier 5",
+      "title": "아마존 라이트",
+      "summary": "아마존 핵심 세팅 및 수수료 연계 실행",
+      "imageUrl": "",
+      "alt": "Tier 5 아마존 라이트 대표 이미지",
+      "solidColor": "#4945c2"
+    }
+  ]
+}

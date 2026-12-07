@@ -41,40 +41,40 @@
   },
   "colors": {
     "grey": {
-      "50": "#f9fafb",
-      "100": "#f2f4f6",
-      "200": "#e5e8eb",
-      "300": "#d1d6db",
-      "400": "#b0b8c1",
-      "500": "#8b95a1",
-      "600": "#6b7684",
-      "700": "#4e5968",
-      "800": "#333d4b",
-      "900": "#191f28"
+      "50": "#f8f9fc",
+      "100": "#f2f4f7",
+      "200": "#e5e7eb",
+      "300": "#d1d5db",
+      "400": "#9ca3af",
+      "500": "#757575",
+      "600": "#5e6472",
+      "700": "#424656",
+      "800": "#212121",
+      "900": "#040d23"
     },
     "blue": {
-      "50": "#e8f3ff",
-      "100": "#c9e2ff",
-      "200": "#90c2ff",
-      "300": "#64a8ff",
-      "400": "#4593fc",
-      "500": "#3182f6",
-      "600": "#2272eb",
-      "700": "#1b64da",
-      "800": "#1957c2",
-      "900": "#194aa6"
+      "50": "#f0effc",
+      "100": "#e0defa",
+      "200": "#c2bdf5",
+      "300": "#9991ed",
+      "400": "#6c64dc",
+      "500": "#4945c2",
+      "600": "#3b37ad",
+      "700": "#2e2b8f",
+      "800": "#1e225e",
+      "900": "#040d23"
     },
     "roles": {
       "primary": "blue500",
       "primaryHover": "blue600",
       "primaryStrong": "blue900",
       "primarySoft": "blue50",
-      "accent": "blue200",
-      "background": "grey50",
+      "accent": "#ff9900",
+      "background": "#ffffff",
       "surface": "#ffffff",
-      "text": "grey900",
+      "text": "grey800",
       "body": "grey700",
-      "muted": "grey600",
+      "muted": "grey500",
       "border": "grey200"
     }
   },
@@ -89,12 +89,12 @@
     "font": "DM Sans",
     "textSize": 27,
     "textWeight": 800,
-    "logoHeight": 34,
-    "logoMobileHeight": 28
+    "logoHeight": 38,
+    "logoMobileHeight": 30
   },
   "images": {
     "logo": {
-      "url": "",
+      "url": "https://drive.google.com/file/d/1vm9itIV7aWLFGXfap7sSNrZItzmdNUTe/view?usp=drive_link",
       "alt": "정글메이커"
     },
     "favicon": {
@@ -113,15 +113,11 @@
   "navigation": [
     {
       "label": "서비스",
-      "url": "./#services"
+      "url": "#tier-section"
     },
     {
-      "label": "일하는 방식",
-      "url": "./#approach"
-    },
-    {
-      "label": "견적 안내",
-      "url": "estimate.html"
+      "label": "How to work",
+      "url": "#how-to-work"
     }
   ]
 }

@@ -1,4 +1,16 @@
 {
   "version": 1,
-  "assets": {}
+  "assets": {
+    "logo": {
+      "source": "https://drive.google.com/file/d/1vm9itIV7aWLFGXfap7sSNrZItzmdNUTe/view?usp=drive_link",
+      "path": "assets/managed/logo-c890b4d3f8b8.png"
+    }
+  },
+  "urls": {
+    "https://drive.google.com/file/d/1vm9itIV7aWLFGXfap7sSNrZItzmdNUTe/view?usp=drive_link": "assets/managed/logo-c890b4d3f8b8.png",
+    "https://drive.google.com/file/d/1dYU52pPVLxnI17UYzwri2RZQXp7GgGo5/view?usp=drive_link": "assets/managed/partner-0-cb710888ce52.png",
+    "https://drive.google.com/file/d/1u-otpp4VxprWyLWoAj7BlRXsewQH05cP/view?usp=drive_link": "assets/managed/partner-1-387bd9446c36.png",
+    "https://drive.google.com/file/d/1Jm3WFgipX-OdD6Hn1h2I41eiBPMVE14d/view?usp=drive_link": "assets/managed/partner-2-c63eab57fc8b.png",
+    "https://drive.google.com/file/d/1N_J7DY9waHPgD8lKCZuyjzIFQeOyhkes/view?usp=drive_link": "assets/managed/partner-3-d4b5c242a9ef.png"
+  }
 }

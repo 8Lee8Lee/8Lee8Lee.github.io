@@ -30,9 +30,9 @@ function applyImage(config,slot,selector,className) {
 }
 function applyNavigation(config) {
   for(const selector of ['.desktop-nav','#mobile-nav']){
-    const nav=document.querySelector(selector); if(!nav)return;
+    const nav=document.querySelector(selector); if(!nav)continue;
     nav.replaceChildren(...config.navigation.map(item=>{const a=document.createElement('a');a.textContent=item.label;a.href=new URL(item.url,baseUrl).href;if(a.pathname===location.pathname&&!a.hash)a.setAttribute('aria-current','page');return a;}));
-    if(selector==='#mobile-nav') {const cta=document.createElement('a');cta.textContent='견적 받으러 가기 ↗';cta.href=new URL('estimate.html',baseUrl).href;nav.append(cta);}
+    if(selector==='#mobile-nav' && document.body.classList.contains('quote-page')) {const cta=document.createElement('a');cta.textContent='메인으로 ←';cta.href=new URL('./',baseUrl).href;nav.append(cta);}
   }
 }
 export function applyConfig(input) {
