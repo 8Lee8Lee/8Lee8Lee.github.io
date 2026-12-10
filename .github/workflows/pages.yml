@@ -21,12 +21,12 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v6
-      - name: Read public pricing sheet
+      - name: Read service, package and tier DB
         run: python3 scripts/sync_sheet.py --allow-cache
       - name: Prepare image sources
         run: python3 scripts/sync_assets.py
-      - name: Verify design configuration
-        run: node --test tests/theme.test.js
+      - name: Verify catalog and design configuration
+        run: npm test
       - name: Build public files
         run: python3 scripts/build.py
       - name: Upload Pages artifact
