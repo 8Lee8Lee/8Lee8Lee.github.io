@@ -1,19 +1,12 @@
-import {SHEET_ID, SHEET_GID, SOURCE_COLUMNS, groupServices, filterGroups, priceSummary, tierStatus, escapeHtml as h, googleResponseToServices} from './catalog.js';
+import {SHEET_ID, SHEETS, BILLING_LABELS, buildCatalog, validateCatalog, parseCSV, filterItems, priceSummary, tierMembership, won, escapeHtml as h} from './catalog.js';
 
 const params = new URLSearchParams(location.search);
-const state = {
-  category: params.get('category') || '전체',
-  tier: /^[1-5]$/.test(params.get('tier')) ? params.get('tier') : 'all',
-  query: params.get('q') || '', view: params.get('view') === 'tiers' ? 'tiers' : 'services',
-};
+const state = {category: params.get('category') || '전체', tier: params.get('tier') || 'all', query: params.get('q') || '', view: ['packages', 'tiers'].includes(params.get('view')) ? params.get('view') : 'services'};
 const results = document.getElementById('service-results');
 const status = document.getElementById('data-status');
 const refresh = document.getElementById('refresh-data');
 const search = document.getElementById('service-search');
-let catalog = null;
-let groups = [];
-let loading = false;
-let toastTimer;
+let catalog = null, loading = false, toastTimer;
 search.value = state.query;
 
 function saveFilters() {
@@ -28,152 +21,145 @@ function saveFilters() {
 
 function updateStatus(live) {
   if (!catalog) return;
-  const date = new Date(catalog.updatedAt).toLocaleDateString('ko-KR', {timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'}).replace(/\.\s*/g, '.').replace(/\.$/, '');
-  status.textContent = live ? `최신 가격 · ${date}` : `저장된 가격 · ${date}`;
+  const date = new Date(catalog.updatedAt).toLocaleString('ko-KR', {timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false});
+  status.textContent = `${live ? '최신 시트' : '저장된 견적'} · ${date}`;
+  status.title = `한국 시간 기준 · ${catalog.services.length}개 서비스 / ${catalog.packages.length}개 패키지 / ${catalog.tiers.length}개 티어`;
 }
 
 function adoptCatalog(data, live = false) {
-  if (!Array.isArray(data?.services) || !data.services.length) throw new Error('빈 견적 목록');
-  if (data.services.some(s => typeof s.id !== 'string' || !Array.isArray(s.tiers) || !Array.isArray(s.parentIds))) throw new Error('잘못된 견적 데이터');
+  validateCatalog(data);
   catalog = data;
-  groups = groupServices(catalog.services);
-  if (state.category !== '전체' && !groups.some(g => g.category === state.category)) state.category = '전체';
+  if (!catalog.tiers.some(t => t.id === state.tier)) state.tier = 'all';
+  document.getElementById('tier-filter').innerHTML = `<button data-tier="all">모든 티어</button>${catalog.tiers.map(t => `<button data-tier="${h(t.id)}">${h(t.name)}</button>`).join('')}`;
   updateStatus(live);
-  renderCategories();
   render();
 }
 
 function renderCategories() {
-  const categories = ['전체', ...new Set(groups.map(g => g.category))];
+  const items = filterItems(catalog, {view: state.view});
+  const categories = ['전체', ...new Set(items.map(item => item.category))];
+  if (!categories.includes(state.category)) state.category = '전체';
   document.getElementById('category-list').innerHTML = categories.map(category => {
-    const count = category === '전체' ? groups.length : groups.filter(g => g.category === category).length;
-    return `<button class="category-button ${state.category === category ? 'active' : ''}" data-category="${h(category)}" aria-pressed="${state.category === category}">${h(category === '전체' ? '전체 서비스' : category)}<span>${count}</span></button>`;
+    const count = category === '전체' ? items.length : items.filter(item => item.category === category).length;
+    return `<button class="category-button ${state.category === category ? 'active' : ''}" data-category="${h(category)}" aria-pressed="${state.category === category}">${h(category === '전체' ? '전체 분야' : category)}<span>${count}</span></button>`;
   }).join('');
 }
 
-function parentDescription(option) {
-  return [...new Set(option.parentIds.map(id => catalog.services.find(s => s.id === id || s.group === id)?.title || id))].join(', ');
+function benefitMarkup(item) {
+  return item.discount < 0 ? `<p class="benefit-line">${item.price === null ? '' : `<del>${h(won(item.price))}</del>`}<span>${h(won(-item.discount))} 혜택</span></p>` : '';
 }
 
-function optionMarkup(option) {
-  const price = priceSummary([option]);
-  const cleanCondition = option.condition.replace(/[^.]*과금 주기[^.]*\.?\s*/g, '').replace(/확인 필요/g, '별도 확인');
-  const tiers = option.tiers.map((value, i) => value ? `<span>Tier ${i + 1}${value === '택1' ? ' · 선택' : ''}</span>` : '').join('');
-  return `<div class="option-row"><div class="option-topline"><span class="option-name">${h(option.option || option.billing)}</span><span class="option-price">${h(price.text)}${price.unit ? ` <small>${h(price.unit)}</small>` : ''}</span></div>${option.rateBasis ? `<p class="option-condition">${h(option.rateBasis)} 기준${option.billing === '성과 수수료' ? ' 수수료' : ''}</p>` : ''}${cleanCondition ? `<p class="option-condition">${h(cleanCondition)}</p>` : ''}${option.parentIds.length ? `<p class="parent-note">${h(parentDescription(option))} 계약 범위에 포함됩니다.${option.condition.includes('별도 협의') ? ' 세부 조건은 별도 협의합니다.' : ''}</p>` : ''}<div class="option-tiers" aria-label="해당 티어">${tiers || '<span>적용 범위 별도 확인</span>'}</div></div>`;
+function tierBadges(item) {
+  const tags = catalog.tiers.flatMap(t => {
+    const membership = tierMembership(catalog, item.id, t.id);
+    return membership.direct || membership.via.length ? [`<span>${h(t.name)}${!membership.direct ? ' · 패키지 포함' : ''}</span>`] : [];
+  });
+  return `<div class="option-tiers" aria-label="포함 티어">${tags.join('') || '<span>개별 선택 서비스</span>'}</div>`;
 }
 
-function cardMarkup(group) {
-  const price = priceSummary(group.options);
-  const billings = [...new Set(group.options.map(o => o.billing))].join(' / ');
-  const selectedNote = state.tier !== 'all' ? `Tier ${state.tier} · ${tierStatus(group.options, Number(state.tier))}` : group.options.length > 1 ? `${group.options.length}개 옵션` : '과금 조건 확인';
-  return `<details class="price-card"><summary><div class="card-kicker"><span>${h(group.id.split(':')[0])}</span><span class="card-category">${h(group.category)}</span></div><h3>${h(group.title)}</h3><p class="card-type">${h(billings)}</p><p class="card-price ${price.kind === 'text' ? 'text-price' : ''}">${h(price.text)}${price.unit ? `<small>${h(price.unit)}</small>` : ''}</p><p class="card-rate-basis">${h(price.note)}</p><div class="details-cta"><span>${h(selectedNote)} · 자세히 보기</span><span aria-hidden="true">+</span></div></summary><div class="card-details">${group.options.map(optionMarkup).join('')}<p class="card-unit-note">제공 범위와 수량에 따라 최종 견적이 달라질 수 있습니다.</p></div></details>`;
+function componentsMarkup(item) {
+  if (item.type !== 'PACKAGE') return '';
+  return `<div class="package-contents"><strong>패키지 구성</strong>${item.components.length ? `<ul>${item.components.map(c => {
+    const service = catalog.services.find(s => s.id === c.serviceId);
+    return `<li><span>${h(service.title)}${c.quantity > 1 ? ` <b>× ${c.quantity}</b>` : ''}</span>${c.discount < 0 ? `<small>${h(won(-c.discount))} 혜택${c.quantity > 1 ? ' / 단위' : ''}</small>` : ''}</li>`;
+  }).join('')}</ul>` : '<p class="card-unit-note">구성 세부 항목은 별도 문의해 주세요.</p>'}</div>`;
 }
 
-function comparisonMarkup(list) {
-  return `<div class="comparison-wrap" tabindex="0" role="region" aria-label="티어별 서비스 비교표, 좌우로 스크롤할 수 있습니다"><table class="comparison-table"><caption class="visually-hidden">티어별 서비스 제공 범위와 항목별 견적</caption><thead><tr><th scope="col">서비스 / 과금 조건</th>${[1, 2, 3, 4, 5].map(t => `<th scope="col" class="${state.tier === String(t) ? 'chosen-tier' : ''}">Tier ${t}</th>`).join('')}</tr></thead><tbody>${list.map(group => {
-    const price = priceSummary(groups.find(original => original.id === group.id).options);
-    return `<tr><th scope="row"><span>${h(group.category)}</span>${h(group.title)}<small>${h(price.text)} ${h(price.unit)}</small></th>${[1, 2, 3, 4, 5].map(t => {
-      // Compare the full group, even when the list is filtered by one tier.
-      const original = groups.find(g => g.id === group.id);
-      const value = tierStatus(original.options, t);
-      return `<td class="${value === '제공' ? 'included' : value === '선택' ? 'choice' : 'not-listed'} ${state.tier === String(t) ? 'chosen-tier' : ''}">${value === '제공' ? '✓ 제공' : value === '선택' ? '선택' : '<span aria-label="배치 없음">—</span>'}</td>`;
-    }).join('')}</tr>`;
-  }).join('')}</tbody></table></div><p class="comparison-hint">모바일에서는 표를 좌우로 밀어 전체 티어를 확인할 수 있습니다. 티어의 제공 범위와 서비스 금액은 별개입니다.</p>`;
+function cardMarkup(item) {
+  const price = priceSummary(item);
+  const parentPackages = item.type === 'SERVICE' ? catalog.packages.filter(p => p.components.some(c => c.serviceId === item.id)) : [];
+  return `<details class="price-card"><summary><div class="card-kicker"><span>${item.type === 'PACKAGE' ? '패키지' : '단일 서비스'}</span><span class="card-category">${h(item.category)}</span></div><h3>${h(item.title)}</h3><p class="card-type">${h(BILLING_LABELS[item.billing])}</p>${benefitMarkup(item)}<p class="card-price ${price.kind === 'text' ? 'text-price' : ''}">${h(price.text)}${price.unit ? `<small>${h(price.unit)}</small>` : ''}</p><p class="card-rate-basis">${h(price.note)}</p><div class="details-cta"><span>${item.type === 'PACKAGE' ? `구성 ${item.components.length}개 · ` : ''}자세히 보기</span><span aria-hidden="true">+</span></div></summary><div class="card-details">${item.description ? `<p class="item-description">${h(item.description)}</p>` : ''}${item.minimum ? `<p class="option-condition">최소 단위: ${h(item.minimum)}</p>` : ''}${componentsMarkup(item)}${parentPackages.length ? `<p class="parent-note">포함 패키지: ${parentPackages.map(p => h(p.title)).join(', ')}</p>` : ''}${tierBadges(item)}<p class="card-unit-note">제공 범위와 수량에 따라 최종 견적이 달라질 수 있습니다.</p></div></details>`;
+}
+
+function membershipCell(item, tier) {
+  const m = tierMembership(catalog, item.id, tier.id);
+  const selected = state.tier === tier.id ? ' chosen-tier' : '';
+  if (!m.direct && !m.via.length) return `<td class="not-listed${selected}"><span aria-label="미포함">—</span></td>`;
+  const direct = m.direct ? `<span>✓ 제공${m.direct > 1 ? ` × ${m.direct}` : ''}</span>` : '';
+  const inherited = m.via.length ? `<details class="inherited-detail"><summary>패키지 포함</summary><ul>${m.via.map(p => `<li>${h(p.title)}${p.quantity > 1 ? ` × ${p.quantity}` : ''}</li>`).join('')}</ul></details>` : '';
+  return `<td class="included${selected}">${direct}${inherited}</td>`;
+}
+
+function comparisonMarkup(items) {
+  const sections = [['PACKAGE', '패키지'], ['SERVICE', '단일 서비스']].map(([type, label]) => {
+    const list = items.filter(item => item.type === type);
+    if (!list.length) return '';
+    return `<tbody><tr class="comparison-section"><th colspan="${catalog.tiers.length + 1}" scope="rowgroup">${label}<span>${list.length}개</span></th></tr>${list.map(item => {
+      const assignment = catalog.assignments.find(a => a.itemId === item.id);
+      const contextItem = {...item, ...assignment};
+      const price = priceSummary(contextItem);
+      return `<tr><th scope="row"><span>${h(item.category)}</span>${h(item.title)}<small>${h(price.text)} ${h(price.unit)}</small>${contextItem.discount < 0 ? `<small class="table-benefit">${h(won(-contextItem.discount))} 혜택 적용</small>` : ''}${item.type === 'PACKAGE' ? `<details class="table-package"><summary>구성 ${item.components.length}개 보기</summary>${componentsMarkup(item)}</details>` : ''}</th>${catalog.tiers.map(tier => membershipCell(item, tier)).join('')}</tr>`;
+    }).join('')}</tbody>`;
+  }).join('');
+  return `<div class="comparison-wrap" tabindex="0" role="region" aria-label="티어별 서비스 비교표, 좌우로 스크롤할 수 있습니다"><table class="comparison-table"><caption class="visually-hidden">패키지와 단일 서비스의 티어별 제공 범위</caption><thead><tr><th scope="col">서비스 / 과금 조건</th>${catalog.tiers.map(t => `<th scope="col" class="${state.tier === t.id ? 'chosen-tier' : ''}">${h(t.name)}</th>`).join('')}</tr></thead>${sections}</table></div><p class="comparison-hint">패키지에 포함된 서비스의 개별 단가는 패키지 금액에 추가 합산하지 않습니다. 실비·성과 수수료·최소 단위는 각 항목의 조건을 확인해 주세요.</p>`;
 }
 
 function render() {
   if (!catalog) return;
-  const list = filterGroups(groups, state);
+  renderCategories();
+  const items = filterItems(catalog, state);
   results.setAttribute('aria-busy', 'false');
-  results.innerHTML = list.length ? state.view === 'tiers' ? comparisonMarkup(list) : list.map(cardMarkup).join('') : '';
-  document.getElementById('empty-state').hidden = list.length > 0;
-  document.getElementById('category-heading').textContent = state.category === '전체' ? '전체 서비스' : state.category;
-  document.getElementById('result-count').textContent = `${list.length}`;
-  document.querySelectorAll('[data-category]').forEach(button => {
-    const active = button.dataset.category === state.category;
-    button.classList.toggle('active', active);
-    button.setAttribute('aria-pressed', String(active));
-  });
-  document.querySelectorAll('[data-tier]').forEach(button => {
-    const active = button.dataset.tier === state.tier;
-    button.classList.toggle('active', active);
-    button.setAttribute('aria-pressed', String(active));
-  });
-  document.querySelectorAll('[data-view]').forEach(button => {
-    const active = button.dataset.view === state.view;
-    button.classList.toggle('active', active);
-    button.setAttribute('aria-pressed', String(active));
+  results.innerHTML = items.length ? state.view === 'tiers' ? comparisonMarkup(items) : items.map(cardMarkup).join('') : '';
+  document.getElementById('empty-state').hidden = items.length > 0;
+  const labels = {services: '단일 서비스', packages: '패키지', tiers: '티어별 구성'};
+  document.getElementById('category-heading').textContent = state.category === '전체' ? labels[state.view] : state.category;
+  document.getElementById('result-count').textContent = items.length;
+  for (const attr of ['tier', 'view']) document.querySelectorAll(`[data-${attr}]`).forEach(button => {
+    const selected = button.dataset[attr] === state[attr];
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
   });
   document.getElementById('tier-explainer').hidden = state.view !== 'tiers';
   saveFilters();
 }
 
-function loadLiveSheet() {
-  return new Promise((resolve, reject) => {
-    const callback = `jmPrices_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
-    const url = new URL(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq`);
-    url.searchParams.set('gid', SHEET_GID);
-    url.searchParams.set('range', 'A4:T1000');
-    url.searchParams.set('headers', '1');
-    url.searchParams.set('tq', `select ${SOURCE_COLUMNS}`);
-    url.searchParams.set('tqx', `out:json;responseHandler:${callback}`);
-    const script = document.createElement('script');
-    script.src = url.href;
-    script.referrerPolicy = 'no-referrer';
-    const cleanup = () => {
-      clearTimeout(timer);
-      script.remove();
-      // A response arriving after the timeout must not trigger an undefined callback.
-      window[callback] = () => {};
-      setTimeout(() => { delete window[callback]; }, 60000);
-    };
-    const timer = setTimeout(() => { cleanup(); reject(new Error('시트 응답 시간 초과')); }, 10000);
-    window[callback] = response => {
-      cleanup();
-      try {
-        resolve({version: 1, updatedAt: new Date().toISOString(), services: googleResponseToServices(response)});
-      } catch (error) { reject(error); }
-    };
-    script.onerror = () => { cleanup(); reject(new Error('시트 연결 실패')); };
-    document.head.append(script);
-  });
+async function loadLiveSheets() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30000);
+  try {
+    // CSV preserves mixed numeric/text prices; Visualization JSON drops minority types.
+    const tables = await Promise.all(SHEETS.map(async sheet => {
+      const url = new URL(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export`);
+      url.searchParams.set('format', 'csv'); url.searchParams.set('gid', sheet.gid);
+      url.searchParams.set('_', Date.now());
+      const response = await fetch(url, {cache: 'no-store', credentials: 'omit', signal: controller.signal});
+      if (!response.ok || !response.headers.get('content-type')?.includes('text/csv')) throw Error(`${sheet.name}: 시트 연결 실패`);
+      return [sheet.name, parseCSV(await response.text())];
+    }));
+    return buildCatalog(Object.fromEntries(tables));
+  } finally { clearTimeout(timer); controller.abort(); }
 }
 
 async function refreshData(initial = false) {
   if (loading) return;
-  loading = true;
-  refresh.disabled = true;
+  loading = true; refresh.disabled = true;
   try {
     if (initial) {
       try {
         const response = await fetch('data/catalog.json', {cache: 'no-cache'});
-        if (!response.ok) throw new Error('저장된 견적 읽기 실패');
+        if (!response.ok) throw Error('저장된 견적 읽기 실패');
         adoptCatalog(await response.json());
-      } catch { /* A live sheet can still load if a snapshot is unavailable. */ }
+      } catch { /* The live source can still succeed. */ }
     }
-    adoptCatalog(await loadLiveSheet(), true);
-    if (!initial) showToast('최신 견적을 불러왔어요.');
-  } catch {
+    adoptCatalog(await loadLiveSheets(), true);
+    if (!initial) showToast('시트의 최신 견적을 불러왔어요.');
+  } catch (error) {
+    console.warn('견적 동기화:', error.message);
     if (catalog) {
       updateStatus(false);
-      if (!initial) showToast('최신 가격 연결이 지연되어 저장된 가격을 표시해요.');
+      if (!initial) showToast('시트 연결 또는 데이터 확인이 필요해 저장된 견적을 표시해요.');
     } else {
       results.setAttribute('aria-busy', 'false');
-      results.innerHTML = '<div class="loading-state"><p>가격을 불러오지 못했어요. 위의 새로고침 버튼으로 다시 시도해 주세요.</p></div>';
-      status.textContent = '가격 연결 대기 중';
+      results.innerHTML = '<div class="loading-state"><p>견적을 불러오지 못했어요. 새로고침 버튼으로 다시 시도해 주세요.</p></div>';
+      status.textContent = '견적 연결 대기 중';
     }
-  } finally {
-    loading = false;
-    refresh.disabled = false;
-  }
+  } finally { loading = false; refresh.disabled = false; }
 }
 
-function showToast(text) {
+function showToast(message) {
   const toast = document.getElementById('toast');
-  clearTimeout(toastTimer);
-  toast.textContent = text;
-  toast.hidden = false;
-  toastTimer = setTimeout(() => { toast.hidden = true; }, 3500);
+  clearTimeout(toastTimer); toast.textContent = message; toast.hidden = false;
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 4000);
 }
 
 document.getElementById('category-list').addEventListener('click', event => {
@@ -190,9 +176,7 @@ document.querySelector('.view-switch').addEventListener('click', event => {
 });
 search.addEventListener('input', () => { state.query = search.value; render(); });
 document.getElementById('reset-filters').addEventListener('click', () => {
-  Object.assign(state, {category: '전체', tier: 'all', query: ''});
-  search.value = '';
-  render();
+  Object.assign(state, {category: '전체', tier: 'all', query: ''}); search.value = ''; render();
 });
 refresh.addEventListener('click', () => refreshData());
 document.getElementById('share-link').addEventListener('click', async () => {

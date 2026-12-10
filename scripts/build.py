@@ -9,7 +9,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 DESTINATION = ROOT / "dist"
 catalog = json.loads((ROOT / "data" / "catalog.json").read_text(encoding="utf-8"))
-if not catalog.get("services"):
+if catalog.get("version") != 2 or not catalog.get("services") or not catalog.get("tiers"):
     raise SystemExit("Refusing to build without pricing data.")
 if DESTINATION.exists():
     shutil.rmtree(DESTINATION)

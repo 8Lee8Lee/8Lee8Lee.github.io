@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="정글메이커 서비스별 견적과 Tier 1~5 구성을 확인하세요. 아마존, Shopify, TikTok Shop, 광고, 콘텐츠 제작과 인플루언서 시딩.">
+  <meta name="description" content="정글메이커 단일 서비스, 패키지, Master·Pro·Starter·Beginner·Option 티어 구성을 확인하세요. 아마존, Shopify, TikTok Shop, 광고, 콘텐츠 제작과 인플루언서 시딩.">
   <meta name="theme-color" content="#183e33">
   <title>서비스 · 견적 안내 | 정글메이커</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/style.css">
   <link rel="stylesheet" href="assets/design-tokens.css">
   <link rel="stylesheet" href="assets/design-system.css">
+  <link rel="stylesheet" href="assets/catalog.css">
   <script type="module" src="assets/site-config.js"></script>
   <script src="assets/main.js" defer></script>
   <script type="module" src="assets/quote.js"></script>
@@ -18,13 +19,13 @@
   <a class="skip-link" href="#catalog">견적 목록으로 이동</a>
   <header class="site-header"><div class="header-inner wrap"><a class="brand" href="./" aria-label="정글메이커 홈"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>junglemaker<span class="brand-dot">.</span></span></a><nav class="desktop-nav" aria-label="주 메뉴"><a href="./#services">서비스</a><a href="./#approach">일하는 방식</a><a href="estimate.html" aria-current="page">견적 안내</a></nav><a class="back-home" href="./"><span aria-hidden="true">←</span> 메인으로</a><button class="menu-toggle" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mobile-nav"><span></span><span></span></button></div><nav id="mobile-nav" class="mobile-nav" aria-label="모바일 메뉴" hidden><a href="./#services">서비스</a><a href="./#approach">일하는 방식</a><a href="./">메인으로 ←</a></nav></header>
   <main>
-    <section class="quote-hero wrap"><div><p class="eyebrow"><span class="small-star" aria-hidden="true">✳</span> SERVICE & PRICING</p><h1>필요한 서비스,<br><span class="serif-accent">견적부터</span> 살펴보세요.</h1><p>서비스별 비용과 티어 구성을 한눈에.<br>브랜드의 다음 단계에 맞는 서비스를 찾아보세요.</p></div><div class="quote-hero-note"><span class="note-star" aria-hidden="true">✳</span><p>필요한 만큼,<br>우리 브랜드에 맞게.</p><span>EXPLORE YOUR POSSIBILITIES ↗</span></div></section>
-    <div class="wrap quote-tools"><div class="view-switch" role="group" aria-label="견적 보기 방식"><button data-view="services" class="active" aria-pressed="true">서비스별 견적 <span aria-hidden="true">↗</span></button><button data-view="tiers" aria-pressed="false">티어별 구성 <span aria-hidden="true">⊞</span></button></div><div class="data-status"><span id="data-status" role="status">가격 정보 불러오는 중</span><button id="refresh-data" aria-label="최신 가격 새로고침" title="최신 가격 새로고침">↻</button></div></div>
+    <section class="quote-hero wrap"><div><p class="eyebrow"><span class="small-star" aria-hidden="true">✳</span> SERVICE & PRICING</p><h1>필요한 서비스,<br><span class="serif-accent">견적부터</span> 살펴보세요.</h1><p>단일 서비스부터 패키지, 티어 구성까지 한눈에.<br>브랜드의 다음 단계에 맞는 서비스를 찾아보세요.</p></div><div class="quote-hero-note"><span class="note-star" aria-hidden="true">✳</span><p>필요한 만큼,<br>우리 브랜드에 맞게.</p><span>EXPLORE YOUR POSSIBILITIES ↗</span></div></section>
+    <div class="wrap quote-tools"><div class="view-switch" role="group" aria-label="견적 보기 방식"><button data-view="services" class="active" aria-pressed="true">단일 서비스 <span aria-hidden="true">↗</span></button><button data-view="packages" aria-pressed="false">패키지 <span aria-hidden="true">⊞</span></button><button data-view="tiers" aria-pressed="false">티어별 구성 <span aria-hidden="true">⊞</span></button></div><div class="data-status"><span id="data-status" role="status">가격 정보 불러오는 중</span><button id="refresh-data" aria-label="최신 가격 새로고침" title="최신 가격 새로고침">↻</button></div></div>
     <section class="catalog-section wrap" id="catalog" aria-label="서비스 견적 조회">
       <aside class="catalog-sidebar"><span class="sidebar-title">SERVICE CATEGORY</span><nav id="category-list" class="category-list" aria-label="서비스 분야"><button class="category-button active" data-category="전체" aria-pressed="true">전체 서비스 <span>—</span></button></nav><div class="sidebar-note"><span aria-hidden="true">↗</span><p>초기 구축부터 월 운영까지.<br>과금 단위를 확인해 주세요.</p></div></aside>
       <div class="catalog-main"><div class="catalog-toolbar"><div class="catalog-heading"><h2 id="category-heading">전체 서비스</h2><span id="result-count" aria-live="polite">—</span></div><label class="search-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="service-search" type="search" placeholder="어떤 서비스를 찾으세요?" aria-label="서비스 검색" autocomplete="off"></label></div>
-        <div id="tier-filter" class="tier-filter" role="group" aria-label="티어 선택"><button data-tier="all" class="active" aria-pressed="true">모든 티어</button><button data-tier="1" aria-pressed="false">Tier 1</button><button data-tier="2" aria-pressed="false">Tier 2</button><button data-tier="3" aria-pressed="false">Tier 3</button><button data-tier="4" aria-pressed="false">Tier 4</button><button data-tier="5" aria-pressed="false">Tier 5</button></div>
-        <div id="tier-explainer" class="tier-explainer" hidden><span aria-hidden="true">↗</span><p><strong>티어별로 제공 범위를 비교해 보세요.</strong><br>‘선택’은 해당 티어에서 옵션을 정해야 하는 항목이며, ‘제공’은 서비스 범위에 해당한다는 뜻입니다. 비용은 항목별 과금 조건을 따릅니다.</p></div>
+        <div id="tier-filter" class="tier-filter" role="group" aria-label="티어 선택"><button data-tier="all" class="active" aria-pressed="true">모든 티어</button></div>
+        <div id="tier-explainer" class="tier-explainer" hidden><span aria-hidden="true">↗</span><p><strong>패키지와 단일 서비스의 제공 범위를 비교해 보세요.</strong><br>‘제공’은 티어에 직접 포함된 항목이며, ‘패키지 포함’을 누르면 어떤 패키지를 통해 제공되는지 확인할 수 있습니다.</p></div>
         <div id="service-results" class="service-results" aria-busy="true"><div class="loading-state"><span class="loading-mark" aria-hidden="true">✳</span><p>서비스 견적을 불러오고 있어요.</p></div></div>
         <div id="empty-state" class="empty-state" hidden><span aria-hidden="true">⌕</span><h3>조건에 맞는 서비스가 없어요.</h3><p>다른 검색어를 입력하거나 필터를 초기화해 보세요.</p><button class="button button-dark" id="reset-filters">필터 초기화 ↗</button></div>
         <div class="catalog-disclaimer"><span class="disclaimer-icon" aria-hidden="true">i</span><div><strong>견적 확인 전 참고해 주세요.</strong><p>표시 금액은 서비스 범위·수량·진행 조건에 따라 달라질 수 있습니다. 일회성 비용, 월 운영비, 광고 집행비와 실비는 구분해 확인해 주세요. 부가세 적용 여부와 최종 계약 금액은 별도 확인이 필요합니다.</p></div></div>

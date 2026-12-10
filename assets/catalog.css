@@ -1,0 +1,32 @@
+/* Catalog additions inherit the site's shared design settings. */
+.quote-tools .view-switch { gap: 28px; }
+.view-switch button { white-space: nowrap; }
+.item-description { font-size: var(--t7-size); line-height: 1.8; color: var(--color-body); padding-top: 18px; white-space: pre-line; overflow-wrap: anywhere; }
+.benefit-line { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 16px; font-size: var(--t7-size); }
+.benefit-line del { color: var(--color-muted); }
+.benefit-line span, .table-benefit { color: var(--color-primary) !important; }
+.benefit-line + .card-price { margin-top: 4px; }
+.package-contents { margin-top: 18px; font-size: var(--t7-size); line-height: 1.6; color: var(--color-body); }
+.package-contents strong { color: var(--color-text); }
+.package-contents ul, .inherited-detail ul { list-style: none; padding: 0; margin: 10px 0 0; }
+.package-contents li { padding: 10px 0; border-bottom: 1px solid var(--color-border); overflow-wrap: anywhere; }
+.package-contents li:last-child { border-bottom: 0; }
+.package-contents li small { display: block; color: var(--color-primary); margin-top: 4px; }
+.price-card h3 { overflow-wrap: anywhere; }
+.comparison-table { min-width: 850px; }
+.comparison-table th:first-child { min-width: 260px; width: 36%; }
+.comparison-table .comparison-section th { background: var(--color-primarySoft); color: var(--color-primaryStrong); padding: 14px 20px; font-weight: 700; }
+.comparison-table .comparison-section th span { display: inline; margin-left: 10px; color: var(--color-muted); font-weight: 400; }
+.inherited-detail { font-size: var(--t7-size); line-height: 1.5; margin-top: 4px; min-width: 85px; }
+.inherited-detail summary, .table-package summary { cursor: pointer; color: var(--color-primary); }
+.inherited-detail li { text-align: left; padding: 5px 0; font-size: 12px; color: var(--color-body); min-width: 130px; }
+.table-package { margin-top: 10px; font-size: var(--t7-size); font-weight: 400; }
+.table-package .package-contents { margin-top: 8px; }
+.table-package .package-contents > strong { display: none; }
+@media (max-width: 600px) {
+  .quote-tools .view-switch { gap: 20px; overflow-x: auto; }
+  .quote-tools .view-switch button { font-size: var(--t7-size); gap: 6px; }
+  .catalog-toolbar { flex-wrap: wrap; }
+  .catalog-toolbar .search-field { width: 100%; max-width: none; }
+  .comparison-table th:first-child { min-width: 220px; }
+}
