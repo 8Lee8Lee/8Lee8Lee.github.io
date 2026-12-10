@@ -43,7 +43,7 @@ function table(rows, name, titleHeader = '항목명') {
   const start = rows.findIndex(r => r.map(text).includes('활성화') && r.map(text).includes(titleHeader));
   if (start < 0) throw Error(`${name}: 필수 헤더를 찾을 수 없습니다`);
   const headers = rows[start].map(text);
-  for (const column of ['활성화', '번호', titleHeader]) {
+  for (const column of ['활성화', '코드', titleHeader]) {
     if (headers.filter(h => h === column).length !== 1) throw Error(`${name}: ${column} 헤더를 확인하세요`);
   }
   const index = column => { const i = headers.indexOf(column); if (i < 0) throw Error(`${name}: ${column} 열이 없습니다`); return i; };
@@ -53,14 +53,14 @@ function table(rows, name, titleHeader = '항목명') {
     return value;
   };
   const body = rows.slice(start + 1).filter(r => text(get(r, titleHeader)));
+  // 코드 is the only unique key. 번호 may repeat across categories (e.g. 001-S-ST, 001-S-AMZ).
   const seen = new Set();
   for (const row of body) {
-    const number = text(get(row, '번호'));
-    const type = headers.includes('TYPE') ? text(get(row, 'TYPE')) : '';
-    const key = `${type}:${number}`;
-    if (!number || seen.has(key)) throw Error(`${name}: 번호 누락 또는 중복 (${number})`);
-    seen.add(key);
-    flag(get(row, '활성화'), `${name} ${number} 활성화`);
+    const code = text(get(row, '코드'));
+    if (!code) throw Error(`${name}: 코드가 비어 있습니다 (${text(get(row, titleHeader))})`);
+    if (seen.has(code)) throw Error(`${name}: 코드 중복 (${code})`);
+    seen.add(code);
+    flag(get(row, '활성화'), `${name} ${code} 활성화`);
   }
   return {headers, rows: body, get, index};
 }
@@ -93,9 +93,9 @@ function priceFields(t, row) {
 function itemFromRow(t, row, type) {
   const billing = text(t.get(row, '과금 방식'));
   if (!BILLING_LABELS[billing]) throw Error(`알 수 없는 과금 방식: ${billing}`);
-  const number = text(t.get(row, '번호'));
+  const code = text(t.get(row, '코드'));
   return {
-    id: `${type.toLowerCase()}-${number}`, number, code: text(t.get(row, '코드')), type,
+    id: code, code, type,
     title: text(t.get(row, '항목명')), category: text(t.get(row, '분류')),
     description: text(t.get(row, '설명')), billing, minimum: text(t.get(row, '최소 단위')),
     ...priceFields(t, row),
@@ -104,7 +104,7 @@ function itemFromRow(t, row, type) {
 
 function active(t, row) { return flag(t.get(row, '활성화'), '활성화'); }
 
-// The sheet number is stable; TYPE prevents service/package number collisions.
+// Every sheet is linked by its unique 코드 (e.g. 261210-001-S-AMZ). 번호 is display-only.
 export function buildCatalog(source, updatedAt = new Date().toISOString()) {
   const st = table(source.SERVICE, 'SERVICE');
   const pm = table(source['[M]PACKAGE'], '[M]PACKAGE');
@@ -113,16 +113,16 @@ export function buildCatalog(source, updatedAt = new Date().toISOString()) {
   const tr = table(source.TIER, 'TIER');
   const services = st.rows.filter(r => active(st, r)).map(r => itemFromRow(st, r, 'SERVICE'));
   const packages = pm.rows.filter(r => active(pm, r)).map(r => ({...itemFromRow(pm, r, 'PACKAGE'), components: []}));
-  const tiers = tm.rows.filter(r => active(tm, r)).map(r => ({id: text(tm.get(r, '번호')), name: text(tm.get(r, '티어명')), description: text(tm.get(r, '설명'))}));
+  const tiers = tm.rows.filter(r => active(tm, r)).map(r => ({id: text(tm.get(r, '코드')), name: text(tm.get(r, '티어명')), description: text(tm.get(r, '설명'))}));
   if (!services.length || !packages.length || !tiers.length) throw Error('서비스·패키지·티어 중 비어 있는 목록이 있습니다');
   for (const [label, list, key] of [['패키지', packages, 'title'], ['티어', tiers, 'name']]) {
     if (new Set(list.map(v => v[key])).size !== list.length) throw Error(`${label} 이름이 중복되었습니다`);
   }
-  const serviceMap = new Map(services.map(s => [s.number, s]));
+  const serviceMap = new Map(services.map(s => [s.id, s]));
   for (const p of packages) pc.index(p.title);
   for (const row of pc.rows) {
     if (!active(pc, row)) continue;
-    const service = serviceMap.get(text(pc.get(row, '번호')));
+    const service = serviceMap.get(text(pc.get(row, '코드')));
     if (!service) continue;
     if (service.title !== text(pc.get(row, '항목명'))) throw Error('SERVICE와 PACKAGE 항목이 일치하지 않습니다');
     for (const p of packages) {
@@ -138,9 +138,10 @@ export function buildCatalog(source, updatedAt = new Date().toISOString()) {
     const type = text(tr.get(row, 'TYPE'));
     if (!['PACKAGE', 'SERVICE'].includes(type)) throw Error(`TIER TYPE을 확인하세요: ${type}`);
     if (!active(tr, row)) continue;
-    const id = `${type.toLowerCase()}-${text(tr.get(row, '번호'))}`;
+    const id = text(tr.get(row, '코드'));
     const item = itemMap.get(id);
     if (!item) continue;
+    if (item.type !== type) throw Error(`TIER TYPE과 코드가 맞지 않습니다: ${id} (${type})`);
     if (item.title !== text(tr.get(row, '항목명'))) throw Error('TIER 항목명과 원본이 일치하지 않습니다');
     const pricing = priceFields(tr, row);
     if (type === 'PACKAGE') {
@@ -169,6 +170,19 @@ export function validateCatalog(data) {
   }
   for (const p of data.packages) for (const c of p.components) if (!data.services.some(s => s.id === c.serviceId) || !Number.isInteger(c.quantity) || c.quantity < 1) throw Error('잘못된 패키지 구성');
   return data;
+}
+
+// Accepts a tier code, a tier name (Master) or a 1-based order (1 = first active tier in [M]TIER).
+// The home page links Tier 1~5 cards by order, so Tier 1 = Master, Tier 2 = Pro, ...
+export function resolveTierId(catalog, value) {
+  const wanted = String(value ?? '').trim();
+  if (!wanted || wanted === 'all') return 'all';
+  const tiers = catalog?.tiers || [];
+  if (tiers.some(t => t.id === wanted)) return wanted;
+  const byName = tiers.find(t => t.name.toLocaleLowerCase() === wanted.toLocaleLowerCase());
+  if (byName) return byName.id;
+  if (/^\d+$/.test(wanted) && tiers[Number(wanted) - 1]) return tiers[Number(wanted) - 1].id;
+  return 'all';
 }
 
 export function tierMembership(catalog, itemId, tierId) {

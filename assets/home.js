@@ -94,15 +94,7 @@ function renderHero(slides, manifest) {
 
     const ctaRow = document.createElement('div');
     ctaRow.className = 'hero-cta-row';
-    const cta = document.createElement('a');
-    cta.className = 'hero-cta-button';
-    cta.href = 'estimate.html';
-    cta.textContent = '견적 받으러 가기 ';
-    const arrow = document.createElement('span');
-    arrow.setAttribute('aria-hidden', 'true');
-    arrow.textContent = '↗';
-    cta.append(arrow);
-    ctaRow.append(cta);
+    ctaRow.append(...heroButtons());
 
     content.append(eyebrow, heading, desc, ctaRow);
     article.append(content);
@@ -170,14 +162,29 @@ function renderLogos(logos, manifest) {
   });
 }
 
+// Two entry points: 맞춤 견적 받기 (question flow, custom-quote.html) and 전체 견적 보기 (estimate.html).
+function heroButtons() {
+  const custom = document.createElement('a');
+  custom.className = 'hero-cta-button';
+  custom.href = 'custom-quote.html';
+  custom.innerHTML = '맞춤 견적 받기 <span aria-hidden="true">↗</span>';
+  const all = document.createElement('a');
+  all.className = 'hero-cta-button is-secondary';
+  all.href = 'estimate.html';
+  all.innerHTML = '전체 견적 보기 <span aria-hidden="true">→</span>';
+  return [custom, all];
+}
+
 function renderTiers(cards, manifest) {
   if (!tierTrack || !Array.isArray(cards)) return;
   tierTrack.replaceChildren();
   cards.forEach((card, index) => {
-    const button = document.createElement('button');
-    button.type = 'button';
+    // Tier N card opens 견적 > 티어별 구성 with the Nth tier selected (1 = Master, 2 = Pro, ...).
+    const order = Number(card.tier) || index + 1;
+    const button = document.createElement('a');
     button.className = 'tier-card';
-    button.dataset.tier = String(card.tier || index + 1);
+    button.dataset.tier = String(order);
+    button.href = `estimate.html?view=tiers&tier=${order}`;
 
     const media = document.createElement('div');
     media.className = 'tier-media';
@@ -213,9 +220,6 @@ function renderTiers(cards, manifest) {
 
     body.append(pill, title, summary);
     button.append(media, body);
-    button.addEventListener('click', () => {
-      showToast(`${card.label || `Tier ${index + 1}`} 상세 안내 페이지는 다음 단계에서 연결할 예정입니다.`);
-    });
     tierTrack.append(button);
   });
 

@@ -14,7 +14,7 @@ if catalog.get("version") != 2 or not catalog.get("services") or not catalog.get
 if DESTINATION.exists():
     shutil.rmtree(DESTINATION)
 DESTINATION.mkdir()
-for name in ("index.html", "estimate.html", "config.html", "404.html", ".nojekyll"):
+for name in ("index.html", "estimate.html", "custom-quote.html", "config.html", "404.html", ".nojekyll"):
     shutil.copy2(ROOT / name, DESTINATION / name)
 for name in ("assets", "data"):
     shutil.copytree(ROOT / name, DESTINATION / name)

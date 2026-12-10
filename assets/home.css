@@ -179,6 +179,27 @@
   line-height: 1;
 }
 
+button.hero-cta-button {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.hero-cta-button.is-secondary {
+  background: transparent;
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.7);
+}
+
+.hero-cta-button.is-secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+a.tier-card {
+  color: inherit;
+  text-decoration: none;
+}
+
 .hero-controls {
   position: absolute;
   left: 0;

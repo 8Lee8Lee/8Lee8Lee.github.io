@@ -1,4 +1,4 @@
-import {SHEET_ID, SHEETS, BILLING_LABELS, buildCatalog, validateCatalog, parseCSV, filterItems, priceSummary, tierMembership, won, escapeHtml as h} from './catalog.js';
+import {SHEET_ID, SHEETS, BILLING_LABELS, buildCatalog, validateCatalog, parseCSV, filterItems, priceSummary, tierMembership, resolveTierId, won, escapeHtml as h} from './catalog.js';
 
 const params = new URLSearchParams(location.search);
 const state = {category: params.get('category') || '전체', tier: params.get('tier') || 'all', query: params.get('q') || '', view: ['packages', 'tiers'].includes(params.get('view')) ? params.get('view') : 'services'};
@@ -29,7 +29,7 @@ function updateStatus(live) {
 function adoptCatalog(data, live = false) {
   validateCatalog(data);
   catalog = data;
-  if (!catalog.tiers.some(t => t.id === state.tier)) state.tier = 'all';
+  state.tier = resolveTierId(catalog, state.tier);
   document.getElementById('tier-filter').innerHTML = `<button data-tier="all">모든 티어</button>${catalog.tiers.map(t => `<button data-tier="${h(t.id)}">${h(t.name)}</button>`).join('')}`;
   updateStatus(live);
   render();
