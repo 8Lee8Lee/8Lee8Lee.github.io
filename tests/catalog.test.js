@@ -1,79 +1,132 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {projectedRowsToServices, groupServices, filterGroups, priceSummary, tierStatus, escapeHtml} from '../assets/catalog.js';
+import {buildCatalog, validateCatalog, parseCSV, numeric, filterItems, tierMembership, priceSummary, escapeHtml} from '../assets/catalog.js';
 
-const snapshot = JSON.parse(fs.readFileSync(new URL('../data/catalog.json', import.meta.url), 'utf8'));
-const services = snapshot.services;
-const groups = groupServices(services);
+const headers = ['', '활성화', '코드', '제작일', '번호', '분류', '항목명', '설명', '과금 방식', '최소 단위', '단가 (원)', '혜택 적용', '혜택 할인액 (원)'];
+const row = (n, title, price = 1000000, billing = 'ONE_TIME') => ['', 1, '', 261210, n, '아마존', title, '설명', billing, '', price, 0, ''];
+function fixture() {
+  const service = row(1, '서비스 A', 2000000), fee = row(2, '성공 수수료', '총매출 * 3%', 'PERFORMANCE');
+  const member = [...service]; member[11] = 1; member[12] = -2000000;
+  const pack = row(1, '운영 패키지', 10000000, 'MONTHLY');
+  const tierPack = [...pack]; tierPack[11] = 1; tierPack[12] = -2000000;
+  return {
+    SERVICE: [headers, service, fee],
+    '[M]PACKAGE': [headers.slice(0,11), pack.slice(0,11)],
+    PACKAGE: [[...headers, '운영 패키지'], [...member, 1], [...fee, 0]],
+    '[M]TIER': [['', '활성화', '코드', '제작일', '번호', '티어명', '설명'], ['', 1, '', 261210, 1, 'Master', ''], ['', 1, '', 261210, 2, 'Beginner', '']],
+    TIER: [[...headers, 'TYPE', 'Master', 'Beginner'], [...tierPack, 'PACKAGE', 1, 0], [...member, 'SERVICE', 0, 1], [...fee, 'SERVICE', 1, 1]],
+  };
+}
 
-test('all real source rows remain uniquely addressable and internal notes are absent', () => {
-  assert.equal(services.length, new Set(services.map(s => s.id)).size);
-  assert.ok(services.length > 100);
-  assert.ok(services.every(s => s.tiers.length === 5));
-  assert.ok(!JSON.stringify(snapshot).includes('롯데홈쇼핑'));
-  assert.ok(services.every(s => !('memo' in s) && !('originalQuote' in s)));
+test('real snapshot validates references, prices and active membership without fixed counts', () => {
+  const snapshot = JSON.parse(fs.readFileSync(new URL('../data/catalog.json', import.meta.url), 'utf8'));
+  assert.equal(validateCatalog(snapshot), snapshot);
+  assert.ok(snapshot.services.every(s => s.type === 'SERVICE'));
+  assert.ok(snapshot.packages.every(p => p.type === 'PACKAGE'));
+  assert.ok(snapshot.services.every(s => !('memo' in s) && !('originalQuote' in s)));
 });
 
-test('unknown prices are distinct from zero and new prices take precedence', () => {
-  const row = ['ZZ-01','테스트','운영','서비스','','','월 정액','월','2,000,000','','','','','포함','','','','','0'];
-  assert.equal(projectedRowsToServices([row])[0].price, 0);
-  row[18] = '';
-  assert.equal(projectedRowsToServices([row])[0].price, 2000000);
-  row[8] = '';
-  const missing = projectedRowsToServices([row])[0];
-  assert.equal(missing.price, null);
-  assert.equal(priceSummary([missing]).text, '별도 문의');
+test('same number in SERVICE and PACKAGE is distinct; blank codes are supported', () => {
+  const c = buildCatalog(fixture());
+  assert.equal(c.services[0].id, 'service-1');
+  assert.equal(c.packages[0].id, 'package-1');
+  assert.deepEqual(c.tiers.map(t => t.name), ['Master', 'Beginner']);
 });
 
-test('monthly pricing and per-unit pricing retain their units', () => {
-  const amazon = groups.find(g => g.id === 'AM-07');
-  assert.equal(priceSummary(amazon.options).text, '100–500만원');
-  assert.equal(priceSummary(amazon.options).unit, '/ 월');
-  assert.equal(priceSummary(services.filter(s => s.id === 'CT-11')).unit, '/ 건');
-  assert.equal(priceSummary(services.filter(s => s.id === 'AM-12')).unit, '/ 국가·월');
+test('package benefit flows into TIER once, and standalone benefit is independent', () => {
+  const c = buildCatalog(fixture());
+  assert.equal(c.services[0].netPrice, 2000000);
+  assert.equal(c.packages[0].discount, -2000000);
+  assert.equal(c.packages[0].netPrice, 8000000);
+  assert.equal(c.assignments.find(a => a.itemId === 'package-1').netPrice, 8000000);
+  assert.equal(priceSummary(c.packages[0]).text, '800만원');
+  assert.equal(priceSummary(c.packages[0]).unit, '/ 월');
 });
 
-test('separate advertising channels are not treated as mutually exclusive price options', () => {
-  const advertising = groups.filter(g => g.id.startsWith('AD-03:'));
-  assert.equal(advertising.length, 5);
-  const meta = advertising.find(g => g.id === 'AD-03:Meta');
-  assert.equal(priceSummary(meta.options).text, '10–15%');
-  assert.equal(priceSummary(meta.options).note, '광고비');
+test('mixed numeric and formula-like text prices preserve percentages and unknown amounts', () => {
+  const src = fixture(); src.SERVICE[1][10] = '';
+  const c = buildCatalog(src);
+  assert.equal(c.services[0].price, null);
+  assert.equal(priceSummary(c.services[0]).text, '별도 문의');
+  assert.equal(priceSummary(c.services[1]).text, '총매출 * 3%');
+  src.SERVICE[1][10] = '0';
+  assert.equal(priceSummary(buildCatalog(src).services[0]).text, '0원');
+  assert.equal(numeric('-₩2,000,000'), -2000000);
 });
 
-test('parent-included, actual costs and separate contracts are not shown as free', () => {
-  assert.equal(priceSummary(services.filter(s => s.id === 'AM-05')).text, '상위 서비스에 포함');
-  assert.equal(priceSummary(services.filter(s => s.id === 'US-05')).text, '실비 별도');
-  assert.equal(priceSummary(services.filter(s => s.id === 'PT-01')).text, '별도 협의');
-  assert.equal(priceSummary(services.filter(s => s.id === 'IF-03-1')).text, '실비 + 10%');
+test('inactive services, packages and tiers are excluded through inherited relationships', () => {
+  const src = fixture(); src.SERVICE[2][1] = 0; src['[M]TIER'][2][1] = 0;
+  const c = buildCatalog(src);
+  assert.equal(c.services.length, 1); assert.equal(c.tiers.length, 1);
+  assert.equal(c.assignments.length, 2);
+  const src2 = fixture(); src2['[M]PACKAGE'].push(row(2, '숨김 패키지').slice(0,11)); src2['[M]PACKAGE'][2][1] = 0;
+  assert.equal(buildCatalog(src2).packages.length, 1);
 });
 
-test('tier filtering preserves only the options actually assigned to the selected tier', () => {
-  const matched = filterGroups(groups, {category: '아마존', tier: '5', query: '수수료'});
-  assert.equal(matched.length, 1);
-  assert.equal(matched[0].options.length, 1);
-  assert.equal(matched[0].options[0].id, 'AM-19-3');
-  assert.equal(priceSummary(matched[0].options).text, '3%');
+test('tier inheritance follows packages, without adding duplicate direct quantities', () => {
+  const c = buildCatalog(fixture());
+  assert.equal(tierMembership(c, 'service-1', '1').direct, 0);
+  assert.equal(tierMembership(c, 'service-1', '1').via[0].title, '운영 패키지');
+  assert.equal(tierMembership(c, 'service-1', '2').direct, 1);
+  assert.equal(tierMembership(c, 'service-1', '2').via.length, 0);
+  assert.equal(filterItems(c, {tier: '1'}).length, 2);
+  assert.equal(filterItems(c, {view: 'tiers'})[0].type, 'PACKAGE');
 });
 
-test('optional tier rows remain choices rather than guaranteed included services', () => {
-  assert.equal(tierStatus(groups.find(g => g.id === 'ST-01').options, 1), '선택');
-  assert.equal(tierStatus(groups.find(g => g.id === 'ST-03').options, 1), '제공');
-  assert.equal(tierStatus(groups.find(g => g.id === 'TT-03').options, 5), '');
+test('relationship quantities are preserved, not silently reduced to binary', () => {
+  const src = fixture(); src.PACKAGE[1][13] = 2; src.TIER[1][12] = -4000000; src.TIER[1][14] = 3;
+  const c = buildCatalog(src);
+  assert.equal(c.packages[0].netPrice, 6000000);
+  assert.equal(tierMembership(c, 'service-1', '1').via[0].quantity, 6);
 });
 
-test('search is case insensitive and supports source codes', () => {
-  assert.equal(filterGroups(groups, {query: 'ct-11'})[0].title, 'UGC 콘텐츠 제작');
-  assert.ok(filterGroups(groups, {query: 'shopify'}).length > 0);
-  assert.equal(filterGroups(groups, {query: '결과없는검색어'}).length, 0);
+test('stale formula results fail rather than presenting a misleading discount', () => {
+  const src = fixture(); src.TIER[1][12] = 0;
+  assert.throws(() => buildCatalog(src), /수식 갱신/);
 });
 
-test('externally edited sheet content is escaped before display', () => {
+test('duplicate numbers, missing headers and invalid relationships fail closed', () => {
+  let src = fixture(); src.SERVICE.push([...src.SERVICE[1]]);
+  assert.throws(() => buildCatalog(src), /중복/);
+  src = fixture(); src.PACKAGE[0][13] = '다른 이름';
+  assert.throws(() => buildCatalog(src), /열이 없습니다/);
+  src = fixture(); src.TIER[1][14] = -1;
+  assert.throws(() => buildCatalog(src), /수량/);
+  src = fixture(); src.TIER[1][13] = 'UNKNOWN';
+  assert.throws(() => buildCatalog(src), /TYPE/);
+});
+
+test('a negative discount requires its benefit flag and cannot exceed the base price', () => {
+  let src = fixture(); src.SERVICE[1][12] = -2000000;
+  assert.equal(buildCatalog(src).services[0].discount, 0);
+  src.SERVICE[1][11] = 1; src.SERVICE[1][12] = -3000000;
+  assert.throws(() => buildCatalog(src), /단가보다/);
+  src = fixture(); src.SERVICE[1][11] = 1; src.SERVICE[1][12] = 1000000;
+  assert.throws(() => buildCatalog(src), /0 이하/);
+});
+
+test('cost and contract text is not converted to free service pricing', () => {
+  const src = fixture(); src.SERVICE[1][8] = 'AT_COST'; src.SERVICE[1][10] = '실비';
+  assert.equal(priceSummary(buildCatalog(src).services[0]).text, '실비');
+  src.SERVICE[1][8] = 'CUSTOM'; src.SERVICE[1][10] = '별도 계약';
+  assert.equal(priceSummary(buildCatalog(src).services[0]).text, '별도 계약');
+});
+
+test('CSV keeps Korean text, commas, escaped quotes, multiline descriptions and trailing blanks', () => {
+  assert.deepEqual(parseCSV('\uFEFF코드,설명,금액\r\n1,"줄1\n줄2 ""인용""","₩2,000,000"\r\n2,끝,'), [['코드','설명','금액'],['1','줄1\n줄2 "인용"','₩2,000,000'],['2','끝','']]);
+  assert.throws(() => parseCSV('"닫히지 않음'), /따옴표/);
+});
+
+test('categories, package member search and HTML escaping are supported', () => {
+  const c = buildCatalog(fixture());
+  assert.equal(filterItems(c, {view: 'packages', query: '서비스 a'}).length, 1);
+  assert.equal(filterItems(c, {category: '틱톡'}).length, 0);
   assert.equal(escapeHtml('<img onerror="x">&'), '&lt;img onerror=&quot;x&quot;&gt;&amp;');
 });
 
-test('duplicate codes fail closed instead of silently overwriting prices', () => {
-  const row = ['ZZ-01','분류','운영','서비스','','','일회성','1회',10000];
-  assert.throws(() => projectedRowsToServices([row, row]), /중복/);
+
+test('spreadsheet formula errors are rejected before publication', () => {
+  const src = fixture(); src.SERVICE[1][10] = '#REF!';
+  assert.throws(() => buildCatalog(src), /수식 오류/);
 });
