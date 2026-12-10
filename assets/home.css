@@ -200,6 +200,46 @@ a.tier-card {
   text-decoration: none;
 }
 
+/* 첫 화면 아래의 스크롤 힌트: 은은하게 아래로 움직이는 화살표 (움직임 줄이기 설정이면 멈춤) */
+.hero-scroll {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 10px;
+  color: rgba(255, 255, 255, 0.66);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-decoration: none;
+  transform: translateX(-50%);
+  transition: color 0.18s ease;
+}
+
+.hero-scroll:hover,
+.hero-scroll:focus-visible {
+  color: #ffffff;
+}
+
+.hero-scroll svg {
+  width: 20px;
+  height: 20px;
+  animation: hero-scroll-nudge 1.8s ease-in-out infinite;
+}
+
+@keyframes hero-scroll-nudge {
+  0%, 100% { transform: translateY(-2px); opacity: 0.55; }
+  50% { transform: translateY(4px); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-scroll svg { animation: none; }
+}
+
 .hero-controls {
   position: absolute;
   left: 0;

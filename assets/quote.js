@@ -1,4 +1,4 @@
-import {SHEET_ID, SHEETS, BILLING_LABELS, buildCatalog, validateCatalog, parseCSV, filterItems, priceSummary, tierMembership, resolveTierId, won, escapeHtml as h} from './catalog.js';
+import {SHEET_ID, SHEETS, BILLING_LABELS, buildCatalog, validateCatalog, parseCSV, filterItems, priceSummary, tierMembership, resolveTierId, categoryCode, categoryName, won, escapeHtml as h} from './catalog.js';
 
 const params = new URLSearchParams(location.search);
 const state = {category: params.get('category') || '전체', tier: params.get('tier') || 'all', query: params.get('q') || '', view: ['packages', 'tiers'].includes(params.get('view')) ? params.get('view') : 'services'};
@@ -37,11 +37,14 @@ function adoptCatalog(data, live = false) {
 
 function renderCategories() {
   const items = filterItems(catalog, {view: state.view});
-  const categories = ['전체', ...new Set(items.map(item => item.category))];
-  if (!categories.includes(state.category)) state.category = '전체';
+  // 시트에는 분류가 코드(ST, AMZ…)로 적혀 있어서, 코드로 묶고 화면에는 한글 이름(전략, 아마존…)을 보여 줍니다.
+  const keyOf = item => categoryCode(item.category, null);
+  const categories = ['전체', ...new Set(items.map(keyOf))];
+  if (!categories.includes(categoryCode(state.category, null)) && state.category !== '전체') state.category = '전체';
+  else if (state.category !== '전체') state.category = categoryCode(state.category, null);
   document.getElementById('category-list').innerHTML = categories.map(category => {
-    const count = category === '전체' ? items.length : items.filter(item => item.category === category).length;
-    return `<button class="category-button ${state.category === category ? 'active' : ''}" data-category="${h(category)}" aria-pressed="${state.category === category}">${h(category === '전체' ? '전체 분야' : category)}<span>${count}</span></button>`;
+    const count = category === '전체' ? items.length : items.filter(item => keyOf(item) === category).length;
+    return `<button class="category-button ${state.category === category ? 'active' : ''}" data-category="${h(category)}" aria-pressed="${state.category === category}">${h(category === '전체' ? '전체 분야' : categoryName(category))}<span>${count}</span></button>`;
   }).join('');
 }
 
@@ -68,7 +71,7 @@ function componentsMarkup(item) {
 function cardMarkup(item) {
   const price = priceSummary(item);
   const parentPackages = item.type === 'SERVICE' ? catalog.packages.filter(p => p.components.some(c => c.serviceId === item.id)) : [];
-  return `<details class="price-card"><summary><div class="card-kicker"><span>${item.type === 'PACKAGE' ? '패키지' : '단일 서비스'}</span><span class="card-category">${h(item.category)}</span></div><h3>${h(item.title)}</h3><p class="card-type">${h(BILLING_LABELS[item.billing])}</p>${benefitMarkup(item)}<p class="card-price ${price.kind === 'text' ? 'text-price' : ''}">${h(price.text)}${price.unit ? `<small>${h(price.unit)}</small>` : ''}</p><p class="card-rate-basis">${h(price.note)}</p><div class="details-cta"><span>${item.type === 'PACKAGE' ? `구성 ${item.components.length}개 · ` : ''}자세히 보기</span><span aria-hidden="true">+</span></div></summary><div class="card-details">${item.description ? `<p class="item-description">${h(item.description)}</p>` : ''}${item.minimum ? `<p class="option-condition">최소 단위: ${h(item.minimum)}</p>` : ''}${componentsMarkup(item)}${parentPackages.length ? `<p class="parent-note">포함 패키지: ${parentPackages.map(p => h(p.title)).join(', ')}</p>` : ''}${tierBadges(item)}<p class="card-unit-note">제공 범위와 수량에 따라 최종 견적이 달라질 수 있습니다.</p></div></details>`;
+  return `<details class="price-card"><summary><div class="card-kicker"><span>${item.type === 'PACKAGE' ? '패키지' : '단일 서비스'}</span><span class="card-category">${h(categoryName(item.category))}</span></div><h3>${h(item.title)}</h3><p class="card-type">${h(BILLING_LABELS[item.billing])}</p>${benefitMarkup(item)}<p class="card-price ${price.kind === 'text' ? 'text-price' : ''}">${h(price.text)}${price.unit ? `<small>${h(price.unit)}</small>` : ''}</p><p class="card-rate-basis">${h(price.note)}</p><div class="details-cta"><span>${item.type === 'PACKAGE' ? `구성 ${item.components.length}개 · ` : ''}자세히 보기</span><span aria-hidden="true">+</span></div></summary><div class="card-details">${item.description ? `<p class="item-description">${h(item.description)}</p>` : ''}${item.minimum ? `<p class="option-condition">최소 단위: ${h(item.minimum)}</p>` : ''}${componentsMarkup(item)}${parentPackages.length ? `<p class="parent-note">포함 패키지: ${parentPackages.map(p => h(p.title)).join(', ')}</p>` : ''}${tierBadges(item)}<p class="card-unit-note">제공 범위와 수량에 따라 최종 견적이 달라질 수 있습니다.</p></div></details>`;
 }
 
 function membershipCell(item, tier) {
@@ -88,7 +91,7 @@ function comparisonMarkup(items) {
       const assignment = catalog.assignments.find(a => a.itemId === item.id);
       const contextItem = {...item, ...assignment};
       const price = priceSummary(contextItem);
-      return `<tr><th scope="row"><span>${h(item.category)}</span>${h(item.title)}<small>${h(price.text)} ${h(price.unit)}</small>${contextItem.discount < 0 ? `<small class="table-benefit">${h(won(-contextItem.discount))} 혜택 적용</small>` : ''}${item.type === 'PACKAGE' ? `<details class="table-package"><summary>구성 ${item.components.length}개 보기</summary>${componentsMarkup(item)}</details>` : ''}</th>${catalog.tiers.map(tier => membershipCell(item, tier)).join('')}</tr>`;
+      return `<tr><th scope="row"><span>${h(categoryName(item.category))}</span>${h(item.title)}<small>${h(price.text)} ${h(price.unit)}</small>${contextItem.discount < 0 ? `<small class="table-benefit">${h(won(-contextItem.discount))} 혜택 적용</small>` : ''}${item.type === 'PACKAGE' ? `<details class="table-package"><summary>구성 ${item.components.length}개 보기</summary>${componentsMarkup(item)}</details>` : ''}</th>${catalog.tiers.map(tier => membershipCell(item, tier)).join('')}</tr>`;
     }).join('')}</tbody>`;
   }).join('');
   return `<div class="comparison-wrap" tabindex="0" role="region" aria-label="티어별 서비스 비교표, 좌우로 스크롤할 수 있습니다"><table class="comparison-table"><caption class="visually-hidden">패키지와 단일 서비스의 티어별 제공 범위</caption><thead><tr><th scope="col">서비스 / 과금 조건</th>${catalog.tiers.map(t => `<th scope="col" class="${state.tier === t.id ? 'chosen-tier' : ''}">${h(t.name)}</th>`).join('')}</tr></thead>${sections}</table></div><p class="comparison-hint">패키지에 포함된 서비스의 개별 단가는 패키지 금액에 추가 합산하지 않습니다. 실비·성과 수수료·최소 단위는 각 항목의 조건을 확인해 주세요.</p>`;
@@ -102,7 +105,7 @@ function render() {
   results.innerHTML = items.length ? state.view === 'tiers' ? comparisonMarkup(items) : items.map(cardMarkup).join('') : '';
   document.getElementById('empty-state').hidden = items.length > 0;
   const labels = {services: '단일 서비스', packages: '패키지', tiers: '티어별 구성'};
-  document.getElementById('category-heading').textContent = state.category === '전체' ? labels[state.view] : state.category;
+  document.getElementById('category-heading').textContent = state.category === '전체' ? labels[state.view] : categoryName(state.category);
   document.getElementById('result-count').textContent = items.length;
   for (const attr of ['tier', 'view']) document.querySelectorAll(`[data-${attr}]`).forEach(button => {
     const selected = button.dataset[attr] === state[attr];

@@ -9,6 +9,28 @@ export const SHEETS = [
 export const BILLING_LABELS = {ONE_TIME: '일회성', MONTHLY: '월 정액', PER_UNIT: '단위당', PERFORMANCE: '성과 수수료', AT_COST: '실비', CUSTOM: '별도 협의'};
 const text = value => String(value ?? '').trim();
 
+// 시트의 분류 칸은 코드(ST, AMZ…)로 적혀 있어요. 화면에는 고객이 알아볼 수 있는 한글 이름을 보여 줍니다.
+// 예전처럼 한글(전략, 아마존…)이 적혀 있어도 같은 분류로 봅니다.
+export const CATEGORY_LABELS = {ST: '전략', CT: '콘텐츠', SD: '시딩', ETC: '기타', AMZ: '아마존', META: '메타', SHP: '쇼피파이', TT: '틱톡'};
+const CATEGORY_ALIASES = {st: 'ST', 전략: 'ST', ct: 'CT', 콘텐츠: 'CT', sd: 'SD', 시딩: 'SD', etc: 'ETC', 기타: 'ETC', amz: 'AMZ', 아마존: 'AMZ', amazon: 'AMZ', meta: 'META', 메타: 'META', shp: 'SHP', 쇼피파이: 'SHP', shopify: 'SHP', tt: 'TT', 틱톡: 'TT', 틱톡샵: 'TT', tiktok: 'TT'};
+// fallback: 모르는 분류를 어떻게 할지. 기본 'ETC'(견적 계산용: 기타로 묶기), null 이면 적힌 글자 그대로(목록 화면용: 새 분류가 생겨도 안 사라짐)
+export function categoryCode(value, fallback = 'ETC') {
+  const raw = String(value ?? '').trim();
+  return CATEGORY_ALIASES[raw.toLowerCase()] || (fallback === null ? raw : fallback);
+}
+export const categoryName = value => { const code = categoryCode(value, null); return CATEGORY_LABELS[code] || code; };
+
+// 티어 안내 문구. 시트 [M]TIER 의 '설명' 칸이 채워지면 그 값을 우선 쓰고, 비어 있으면 아래 기본 문구를 보여 줍니다.
+export const TIER_COPY = {
+  Master: {lead: '확장 단계', text: '전담 체계로 여러 채널을 함께 키워요. 구성과 수량을 자유롭게 조절할 수 있어요.'},
+  Pro: {lead: '성장 단계', text: '필요한 서비스를 직접 고르고 수량도 조절할 수 있어요.'},
+  Starter: {lead: '판매를 막 시작하는 단계', text: '정해진 구성으로 빠르게 시작해요.'},
+  Beginner: {lead: '처음 시작하는 단계', text: '계정 만들기와 기본 세팅부터, 정해진 구성으로 함께해요.'},
+  Option: {lead: '필요할 때 더하는 서비스', text: '티어와 별개로, 필요한 만큼 골라 더할 수 있는 서비스예요.'},
+};
+export const tierLead = name => TIER_COPY[name]?.lead || '';
+export const tierText = (name, description = '') => String(description || '').trim() || TIER_COPY[name]?.text || '';
+
 export function numeric(value) {
   if (value === '' || value == null || typeof value === 'boolean') return null;
   const clean = text(value).replace(/[,₩원\s]/g, '').replace(/−/g, '-');
@@ -104,6 +126,14 @@ function itemFromRow(t, row, type) {
 
 function active(t, row) { return flag(t.get(row, '활성화'), '활성화'); }
 
+function tierList(tm) { return tm.rows.filter(r => active(tm, r)).map(r => ({id: text(tm.get(r, '코드')), name: text(tm.get(r, '티어명')), description: text(tm.get(r, '설명'))})); }
+// 메인 페이지는 티어 이름·설명만 필요해서 [M]TIER 시트 하나만 읽어 같은 규칙으로 해석합니다.
+export function parseTierSheet(rows) {
+  const tiers = tierList(table(rows, '[M]TIER', '티어명'));
+  if (!tiers.length) throw Error('티어 목록이 비어 있습니다');
+  return tiers;
+}
+
 // Every sheet is linked by its unique 코드 (e.g. 261210-001-S-AMZ). 번호 is display-only.
 export function buildCatalog(source, updatedAt = new Date().toISOString()) {
   const st = table(source.SERVICE, 'SERVICE');
@@ -113,7 +143,7 @@ export function buildCatalog(source, updatedAt = new Date().toISOString()) {
   const tr = table(source.TIER, 'TIER');
   const services = st.rows.filter(r => active(st, r)).map(r => itemFromRow(st, r, 'SERVICE'));
   const packages = pm.rows.filter(r => active(pm, r)).map(r => ({...itemFromRow(pm, r, 'PACKAGE'), components: []}));
-  const tiers = tm.rows.filter(r => active(tm, r)).map(r => ({id: text(tm.get(r, '코드')), name: text(tm.get(r, '티어명')), description: text(tm.get(r, '설명'))}));
+  const tiers = tierList(tm);
   if (!services.length || !packages.length || !tiers.length) throw Error('서비스·패키지·티어 중 비어 있는 목록이 있습니다');
   for (const [label, list, key] of [['패키지', packages, 'title'], ['티어', tiers, 'name']]) {
     if (new Set(list.map(v => v[key])).size !== list.length) throw Error(`${label} 이름이 중복되었습니다`);
@@ -201,10 +231,10 @@ export function filterItems(catalog, {view = 'services', category = '전체', ti
   const items = view === 'packages' ? catalog.packages : view === 'tiers' ? [...catalog.packages, ...catalog.services] : catalog.services;
   const needle = query.normalize('NFKC').toLocaleLowerCase().trim();
   return items.filter(item => {
-    if (category !== '전체' && item.category !== category) return false;
+    if (category !== '전체' && categoryCode(item.category, null) !== categoryCode(category, null)) return false;
     if (tier !== 'all') { const m = tierMembership(catalog, item.id, tier); if (!m.direct && !m.via.length) return false; }
     const children = item.components?.map(c => catalog.services.find(s => s.id === c.serviceId)?.title).join(' ') || '';
-    return !needle || [item.title, item.category, item.description, item.code, children].join(' ').normalize('NFKC').toLocaleLowerCase().includes(needle);
+    return !needle || [item.title, item.category, categoryName(item.category), item.description, item.code, children].join(' ').normalize('NFKC').toLocaleLowerCase().includes(needle);
   });
 }
 

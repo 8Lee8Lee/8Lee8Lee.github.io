@@ -1,4 +1,6 @@
 import {safeImageUrl, driveFileId} from './theme-core.js';
+import {tierLead, tierText} from './catalog.js';
+import {loadLiveTiers} from './catalog-loader.js';
 
 const baseUrl = new URL('../', import.meta.url);
 const heroTrack = document.getElementById('hero-track');
@@ -163,9 +165,10 @@ function renderLogos(logos, manifest) {
 }
 
 // Two entry points: 맞춤 견적 받기 (question flow, custom-quote.html) and 전체 견적 보기 (estimate.html).
+// 두 버튼은 같은 디자인(is-secondary)이고, 맞춤 견적 받기가 앞(왼쪽)에 와요.
 function heroButtons() {
   const custom = document.createElement('a');
-  custom.className = 'hero-cta-button';
+  custom.className = 'hero-cta-button is-secondary';
   custom.href = 'custom-quote.html';
   custom.innerHTML = '맞춤 견적 받기 <span aria-hidden="true">↗</span>';
   const all = document.createElement('a');
@@ -175,16 +178,20 @@ function heroButtons() {
   return [custom, all];
 }
 
-function renderTiers(cards, manifest) {
-  if (!tierTrack || !Array.isArray(cards)) return;
+// 티어 카드: 이름·설명은 시트 [M]TIER 에서 가져옵니다. (시트가 열리기 전/설명이 비어 있을 때는 기본 문구)
+// data/home-config.json 의 tierCards 는 카드 이미지·배경색만 씁니다 (번째 순서대로).
+const DEFAULT_TIERS = ['Master', 'Pro', 'Starter', 'Beginner', 'Option'].map((name, i) => ({id: String(i + 1), name, description: ''}));
+
+function renderTiers(cards, manifest, tiers = DEFAULT_TIERS) {
+  if (!tierTrack) return;
   tierTrack.replaceChildren();
-  cards.forEach((card, index) => {
-    // Tier N card opens 견적 > 티어별 구성 with the Nth tier selected (1 = Master, 2 = Pro, ...).
-    const order = Number(card.tier) || index + 1;
-    const button = document.createElement('a');
-    button.className = 'tier-card';
-    button.dataset.tier = String(order);
-    button.href = `estimate.html?view=tiers&tier=${order}`;
+  tiers.forEach((tier, index) => {
+    const card = (Array.isArray(cards) && cards[index]) || {};
+    const link = document.createElement('a');
+    link.className = 'tier-card';
+    link.dataset.tier = tier.name;
+    // 카드를 누르면 견적 > 티어별 구성에서 그 티어가 선택돼요.
+    link.href = `estimate.html?view=tiers&tier=${encodeURIComponent(tier.name)}`;
 
     const media = document.createElement('div');
     media.className = 'tier-media';
@@ -194,14 +201,14 @@ function renderTiers(cards, manifest) {
     if (src) {
       const img = document.createElement('img');
       img.src = src;
-      img.alt = card.alt || `${card.label || `Tier ${index + 1}`} 이미지`;
+      img.alt = card.alt || `${tier.name} 이미지`;
       img.loading = 'lazy';
       img.referrerPolicy = 'no-referrer';
       media.append(img);
     } else {
       const mark = document.createElement('span');
       mark.className = 'tier-solid-badge';
-      mark.textContent = card.label || `Tier ${index + 1}`;
+      mark.textContent = tier.name.toUpperCase();
       media.append(mark);
     }
 
@@ -210,29 +217,33 @@ function renderTiers(cards, manifest) {
 
     const pill = document.createElement('span');
     pill.className = 'tier-pill';
-    pill.textContent = card.label || `Tier ${index + 1}`;
+    pill.textContent = tier.name;
 
     const title = document.createElement('h3');
-    title.textContent = card.title || '';
+    title.textContent = tierLead(tier.name) || tier.name;
 
     const summary = document.createElement('p');
-    summary.textContent = card.summary || '';
+    summary.textContent = tierText(tier.name, tier.description);
 
     body.append(pill, title, summary);
-    button.append(media, body);
-    tierTrack.append(button);
+    link.append(media, body);
+    tierTrack.append(link);
   });
-
-  const updateTierButtons = () => {
-    if (!tierPrev || !tierNext) return;
-    const maxScroll = Math.max(0, tierTrack.scrollWidth - tierTrack.clientWidth - 2);
-    tierPrev.disabled = tierTrack.scrollLeft <= 2;
-    tierNext.disabled = tierTrack.scrollLeft >= maxScroll;
-  };
   updateTierButtons();
+}
+
+function updateTierButtons() {
+  if (!tierTrack || !tierPrev || !tierNext) return;
+  const maxScroll = Math.max(0, tierTrack.scrollWidth - tierTrack.clientWidth - 2);
+  tierPrev.disabled = tierTrack.scrollLeft <= 2;
+  tierNext.disabled = tierTrack.scrollLeft >= maxScroll;
+}
+
+// 이벤트는 한 번만 연결해요 (카드를 다시 그려도 중복되지 않게).
+function setupTierNav() {
+  if (!tierTrack) return;
   tierTrack.addEventListener('scroll', updateTierButtons, {passive: true});
   window.addEventListener('resize', updateTierButtons);
-
   const stepAmount = () => Math.max(260, tierTrack.clientWidth * 0.7);
   tierPrev?.addEventListener('click', () => tierTrack.scrollBy({left: -stepAmount(), behavior: 'smooth'}));
   tierNext?.addEventListener('click', () => tierTrack.scrollBy({left: stepAmount(), behavior: 'smooth'}));
@@ -261,7 +272,10 @@ async function initHome() {
   const manifest = manifestRes.status === 'fulfilled' && manifestRes.value ? manifestRes.value : {};
   renderHero(home.heroImages, manifest);
   renderLogos(home.partnerLogos, manifest);
+  setupTierNav();
   renderTiers(home.tierCards, manifest);
+  // 시트에서 티어 이름·설명을 읽어 오면 카드를 그 값으로 바꿔요. 실패하면 기본 문구 그대로 둡니다.
+  loadLiveTiers().then(tiers => renderTiers(home.tierCards, manifest, tiers)).catch(error => console.warn('티어 정보:', error.message));
 }
 
 initHome();

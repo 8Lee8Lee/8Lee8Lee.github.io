@@ -1,14 +1,13 @@
 {
   "version": 2,
-  "updatedAt": "2026-12-09T10:10:06.828Z",
+  "updatedAt": "2026-12-10T08:43:27.515Z",
   "services": [
     {
-      "id": "service-1",
-      "number": "1",
-      "code": "",
+      "id": "261210-001-S-ST",
+      "code": "261210-001-S-ST",
       "type": "SERVICE",
       "title": "북미 시장조사",
-      "category": "전략",
+      "category": "ST",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -19,12 +18,11 @@
       "netPrice": 3000000
     },
     {
-      "id": "service-2",
-      "number": "2",
-      "code": "",
+      "id": "261210-002-S-ST",
+      "code": "261210-002-S-ST",
       "type": "SERVICE",
       "title": "제품 USP 및 현지화 전략",
-      "category": "전략",
+      "category": "ST",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -35,12 +33,11 @@
       "netPrice": 2000000
     },
     {
-      "id": "service-3",
-      "number": "3",
-      "code": "",
+      "id": "261210-003-S-ST",
+      "code": "261210-003-S-ST",
       "type": "SERVICE",
       "title": "특수제품 서류 검토 및 카테고리 승인",
-      "category": "전략",
+      "category": "ST",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -51,12 +48,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-4",
-      "number": "4",
-      "code": "",
+      "id": "261210-004-S-ST",
+      "code": "261210-004-S-ST",
       "type": "SERVICE",
       "title": "미국 USPTO 상표 출원",
-      "category": "전략",
+      "category": "ST",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -67,12 +63,11 @@
       "netPrice": 2200000
     },
     {
-      "id": "service-5",
-      "number": "5",
-      "code": "",
+      "id": "261210-005-S-ST",
+      "code": "261210-005-S-ST",
       "type": "SERVICE",
       "title": "현지 언론 홍보(PR)",
-      "category": "전략",
+      "category": "ST",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -83,12 +78,11 @@
       "netPrice": 0
     },
     {
-      "id": "service-6",
-      "number": "6",
-      "code": "",
+      "id": "261210-006-S-ST",
+      "code": "261210-006-S-ST",
       "type": "SERVICE",
       "title": "전담 운영팀 구성",
-      "category": "전략",
+      "category": "ST",
       "description": "이것은 예시 설명 입니다",
       "billing": "MONTHLY",
       "minimum": "",
@@ -99,12 +93,11 @@
       "netPrice": 0
     },
     {
-      "id": "service-7",
-      "number": "7",
-      "code": "",
+      "id": "261210-007-S-ST",
+      "code": "261210-007-S-ST",
       "type": "SERVICE",
       "title": "주간 운영보고 및 월간 성과 미팅",
-      "category": "전략",
+      "category": "ST",
       "description": "이것은 예시 설명 입니다",
       "billing": "MONTHLY",
       "minimum": "",
@@ -115,12 +108,11 @@
       "netPrice": 0
     },
     {
-      "id": "service-8",
-      "number": "8",
-      "code": "",
+      "id": "261210-008-S-ST",
+      "code": "261210-008-S-ST",
       "type": "SERVICE",
       "title": "미국 3PL 물류 구조 설계",
-      "category": "전략",
+      "category": "ST",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -131,12 +123,11 @@
       "netPrice": 0
     },
     {
-      "id": "service-9",
-      "number": "9",
-      "code": "",
+      "id": "261210-009-S-ST",
+      "code": "261210-009-S-ST",
       "type": "SERVICE",
       "title": "미국 법인 설립 지원",
-      "category": "전략",
+      "category": "ST",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -147,12 +138,11 @@
       "netPrice": 3000000
     },
     {
-      "id": "service-10",
-      "number": "10",
-      "code": "",
+      "id": "261210-010-S-ST",
+      "code": "261210-010-S-ST",
       "type": "SERVICE",
       "title": "미국 결제·정산 계좌 개설 지원",
-      "category": "전략",
+      "category": "ST",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -163,12 +153,11 @@
       "netPrice": 2000000
     },
     {
-      "id": "service-11",
-      "number": "11",
-      "code": "",
+      "id": "261210-011-S-ST",
+      "code": "261210-011-S-ST",
       "type": "SERVICE",
       "title": "물류 시스템 및 판매 채널 연동",
-      "category": "전략",
+      "category": "ST",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -179,12 +168,11 @@
       "netPrice": 0
     },
     {
-      "id": "service-12",
-      "number": "12",
-      "code": "",
+      "id": "261210-012-S-ST",
+      "code": "261210-012-S-ST",
       "type": "SERVICE",
       "title": "미국 물류창고 보관",
-      "category": "전략",
+      "category": "ST",
       "description": "이것은 예시 설명 입니다",
       "billing": "AT_COST",
       "minimum": "",
@@ -195,12 +183,11 @@
       "netPrice": null
     },
     {
-      "id": "service-13",
-      "number": "13",
-      "code": "",
+      "id": "261210-013-S-ST",
+      "code": "261210-013-S-ST",
       "type": "SERVICE",
       "title": "현지 출고 및 배송",
-      "category": "전략",
+      "category": "ST",
       "description": "이것은 예시 설명 입니다",
       "billing": "AT_COST",
       "minimum": "",
@@ -211,12 +198,11 @@
       "netPrice": null
     },
     {
-      "id": "service-14",
-      "number": "14",
-      "code": "",
+      "id": "261210-001-S-CT",
+      "code": "261210-001-S-CT",
       "type": "SERVICE",
       "title": "촬영 콘셉트 및 기획안 제작",
-      "category": "콘텐츠",
+      "category": "CT",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -227,12 +213,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-15",
-      "number": "15",
-      "code": "",
+      "id": "261210-002-S-CT",
+      "code": "261210-002-S-CT",
       "type": "SERVICE",
       "title": "브랜드 제품 사진 및 영상 촬영",
-      "category": "콘텐츠",
+      "category": "CT",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -243,12 +228,11 @@
       "netPrice": 10000000
     },
     {
-      "id": "service-16",
-      "number": "16",
-      "code": "",
+      "id": "261210-003-S-CT",
+      "code": "261210-003-S-CT",
       "type": "SERVICE",
       "title": "외국인 모델 섭외",
-      "category": "콘텐츠",
+      "category": "CT",
       "description": "이것은 예시 설명 입니다",
       "billing": "AT_COST",
       "minimum": "",
@@ -259,12 +243,11 @@
       "netPrice": null
     },
     {
-      "id": "service-17",
-      "number": "17",
-      "code": "",
+      "id": "261210-004-S-CT",
+      "code": "261210-004-S-CT",
       "type": "SERVICE",
       "title": "스튜디오 대여",
-      "category": "콘텐츠",
+      "category": "CT",
       "description": "이것은 예시 설명 입니다",
       "billing": "AT_COST",
       "minimum": "",
@@ -275,12 +258,11 @@
       "netPrice": null
     },
     {
-      "id": "service-18",
-      "number": "18",
-      "code": "",
+      "id": "261210-005-S-CT",
+      "code": "261210-005-S-CT",
       "type": "SERVICE",
       "title": "헤어·메이크업",
-      "category": "콘텐츠",
+      "category": "CT",
       "description": "이것은 예시 설명 입니다",
       "billing": "AT_COST",
       "minimum": "",
@@ -291,12 +273,11 @@
       "netPrice": null
     },
     {
-      "id": "service-19",
-      "number": "19",
-      "code": "",
+      "id": "261210-006-S-CT",
+      "code": "261210-006-S-CT",
       "type": "SERVICE",
       "title": "VMD 및 촬영 소품",
-      "category": "콘텐츠",
+      "category": "CT",
       "description": "이것은 예시 설명 입니다",
       "billing": "AT_COST",
       "minimum": "",
@@ -307,12 +288,11 @@
       "netPrice": null
     },
     {
-      "id": "service-20",
-      "number": "20",
-      "code": "",
+      "id": "261210-007-S-CT",
+      "code": "261210-007-S-CT",
       "type": "SERVICE",
       "title": "광고용 자체 영상 제작",
-      "category": "콘텐츠",
+      "category": "CT",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "",
@@ -323,12 +303,11 @@
       "netPrice": 300000
     },
     {
-      "id": "service-21",
-      "number": "21",
-      "code": "",
+      "id": "261210-008-S-CT",
+      "code": "261210-008-S-CT",
       "type": "SERVICE",
       "title": "UGC 콘텐츠 제작",
-      "category": "콘텐츠",
+      "category": "CT",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "",
@@ -339,12 +318,11 @@
       "netPrice": 500000
     },
     {
-      "id": "service-22",
-      "number": "22",
-      "code": "",
+      "id": "261210-009-S-CT",
+      "code": "261210-009-S-CT",
       "type": "SERVICE",
       "title": "AI 이미지 생성",
-      "category": "콘텐츠",
+      "category": "CT",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "",
@@ -355,12 +333,11 @@
       "netPrice": 100000
     },
     {
-      "id": "service-23",
-      "number": "23",
-      "code": "",
+      "id": "261210-001-S-AMZ",
+      "code": "261210-001-S-AMZ",
       "type": "SERVICE",
       "title": "Amazon 콘텐츠 전략 및 기획",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -371,12 +348,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-24",
-      "number": "24",
-      "code": "",
+      "id": "261210-002-S-AMZ",
+      "code": "261210-002-S-AMZ",
       "type": "SERVICE",
       "title": "Amazon Brand Registry 등록 지원",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -387,12 +363,11 @@
       "netPrice": 500000
     },
     {
-      "id": "service-25",
-      "number": "25",
-      "code": "",
+      "id": "261210-003-S-AMZ",
+      "code": "261210-003-S-AMZ",
       "type": "SERVICE",
       "title": "Amazon SEO 키워드 리서치 및 카피라이팅",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "",
@@ -403,12 +378,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-26",
-      "number": "26",
-      "code": "",
+      "id": "261210-004-S-AMZ",
+      "code": "261210-004-S-AMZ",
       "type": "SERVICE",
       "title": "Amazon 스토어 디자인 (ThumbNails + A+ Contents + From the Brand + Brand Store)",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "",
@@ -419,12 +393,11 @@
       "netPrice": 5000000
     },
     {
-      "id": "service-27",
-      "number": "27",
-      "code": "",
+      "id": "261210-005-S-AMZ",
+      "code": "261210-005-S-AMZ",
       "type": "SERVICE",
       "title": "Amazon ThumbNail 디자인",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "",
@@ -435,12 +408,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-28",
-      "number": "28",
-      "code": "",
+      "id": "261210-006-S-AMZ",
+      "code": "261210-006-S-AMZ",
       "type": "SERVICE",
       "title": "Amazon A+ Contents 디자인",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "",
@@ -451,12 +423,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-29",
-      "number": "29",
-      "code": "",
+      "id": "261210-007-S-AMZ",
+      "code": "261210-007-S-AMZ",
       "type": "SERVICE",
       "title": "Amazon From the Brand 디자인",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "",
@@ -467,12 +438,11 @@
       "netPrice": 500000
     },
     {
-      "id": "service-30",
-      "number": "30",
-      "code": "",
+      "id": "261210-008-S-AMZ",
+      "code": "261210-008-S-AMZ",
       "type": "SERVICE",
       "title": "Amazon 추가 SKU",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "",
@@ -483,12 +453,11 @@
       "netPrice": 2000000
     },
     {
-      "id": "service-31",
-      "number": "31",
-      "code": "",
+      "id": "261210-009-S-AMZ",
+      "code": "261210-009-S-AMZ",
       "type": "SERVICE",
       "title": "Amazon Brand Store 디자인",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "",
@@ -499,12 +468,11 @@
       "netPrice": 1500000
     },
     {
-      "id": "service-32",
-      "number": "32",
-      "code": "",
+      "id": "261210-010-S-AMZ",
+      "code": "261210-010-S-AMZ",
       "type": "SERVICE",
       "title": "Amazon PSD 원본 제공",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "",
@@ -515,12 +483,11 @@
       "netPrice": 0
     },
     {
-      "id": "service-33",
-      "number": "33",
-      "code": "",
+      "id": "261210-011-S-AMZ",
+      "code": "261210-011-S-AMZ",
       "type": "SERVICE",
       "title": "Amazon 신규 SKU 등록 및 리스팅 최적화",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "",
@@ -531,12 +498,11 @@
       "netPrice": 0
     },
     {
-      "id": "service-34",
-      "number": "34",
-      "code": "",
+      "id": "261210-012-S-AMZ",
+      "code": "261210-012-S-AMZ",
       "type": "SERVICE",
       "title": "Amazon Vine 프로그램 세팅",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "",
@@ -547,12 +513,11 @@
       "netPrice": 0
     },
     {
-      "id": "service-35",
-      "number": "35",
-      "code": "",
+      "id": "261210-013-S-AMZ",
+      "code": "261210-013-S-AMZ",
       "type": "SERVICE",
       "title": "Amazon PPC 기초 운영",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "이것은 예시 설명 입니다",
       "billing": "MONTHLY",
       "minimum": "",
@@ -563,12 +528,11 @@
       "netPrice": 0
     },
     {
-      "id": "service-36",
-      "number": "36",
-      "code": "",
+      "id": "261210-014-S-AMZ",
+      "code": "261210-014-S-AMZ",
       "type": "SERVICE",
       "title": "Amazon 프로모션·쿠폰·행사 운영",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "이것은 예시 설명 입니다",
       "billing": "MONTHLY",
       "minimum": "",
@@ -579,12 +543,11 @@
       "netPrice": 0
     },
     {
-      "id": "service-37",
-      "number": "37",
-      "code": "",
+      "id": "261210-015-S-AMZ",
+      "code": "261210-015-S-AMZ",
       "type": "SERVICE",
       "title": "Amazon 계정 이슈, Case, Appeal 대응",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "이것은 예시 설명 입니다",
       "billing": "MONTHLY",
       "minimum": "",
@@ -595,12 +558,11 @@
       "netPrice": 0
     },
     {
-      "id": "service-38",
-      "number": "38",
-      "code": "",
+      "id": "261210-016-S-AMZ",
+      "code": "261210-016-S-AMZ",
       "type": "SERVICE",
       "title": "Amazon FBA 재고 및 입고 관리",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "이것은 예시 설명 입니다",
       "billing": "MONTHLY",
       "minimum": "",
@@ -611,12 +573,11 @@
       "netPrice": 0
     },
     {
-      "id": "service-39",
-      "number": "39",
-      "code": "",
+      "id": "261210-017-S-AMZ",
+      "code": "261210-017-S-AMZ",
       "type": "SERVICE",
       "title": "Amazon 신규 국가 추가 운영",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "",
@@ -627,12 +588,11 @@
       "netPrice": 500000
     },
     {
-      "id": "service-40",
-      "number": "40",
-      "code": "",
+      "id": "261210-018-S-AMZ",
+      "code": "261210-018-S-AMZ",
       "type": "SERVICE",
       "title": "Amazon 성공 수수료",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "이것은 예시 설명 입니다",
       "billing": "PERFORMANCE",
       "minimum": "",
@@ -643,12 +603,11 @@
       "netPrice": null
     },
     {
-      "id": "service-41",
-      "number": "41",
-      "code": "",
+      "id": "261210-019-S-AMZ",
+      "code": "261210-019-S-AMZ",
       "type": "SERVICE",
       "title": "Amazon 성공 수수료",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "이것은 예시 설명 입니다",
       "billing": "PERFORMANCE",
       "minimum": "",
@@ -659,12 +618,11 @@
       "netPrice": null
     },
     {
-      "id": "service-42",
-      "number": "42",
-      "code": "",
+      "id": "261210-001-S-SD",
+      "code": "261210-001-S-SD",
       "type": "SERVICE",
       "title": "무가 시딩",
-      "category": "시딩",
+      "category": "SD",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "",
@@ -675,12 +633,11 @@
       "netPrice": 100000
     },
     {
-      "id": "service-43",
-      "number": "43",
-      "code": "",
+      "id": "261210-002-S-SD",
+      "code": "261210-002-S-SD",
       "type": "SERVICE",
       "title": "유가 시딩",
-      "category": "시딩",
+      "category": "SD",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "",
@@ -691,12 +648,11 @@
       "netPrice": 300000
     },
     {
-      "id": "service-44",
-      "number": "44",
-      "code": "",
+      "id": "261210-003-S-SD",
+      "code": "261210-003-S-SD",
       "type": "SERVICE",
       "title": "Mid-tier 인플루언서",
-      "category": "시딩",
+      "category": "SD",
       "description": "이것은 예시 설명 입니다",
       "billing": "AT_COST",
       "minimum": "",
@@ -707,12 +663,11 @@
       "netPrice": null
     },
     {
-      "id": "service-45",
-      "number": "45",
-      "code": "",
+      "id": "261210-004-S-SD",
+      "code": "261210-004-S-SD",
       "type": "SERVICE",
       "title": "Macro 인플루언서",
-      "category": "시딩",
+      "category": "SD",
       "description": "이것은 예시 설명 입니다",
       "billing": "AT_COST",
       "minimum": "",
@@ -723,12 +678,11 @@
       "netPrice": null
     },
     {
-      "id": "service-46",
-      "number": "46",
-      "code": "",
+      "id": "261210-005-S-SD",
+      "code": "261210-005-S-SD",
       "type": "SERVICE",
       "title": "Mega 인플루언서",
-      "category": "시딩",
+      "category": "SD",
       "description": "이것은 예시 설명 입니다",
       "billing": "AT_COST",
       "minimum": "",
@@ -739,12 +693,11 @@
       "netPrice": null
     },
     {
-      "id": "service-47",
-      "number": "47",
-      "code": "",
+      "id": "261210-006-S-SD",
+      "code": "261210-006-S-SD",
       "type": "SERVICE",
       "title": "앰버서더 인플루언서",
-      "category": "시딩",
+      "category": "SD",
       "description": "이것은 예시 설명 입니다",
       "billing": "AT_COST",
       "minimum": "",
@@ -755,12 +708,11 @@
       "netPrice": null
     },
     {
-      "id": "service-48",
-      "number": "48",
-      "code": "",
+      "id": "261210-007-S-SD",
+      "code": "261210-007-S-SD",
       "type": "SERVICE",
       "title": "콘텐츠 2차 활용 권한 확보 / 미드티어 이하",
-      "category": "시딩",
+      "category": "SD",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "20",
@@ -771,12 +723,11 @@
       "netPrice": 0
     },
     {
-      "id": "service-49",
-      "number": "49",
-      "code": "",
+      "id": "261210-008-S-SD",
+      "code": "261210-008-S-SD",
       "type": "SERVICE",
       "title": "콘텐츠 2차 활용 권한 확보 / 미드티어 이상",
-      "category": "시딩",
+      "category": "SD",
       "description": "이것은 예시 설명 입니다",
       "billing": "AT_COST",
       "minimum": "",
@@ -787,12 +738,11 @@
       "netPrice": null
     },
     {
-      "id": "service-50",
-      "number": "50",
-      "code": "",
+      "id": "261210-009-S-SD",
+      "code": "261210-009-S-SD",
       "type": "SERVICE",
       "title": "광고용 영상 소재 편집",
-      "category": "콘텐츠",
+      "category": "SD",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "20",
@@ -803,12 +753,11 @@
       "netPrice": 200000
     },
     {
-      "id": "service-51",
-      "number": "51",
-      "code": "",
+      "id": "261210-010-S-SD",
+      "code": "261210-010-S-SD",
       "type": "SERVICE",
       "title": "광고용 이미지 소재 제작",
-      "category": "콘텐츠",
+      "category": "SD",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "20",
@@ -819,12 +768,11 @@
       "netPrice": 100000
     },
     {
-      "id": "service-52",
-      "number": "52",
-      "code": "",
+      "id": "261210-001-S-SHP",
+      "code": "261210-001-S-SHP",
       "type": "SERVICE",
       "title": "Shopify 계정 개설 및 초기 세팅",
-      "category": "쇼피파이",
+      "category": "SHP",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -835,12 +783,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-53",
-      "number": "53",
-      "code": "",
+      "id": "261210-002-S-SHP",
+      "code": "261210-002-S-SHP",
       "type": "SERVICE",
       "title": "Shopify 결제 및 정산 시스템 구축",
-      "category": "쇼피파이",
+      "category": "SHP",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -851,12 +798,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-54",
-      "number": "54",
-      "code": "",
+      "id": "261210-003-S-SHP",
+      "code": "261210-003-S-SHP",
       "type": "SERVICE",
       "title": "Shopify 도메인 연결",
-      "category": "쇼피파이",
+      "category": "SHP",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -867,12 +813,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-55",
-      "number": "55",
-      "code": "",
+      "id": "261210-004-S-SHP",
+      "code": "261210-004-S-SHP",
       "type": "SERVICE",
       "title": "Shopify 스토어 기획",
-      "category": "쇼피파이",
+      "category": "SHP",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -883,12 +828,11 @@
       "netPrice": 2000000
     },
     {
-      "id": "service-56",
-      "number": "56",
-      "code": "",
+      "id": "261210-005-S-SHP",
+      "code": "261210-005-S-SHP",
       "type": "SERVICE",
       "title": "Shopify 스토어 디자인",
-      "category": "쇼피파이",
+      "category": "SHP",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -899,12 +843,11 @@
       "netPrice": 10000000
     },
     {
-      "id": "service-57",
-      "number": "57",
-      "code": "",
+      "id": "261210-006-S-SHP",
+      "code": "261210-006-S-SHP",
       "type": "SERVICE",
       "title": "Shopify SEO 키워드 리서치 및 카피라이팅",
-      "category": "쇼피파이",
+      "category": "SHP",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -915,12 +858,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-58",
-      "number": "58",
-      "code": "",
+      "id": "261210-007-S-SHP",
+      "code": "261210-007-S-SHP",
       "type": "SERVICE",
       "title": "Shopify CRM 캠페인 초기 구축",
-      "category": "쇼피파이",
+      "category": "SHP",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -931,12 +873,11 @@
       "netPrice": 5000000
     },
     {
-      "id": "service-59",
-      "number": "59",
-      "code": "",
+      "id": "261210-008-S-SHP",
+      "code": "261210-008-S-SHP",
       "type": "SERVICE",
       "title": "Shopify CRM 캠페인 정기 운영",
-      "category": "쇼피파이",
+      "category": "SHP",
       "description": "이것은 예시 설명 입니다",
       "billing": "MONTHLY",
       "minimum": "",
@@ -947,12 +888,11 @@
       "netPrice": 1500000
     },
     {
-      "id": "service-60",
-      "number": "60",
-      "code": "",
+      "id": "261210-009-S-SHP",
+      "code": "261210-009-S-SHP",
       "type": "SERVICE",
       "title": "Shopify 블로그 콘텐츠 관리",
-      "category": "쇼피파이",
+      "category": "SHP",
       "description": "이것은 예시 설명 입니다",
       "billing": "MONTHLY",
       "minimum": "",
@@ -963,12 +903,11 @@
       "netPrice": 1500000
     },
     {
-      "id": "service-61",
-      "number": "61",
-      "code": "",
+      "id": "261210-010-S-SHP",
+      "code": "261210-010-S-SHP",
       "type": "SERVICE",
       "title": "Shopify 주문·CS·반품 관리",
-      "category": "쇼피파이",
+      "category": "SHP",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -979,12 +918,11 @@
       "netPrice": 3000000
     },
     {
-      "id": "service-62",
-      "number": "62",
-      "code": "",
+      "id": "261210-011-S-SHP",
+      "code": "261210-011-S-SHP",
       "type": "SERVICE",
       "title": "Shopify 외부트래픽용 랜딩페이지 제작",
-      "category": "쇼피파이",
+      "category": "SHP",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "",
@@ -995,12 +933,11 @@
       "netPrice": 4000000
     },
     {
-      "id": "service-63",
-      "number": "63",
-      "code": "",
+      "id": "261210-001-S-META",
+      "code": "261210-001-S-META",
       "type": "SERVICE",
       "title": "Meta 초기 세팅",
-      "category": "메타",
+      "category": "META",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -1011,12 +948,11 @@
       "netPrice": 1500000
     },
     {
-      "id": "service-64",
-      "number": "64",
-      "code": "",
+      "id": "261210-002-S-META",
+      "code": "261210-002-S-META",
       "type": "SERVICE",
       "title": "Meta 광고 프로필 세팅",
-      "category": "메타",
+      "category": "META",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -1027,12 +963,11 @@
       "netPrice": 1500000
     },
     {
-      "id": "service-65",
-      "number": "65",
-      "code": "",
+      "id": "261210-003-S-META",
+      "code": "261210-003-S-META",
       "type": "SERVICE",
       "title": "Instagram / facebook page 브랜드 SNS 운영",
-      "category": "메타",
+      "category": "META",
       "description": "이것은 예시 설명 입니다",
       "billing": "MONTHLY",
       "minimum": "",
@@ -1043,12 +978,11 @@
       "netPrice": 3000000
     },
     {
-      "id": "service-66",
-      "number": "66",
-      "code": "",
+      "id": "261210-004-S-META",
+      "code": "261210-004-S-META",
       "type": "SERVICE",
       "title": "GA4 세팅",
-      "category": "메타",
+      "category": "META",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -1059,12 +993,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-67",
-      "number": "67",
-      "code": "",
+      "id": "261210-005-S-META",
+      "code": "261210-005-S-META",
       "type": "SERVICE",
       "title": "GTM 세팅",
-      "category": "메타",
+      "category": "META",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -1075,12 +1008,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-68",
-      "number": "68",
-      "code": "",
+      "id": "261210-006-S-META",
+      "code": "261210-006-S-META",
       "type": "SERVICE",
       "title": "Meta Pixel 및 CAPI 구축",
-      "category": "메타",
+      "category": "META",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -1091,12 +1023,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-69",
-      "number": "69",
-      "code": "",
+      "id": "261210-007-S-META",
+      "code": "261210-007-S-META",
       "type": "SERVICE",
       "title": "Meta 커스텀 이벤트 코드 개발",
-      "category": "메타",
+      "category": "META",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -1107,12 +1038,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-70",
-      "number": "70",
-      "code": "",
+      "id": "261210-008-S-META",
+      "code": "261210-008-S-META",
       "type": "SERVICE",
       "title": "Meta 광고 운영",
-      "category": "메타",
+      "category": "META",
       "description": "이것은 예시 설명 입니다",
       "billing": "PERFORMANCE",
       "minimum": "",
@@ -1123,12 +1053,11 @@
       "netPrice": null
     },
     {
-      "id": "service-71",
-      "number": "71",
-      "code": "",
+      "id": "261210-009-S-META",
+      "code": "261210-009-S-META",
       "type": "SERVICE",
       "title": "Google Ads 세팅",
-      "category": "메타",
+      "category": "META",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -1139,12 +1068,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-72",
-      "number": "72",
-      "code": "",
+      "id": "261210-010-S-META",
+      "code": "261210-010-S-META",
       "type": "SERVICE",
       "title": "Google Ads 광고 운영",
-      "category": "메타",
+      "category": "META",
       "description": "이것은 예시 설명 입니다",
       "billing": "PERFORMANCE",
       "minimum": "",
@@ -1155,12 +1083,11 @@
       "netPrice": null
     },
     {
-      "id": "service-73",
-      "number": "73",
-      "code": "",
+      "id": "261210-011-S-META",
+      "code": "261210-011-S-META",
       "type": "SERVICE",
       "title": "Google Search Console 세팅",
-      "category": "메타",
+      "category": "META",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -1171,12 +1098,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-74",
-      "number": "74",
-      "code": "",
+      "id": "261210-012-S-META",
+      "code": "261210-012-S-META",
       "type": "SERVICE",
       "title": "Google Search Console 운영",
-      "category": "메타",
+      "category": "META",
       "description": "이것은 예시 설명 입니다",
       "billing": "PERFORMANCE",
       "minimum": "",
@@ -1187,12 +1113,11 @@
       "netPrice": null
     },
     {
-      "id": "service-75",
-      "number": "75",
-      "code": "",
+      "id": "261210-001-S-TT",
+      "code": "261210-001-S-TT",
       "type": "SERVICE",
       "title": "TikTok 브랜드 SNS 운영",
-      "category": "틱톡",
+      "category": "TT",
       "description": "이것은 예시 설명 입니다",
       "billing": "MONTHLY",
       "minimum": "30",
@@ -1203,12 +1128,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-76",
-      "number": "76",
-      "code": "",
+      "id": "261210-002-S-TT",
+      "code": "261210-002-S-TT",
       "type": "SERVICE",
       "title": "TikTok Shop 상품 전략 및 기획",
-      "category": "틱톡",
+      "category": "TT",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -1219,12 +1143,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-77",
-      "number": "77",
-      "code": "",
+      "id": "261210-003-S-TT",
+      "code": "261210-003-S-TT",
       "type": "SERVICE",
       "title": "TikTok Shop 계정 개설 및 계정 세팅",
-      "category": "틱톡",
+      "category": "TT",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -1235,12 +1158,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-78",
-      "number": "78",
-      "code": "",
+      "id": "261210-004-S-TT",
+      "code": "261210-004-S-TT",
       "type": "SERVICE",
       "title": "TikTok Ads, TikTok Account, TikTok BC 계정 개설 및 연동",
-      "category": "틱톡",
+      "category": "TT",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -1251,12 +1173,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-79",
-      "number": "79",
-      "code": "",
+      "id": "261210-005-S-TT",
+      "code": "261210-005-S-TT",
       "type": "SERVICE",
       "title": "TikTok Shop ThumbNail 디자인 8장",
-      "category": "틱톡",
+      "category": "TT",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "",
@@ -1267,12 +1188,11 @@
       "netPrice": 2000000
     },
     {
-      "id": "service-80",
-      "number": "80",
-      "code": "",
+      "id": "261210-006-S-TT",
+      "code": "261210-006-S-TT",
       "type": "SERVICE",
       "title": "TikTok Shop 라이브 커머스 기획 및 운영",
-      "category": "틱톡",
+      "category": "TT",
       "description": "이것은 예시 설명 입니다",
       "billing": "AT_COST",
       "minimum": "",
@@ -1283,12 +1203,11 @@
       "netPrice": null
     },
     {
-      "id": "service-81",
-      "number": "81",
-      "code": "",
+      "id": "261210-007-S-TT",
+      "code": "261210-007-S-TT",
       "type": "SERVICE",
       "title": "TikTok Shop SEO 키워드 리서치 및 카피라이팅",
-      "category": "틱톡",
+      "category": "TT",
       "description": "이것은 예시 설명 입니다",
       "billing": "ONE_TIME",
       "minimum": "",
@@ -1299,12 +1218,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-82",
-      "number": "82",
-      "code": "",
+      "id": "261210-008-S-TT",
+      "code": "261210-008-S-TT",
       "type": "SERVICE",
       "title": "TikTok Shop 프로모션·쿠폰·행사 운영",
-      "category": "틱톡",
+      "category": "TT",
       "description": "이것은 예시 설명 입니다",
       "billing": "MONTHLY",
       "minimum": "",
@@ -1315,12 +1233,11 @@
       "netPrice": 0
     },
     {
-      "id": "service-83",
-      "number": "83",
-      "code": "",
+      "id": "261210-009-S-TT",
+      "code": "261210-009-S-TT",
       "type": "SERVICE",
       "title": "TikTok Shop 계정 이슈, Case, Appeal 대응",
-      "category": "틱톡",
+      "category": "TT",
       "description": "이것은 예시 설명 입니다",
       "billing": "MONTHLY",
       "minimum": "",
@@ -1331,12 +1248,11 @@
       "netPrice": 0
     },
     {
-      "id": "service-84",
-      "number": "84",
-      "code": "",
+      "id": "261210-010-S-TT",
+      "code": "261210-010-S-TT",
       "type": "SERVICE",
       "title": "TikTok Shop FBT 재고 및 입고 관리",
-      "category": "틱톡",
+      "category": "TT",
       "description": "이것은 예시 설명 입니다",
       "billing": "MONTHLY",
       "minimum": "",
@@ -1347,12 +1263,11 @@
       "netPrice": 0
     },
     {
-      "id": "service-85",
-      "number": "85",
-      "code": "",
+      "id": "261210-011-S-TT",
+      "code": "261210-011-S-TT",
       "type": "SERVICE",
       "title": "TikTok Shop Affiliate 모집 및 관리",
-      "category": "틱톡",
+      "category": "TT",
       "description": "이것은 예시 설명 입니다",
       "billing": "AT_COST",
       "minimum": "",
@@ -1363,12 +1278,11 @@
       "netPrice": null
     },
     {
-      "id": "service-86",
-      "number": "86",
-      "code": "",
+      "id": "261210-012-S-TT",
+      "code": "261210-012-S-TT",
       "type": "SERVICE",
       "title": "TikTok Shop 운영",
-      "category": "틱톡",
+      "category": "TT",
       "description": "이것은 예시 설명 입니다",
       "billing": "PERFORMANCE",
       "minimum": "",
@@ -1379,12 +1293,11 @@
       "netPrice": null
     },
     {
-      "id": "service-87",
-      "number": "87",
-      "code": "",
+      "id": "261210-013-S-TT",
+      "code": "261210-013-S-TT",
       "type": "SERVICE",
       "title": "TikTok Shop USP 테스트",
-      "category": "틱톡",
+      "category": "TT",
       "description": "이것은 예시 설명 입니다",
       "billing": "PER_UNIT",
       "minimum": "",
@@ -1395,12 +1308,11 @@
       "netPrice": 1000000
     },
     {
-      "id": "service-88",
-      "number": "88",
-      "code": "",
+      "id": "261210-001-S-ETC",
+      "code": "261210-001-S-ETC",
       "type": "SERVICE",
       "title": "파일럿 테스트",
-      "category": "기타",
+      "category": "ETC",
       "description": "이것은 예시 설명 입니다",
       "billing": "CUSTOM",
       "minimum": "",
@@ -1411,12 +1323,11 @@
       "netPrice": null
     },
     {
-      "id": "service-89",
-      "number": "89",
-      "code": "",
+      "id": "261210-002-S-ETC",
+      "code": "261210-002-S-ETC",
       "type": "SERVICE",
       "title": "제품 사입 및 현지 유통",
-      "category": "기타",
+      "category": "ETC",
       "description": "이것은 예시 설명 입니다",
       "billing": "CUSTOM",
       "minimum": "",
@@ -1427,12 +1338,11 @@
       "netPrice": null
     },
     {
-      "id": "service-90",
-      "number": "90",
-      "code": "",
+      "id": "261210-003-S-ETC",
+      "code": "261210-003-S-ETC",
       "type": "SERVICE",
       "title": "공동 투자형 마케팅",
-      "category": "기타",
+      "category": "ETC",
       "description": "이것은 예시 설명 입니다",
       "billing": "CUSTOM",
       "minimum": "",
@@ -1443,12 +1353,11 @@
       "netPrice": null
     },
     {
-      "id": "service-91",
-      "number": "91",
-      "code": "",
+      "id": "261210-004-S-ETC",
+      "code": "261210-004-S-ETC",
       "type": "SERVICE",
       "title": "반사입 및 수익 쉐어",
-      "category": "기타",
+      "category": "ETC",
       "description": "이것은 예시 설명 입니다",
       "billing": "CUSTOM",
       "minimum": "",
@@ -1461,13 +1370,12 @@
   ],
   "packages": [
     {
-      "id": "package-1",
-      "number": "1",
-      "code": "",
+      "id": "261210-001-P-ST",
+      "code": "261210-001-P-ST",
       "type": "PACKAGE",
       "title": "글로벌 진출 전략 수립",
-      "category": "전략",
-      "description": "ㅇㅇㅇㅇㅇㅇㅇ",
+      "category": "ST",
+      "description": "글로벌 진출 전략이렸다!",
       "billing": "ONE_TIME",
       "minimum": "1",
       "price": 10000000,
@@ -1477,7 +1385,7 @@
       "netPrice": 8000000,
       "components": [
         {
-          "serviceId": "service-2",
+          "serviceId": "261210-002-S-ST",
           "quantity": 1,
           "price": 2000000,
           "priceText": "",
@@ -1488,12 +1396,11 @@
       ]
     },
     {
-      "id": "package-2",
-      "number": "2",
-      "code": "",
+      "id": "261210-001-P-AMZ",
+      "code": "261210-001-P-AMZ",
       "type": "PACKAGE",
       "title": "아마존 계정 개설 및 초기 세팅",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "",
       "billing": "ONE_TIME",
       "minimum": "1",
@@ -1505,12 +1412,11 @@
       "components": []
     },
     {
-      "id": "package-3",
-      "number": "3",
-      "code": "",
+      "id": "261210-002-P-AMZ",
+      "code": "261210-002-P-AMZ",
       "type": "PACKAGE",
       "title": "아마존 스토어 기본 운영",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "",
       "billing": "MONTHLY",
       "minimum": "1",
@@ -1521,7 +1427,7 @@
       "netPrice": 10000000,
       "components": [
         {
-          "serviceId": "service-34",
+          "serviceId": "261210-012-S-AMZ",
           "quantity": 1,
           "price": 1000000,
           "priceText": "",
@@ -1530,7 +1436,7 @@
           "netPrice": 1000000
         },
         {
-          "serviceId": "service-35",
+          "serviceId": "261210-013-S-AMZ",
           "quantity": 1,
           "price": 500000,
           "priceText": "",
@@ -1539,7 +1445,7 @@
           "netPrice": 500000
         },
         {
-          "serviceId": "service-36",
+          "serviceId": "261210-014-S-AMZ",
           "quantity": 1,
           "price": 100000,
           "priceText": "",
@@ -1548,7 +1454,7 @@
           "netPrice": 100000
         },
         {
-          "serviceId": "service-37",
+          "serviceId": "261210-015-S-AMZ",
           "quantity": 1,
           "price": 100000,
           "priceText": "",
@@ -1559,12 +1465,11 @@
       ]
     },
     {
-      "id": "package-4",
-      "number": "4",
-      "code": "",
+      "id": "261210-003-P-AMZ",
+      "code": "261210-003-P-AMZ",
       "type": "PACKAGE",
       "title": "아마존 종합 운영",
-      "category": "아마존",
+      "category": "AMZ",
       "description": "",
       "billing": "MONTHLY",
       "minimum": "1",
@@ -1575,7 +1480,7 @@
       "netPrice": 10000000,
       "components": [
         {
-          "serviceId": "service-34",
+          "serviceId": "261210-012-S-AMZ",
           "quantity": 1,
           "price": 1000000,
           "priceText": "",
@@ -1584,7 +1489,7 @@
           "netPrice": 1000000
         },
         {
-          "serviceId": "service-35",
+          "serviceId": "261210-013-S-AMZ",
           "quantity": 1,
           "price": 500000,
           "priceText": "",
@@ -1593,7 +1498,7 @@
           "netPrice": 500000
         },
         {
-          "serviceId": "service-36",
+          "serviceId": "261210-014-S-AMZ",
           "quantity": 1,
           "price": 100000,
           "priceText": "",
@@ -1602,7 +1507,7 @@
           "netPrice": 100000
         },
         {
-          "serviceId": "service-37",
+          "serviceId": "261210-015-S-AMZ",
           "quantity": 1,
           "price": 100000,
           "priceText": "",
@@ -1611,7 +1516,7 @@
           "netPrice": 100000
         },
         {
-          "serviceId": "service-38",
+          "serviceId": "261210-016-S-AMZ",
           "quantity": 1,
           "price": 100000,
           "priceText": "",
@@ -1622,12 +1527,11 @@
       ]
     },
     {
-      "id": "package-5",
-      "number": "5",
-      "code": "",
+      "id": "261210-001-P-SHP",
+      "code": "261210-001-P-SHP",
       "type": "PACKAGE",
       "title": "Shopify 종합 운영 대행",
-      "category": "쇼피파이",
+      "category": "SHP",
       "description": "",
       "billing": "MONTHLY",
       "minimum": "1",
@@ -1638,7 +1542,7 @@
       "netPrice": 10000000,
       "components": [
         {
-          "serviceId": "service-53",
+          "serviceId": "261210-002-S-SHP",
           "quantity": 1,
           "price": 1000000,
           "priceText": "",
@@ -1647,7 +1551,7 @@
           "netPrice": 1000000
         },
         {
-          "serviceId": "service-54",
+          "serviceId": "261210-003-S-SHP",
           "quantity": 1,
           "price": 1000000,
           "priceText": "",
@@ -1656,7 +1560,7 @@
           "netPrice": 1000000
         },
         {
-          "serviceId": "service-58",
+          "serviceId": "261210-007-S-SHP",
           "quantity": 1,
           "price": 5000000,
           "priceText": "",
@@ -1665,7 +1569,7 @@
           "netPrice": 5000000
         },
         {
-          "serviceId": "service-59",
+          "serviceId": "261210-008-S-SHP",
           "quantity": 1,
           "price": 1500000,
           "priceText": "",
@@ -1674,7 +1578,7 @@
           "netPrice": 1500000
         },
         {
-          "serviceId": "service-61",
+          "serviceId": "261210-010-S-SHP",
           "quantity": 1,
           "price": 3000000,
           "priceText": "",
@@ -1685,12 +1589,11 @@
       ]
     },
     {
-      "id": "package-6",
-      "number": "6",
-      "code": "",
+      "id": "261210-002-P-SHP",
+      "code": "261210-002-P-SHP",
       "type": "PACKAGE",
       "title": "Shopify 프리미엄 자사몰 제작",
-      "category": "쇼피파이",
+      "category": "SHP",
       "description": "",
       "billing": "ONE_TIME",
       "minimum": "1",
@@ -1701,7 +1604,7 @@
       "netPrice": 10000000,
       "components": [
         {
-          "serviceId": "service-52",
+          "serviceId": "261210-001-S-SHP",
           "quantity": 1,
           "price": 1000000,
           "priceText": "",
@@ -1710,7 +1613,7 @@
           "netPrice": 1000000
         },
         {
-          "serviceId": "service-56",
+          "serviceId": "261210-005-S-SHP",
           "quantity": 1,
           "price": 10000000,
           "priceText": "",
@@ -1719,7 +1622,7 @@
           "netPrice": 10000000
         },
         {
-          "serviceId": "service-57",
+          "serviceId": "261210-006-S-SHP",
           "quantity": 1,
           "price": 1000000,
           "priceText": "",
@@ -1730,12 +1633,11 @@
       ]
     },
     {
-      "id": "package-7",
-      "number": "7",
-      "code": "",
+      "id": "261210-003-P-SHP",
+      "code": "261210-003-P-SHP",
       "type": "PACKAGE",
       "title": "광고 전환용 랜딩페이지 제작",
-      "category": "쇼피파이",
+      "category": "SHP",
       "description": "",
       "billing": "ONE_TIME",
       "minimum": "1",
@@ -1746,7 +1648,7 @@
       "netPrice": 10000000,
       "components": [
         {
-          "serviceId": "service-62",
+          "serviceId": "261210-011-S-SHP",
           "quantity": 1,
           "price": 4000000,
           "priceText": "",
@@ -1755,7 +1657,7 @@
           "netPrice": 4000000
         },
         {
-          "serviceId": "service-69",
+          "serviceId": "261210-007-S-META",
           "quantity": 1,
           "price": 1000000,
           "priceText": "",
@@ -1766,12 +1668,11 @@
       ]
     },
     {
-      "id": "package-8",
-      "number": "8",
-      "code": "",
+      "id": "261210-001-P-META",
+      "code": "261210-001-P-META",
       "type": "PACKAGE",
       "title": "Meta 광고계정 초기 세팅",
-      "category": "메타",
+      "category": "META",
       "description": "",
       "billing": "ONE_TIME",
       "minimum": "1",
@@ -1782,7 +1683,7 @@
       "netPrice": 10000000,
       "components": [
         {
-          "serviceId": "service-66",
+          "serviceId": "261210-004-S-META",
           "quantity": 1,
           "price": 1000000,
           "priceText": "",
@@ -1791,7 +1692,7 @@
           "netPrice": 1000000
         },
         {
-          "serviceId": "service-67",
+          "serviceId": "261210-005-S-META",
           "quantity": 1,
           "price": 1000000,
           "priceText": "",
@@ -1800,7 +1701,7 @@
           "netPrice": 1000000
         },
         {
-          "serviceId": "service-68",
+          "serviceId": "261210-006-S-META",
           "quantity": 1,
           "price": 1000000,
           "priceText": "",
@@ -1811,12 +1712,11 @@
       ]
     },
     {
-      "id": "package-9",
-      "number": "9",
-      "code": "",
+      "id": "261210-002-P-META",
+      "code": "261210-002-P-META",
       "type": "PACKAGE",
       "title": "Meta 광고 운영 대행",
-      "category": "메타",
+      "category": "META",
       "description": "",
       "billing": "PERFORMANCE",
       "minimum": "1",
@@ -1827,7 +1727,7 @@
       "netPrice": 10000000,
       "components": [
         {
-          "serviceId": "service-70",
+          "serviceId": "261210-008-S-META",
           "quantity": 1,
           "price": null,
           "priceText": "광고비 * 15%",
@@ -1838,12 +1738,11 @@
       ]
     },
     {
-      "id": "package-10",
-      "number": "10",
-      "code": "",
+      "id": "261210-001-P-TT",
+      "code": "261210-001-P-TT",
       "type": "PACKAGE",
       "title": "TikTok Shop 계정 개설 및 계정 세팅",
-      "category": "틱톡",
+      "category": "TT",
       "description": "",
       "billing": "ONE_TIME",
       "minimum": "1",
@@ -1854,7 +1753,7 @@
       "netPrice": 10000000,
       "components": [
         {
-          "serviceId": "service-77",
+          "serviceId": "261210-003-S-TT",
           "quantity": 1,
           "price": 1000000,
           "priceText": "",
@@ -1863,7 +1762,7 @@
           "netPrice": 1000000
         },
         {
-          "serviceId": "service-78",
+          "serviceId": "261210-004-S-TT",
           "quantity": 1,
           "price": 1000000,
           "priceText": "",
@@ -1874,12 +1773,11 @@
       ]
     },
     {
-      "id": "package-11",
-      "number": "11",
-      "code": "",
+      "id": "261210-002-P-TT",
+      "code": "261210-002-P-TT",
       "type": "PACKAGE",
       "title": "광고 크리에이티브 USP 테스트",
-      "category": "콘텐츠",
+      "category": "TT",
       "description": "",
       "billing": "ONE_TIME",
       "minimum": "1",
@@ -1890,7 +1788,7 @@
       "netPrice": 10000000,
       "components": [
         {
-          "serviceId": "service-21",
+          "serviceId": "261210-008-S-CT",
           "quantity": 1,
           "price": 500000,
           "priceText": "",
@@ -1901,14 +1799,13 @@
       ]
     },
     {
-      "id": "package-12",
-      "number": "12",
-      "code": "",
+      "id": "261210-003-P-TT",
+      "code": "261210-003-P-TT",
       "type": "PACKAGE",
       "title": "TikTok 광고 운영 대행",
-      "category": "틱톡",
+      "category": "TT",
       "description": "",
-      "billing": "PERFORMANCE",
+      "billing": "MONTHLY",
       "minimum": "1",
       "price": 10000000,
       "priceText": "",
@@ -1918,12 +1815,11 @@
       "components": []
     },
     {
-      "id": "package-13",
-      "number": "13",
-      "code": "",
+      "id": "261210-004-P-TT",
+      "code": "261210-004-P-TT",
       "type": "PACKAGE",
       "title": "TikTok Shop 프리미엄 운영",
-      "category": "틱톡",
+      "category": "TT",
       "description": "",
       "billing": "MONTHLY",
       "minimum": "1",
@@ -1934,7 +1830,7 @@
       "netPrice": 10000000,
       "components": [
         {
-          "serviceId": "service-80",
+          "serviceId": "261210-006-S-TT",
           "quantity": 1,
           "price": null,
           "priceText": "실비",
@@ -1943,7 +1839,7 @@
           "netPrice": null
         },
         {
-          "serviceId": "service-81",
+          "serviceId": "261210-007-S-TT",
           "quantity": 1,
           "price": 1000000,
           "priceText": "",
@@ -1952,7 +1848,7 @@
           "netPrice": 1000000
         },
         {
-          "serviceId": "service-82",
+          "serviceId": "261210-008-S-TT",
           "quantity": 1,
           "price": 100000,
           "priceText": "",
@@ -1961,7 +1857,7 @@
           "netPrice": 100000
         },
         {
-          "serviceId": "service-83",
+          "serviceId": "261210-009-S-TT",
           "quantity": 1,
           "price": 100000,
           "priceText": "",
@@ -1970,7 +1866,7 @@
           "netPrice": 100000
         },
         {
-          "serviceId": "service-84",
+          "serviceId": "261210-010-S-TT",
           "quantity": 1,
           "price": 100000,
           "priceText": "",
@@ -1983,34 +1879,34 @@
   ],
   "tiers": [
     {
-      "id": "1",
+      "id": "261210-001-T",
       "name": "Master",
       "description": ""
     },
     {
-      "id": "2",
+      "id": "261210-002-T",
       "name": "Pro",
       "description": ""
     },
     {
-      "id": "3",
+      "id": "261210-003-T",
       "name": "Starter",
       "description": ""
     },
     {
-      "id": "4",
+      "id": "261210-004-T",
       "name": "Beginner",
       "description": ""
     },
     {
-      "id": "5",
+      "id": "261210-005-T",
       "name": "Option",
       "description": ""
     }
   ],
   "assignments": [
     {
-      "itemId": "package-1",
+      "itemId": "261210-001-P-ST",
       "price": 10000000,
       "priceText": "",
       "benefitApplied": true,
@@ -2025,7 +1921,7 @@
       ]
     },
     {
-      "itemId": "package-2",
+      "itemId": "261210-001-P-AMZ",
       "price": 10000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2040,7 +1936,7 @@
       ]
     },
     {
-      "itemId": "package-3",
+      "itemId": "261210-002-P-AMZ",
       "price": 10000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2055,7 +1951,7 @@
       ]
     },
     {
-      "itemId": "package-4",
+      "itemId": "261210-003-P-AMZ",
       "price": 10000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2070,7 +1966,7 @@
       ]
     },
     {
-      "itemId": "package-5",
+      "itemId": "261210-001-P-SHP",
       "price": 10000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2085,7 +1981,7 @@
       ]
     },
     {
-      "itemId": "package-6",
+      "itemId": "261210-002-P-SHP",
       "price": 10000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2100,7 +1996,7 @@
       ]
     },
     {
-      "itemId": "package-7",
+      "itemId": "261210-003-P-SHP",
       "price": 10000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2115,7 +2011,7 @@
       ]
     },
     {
-      "itemId": "package-8",
+      "itemId": "261210-001-P-META",
       "price": 10000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2130,7 +2026,7 @@
       ]
     },
     {
-      "itemId": "package-9",
+      "itemId": "261210-002-P-META",
       "price": 10000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2145,7 +2041,7 @@
       ]
     },
     {
-      "itemId": "package-10",
+      "itemId": "261210-001-P-TT",
       "price": 10000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2160,7 +2056,7 @@
       ]
     },
     {
-      "itemId": "package-11",
+      "itemId": "261210-002-P-TT",
       "price": 10000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2175,7 +2071,7 @@
       ]
     },
     {
-      "itemId": "package-12",
+      "itemId": "261210-003-P-TT",
       "price": 10000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2190,7 +2086,7 @@
       ]
     },
     {
-      "itemId": "package-13",
+      "itemId": "261210-004-P-TT",
       "price": 10000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2205,7 +2101,7 @@
       ]
     },
     {
-      "itemId": "service-1",
+      "itemId": "261210-001-S-ST",
       "price": 3000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2220,7 +2116,7 @@
       ]
     },
     {
-      "itemId": "service-2",
+      "itemId": "261210-002-S-ST",
       "price": 2000000,
       "priceText": "",
       "benefitApplied": true,
@@ -2235,7 +2131,7 @@
       ]
     },
     {
-      "itemId": "service-3",
+      "itemId": "261210-003-S-ST",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2250,7 +2146,7 @@
       ]
     },
     {
-      "itemId": "service-4",
+      "itemId": "261210-004-S-ST",
       "price": 2200000,
       "priceText": "",
       "benefitApplied": false,
@@ -2265,7 +2161,7 @@
       ]
     },
     {
-      "itemId": "service-5",
+      "itemId": "261210-005-S-ST",
       "price": 2500000,
       "priceText": "",
       "benefitApplied": false,
@@ -2280,7 +2176,7 @@
       ]
     },
     {
-      "itemId": "service-6",
+      "itemId": "261210-006-S-ST",
       "price": 1500000,
       "priceText": "",
       "benefitApplied": false,
@@ -2295,7 +2191,7 @@
       ]
     },
     {
-      "itemId": "service-7",
+      "itemId": "261210-007-S-ST",
       "price": 1500000,
       "priceText": "",
       "benefitApplied": false,
@@ -2310,7 +2206,7 @@
       ]
     },
     {
-      "itemId": "service-8",
+      "itemId": "261210-008-S-ST",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2325,7 +2221,7 @@
       ]
     },
     {
-      "itemId": "service-9",
+      "itemId": "261210-009-S-ST",
       "price": 3000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2340,7 +2236,7 @@
       ]
     },
     {
-      "itemId": "service-10",
+      "itemId": "261210-010-S-ST",
       "price": 2000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2355,7 +2251,7 @@
       ]
     },
     {
-      "itemId": "service-11",
+      "itemId": "261210-011-S-ST",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2370,7 +2266,7 @@
       ]
     },
     {
-      "itemId": "service-12",
+      "itemId": "261210-012-S-ST",
       "price": null,
       "priceText": "실비",
       "benefitApplied": false,
@@ -2385,7 +2281,7 @@
       ]
     },
     {
-      "itemId": "service-13",
+      "itemId": "261210-013-S-ST",
       "price": null,
       "priceText": "실비",
       "benefitApplied": false,
@@ -2400,7 +2296,7 @@
       ]
     },
     {
-      "itemId": "service-14",
+      "itemId": "261210-001-S-CT",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2415,7 +2311,7 @@
       ]
     },
     {
-      "itemId": "service-15",
+      "itemId": "261210-002-S-CT",
       "price": 10000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2430,7 +2326,7 @@
       ]
     },
     {
-      "itemId": "service-16",
+      "itemId": "261210-003-S-CT",
       "price": null,
       "priceText": "실비",
       "benefitApplied": false,
@@ -2445,7 +2341,7 @@
       ]
     },
     {
-      "itemId": "service-17",
+      "itemId": "261210-004-S-CT",
       "price": null,
       "priceText": "실비",
       "benefitApplied": false,
@@ -2460,7 +2356,7 @@
       ]
     },
     {
-      "itemId": "service-18",
+      "itemId": "261210-005-S-CT",
       "price": null,
       "priceText": "실비",
       "benefitApplied": false,
@@ -2475,7 +2371,7 @@
       ]
     },
     {
-      "itemId": "service-19",
+      "itemId": "261210-006-S-CT",
       "price": null,
       "priceText": "실비",
       "benefitApplied": false,
@@ -2490,7 +2386,7 @@
       ]
     },
     {
-      "itemId": "service-20",
+      "itemId": "261210-007-S-CT",
       "price": 300000,
       "priceText": "",
       "benefitApplied": false,
@@ -2505,7 +2401,7 @@
       ]
     },
     {
-      "itemId": "service-21",
+      "itemId": "261210-008-S-CT",
       "price": 500000,
       "priceText": "",
       "benefitApplied": false,
@@ -2520,7 +2416,7 @@
       ]
     },
     {
-      "itemId": "service-22",
+      "itemId": "261210-009-S-CT",
       "price": 100000,
       "priceText": "",
       "benefitApplied": false,
@@ -2535,7 +2431,7 @@
       ]
     },
     {
-      "itemId": "service-23",
+      "itemId": "261210-001-S-AMZ",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2550,7 +2446,7 @@
       ]
     },
     {
-      "itemId": "service-24",
+      "itemId": "261210-002-S-AMZ",
       "price": 500000,
       "priceText": "",
       "benefitApplied": false,
@@ -2565,7 +2461,7 @@
       ]
     },
     {
-      "itemId": "service-25",
+      "itemId": "261210-003-S-AMZ",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2580,7 +2476,7 @@
       ]
     },
     {
-      "itemId": "service-26",
+      "itemId": "261210-004-S-AMZ",
       "price": 5000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2595,7 +2491,7 @@
       ]
     },
     {
-      "itemId": "service-27",
+      "itemId": "261210-005-S-AMZ",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2610,7 +2506,7 @@
       ]
     },
     {
-      "itemId": "service-28",
+      "itemId": "261210-006-S-AMZ",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2625,7 +2521,7 @@
       ]
     },
     {
-      "itemId": "service-29",
+      "itemId": "261210-007-S-AMZ",
       "price": 500000,
       "priceText": "",
       "benefitApplied": false,
@@ -2640,7 +2536,7 @@
       ]
     },
     {
-      "itemId": "service-30",
+      "itemId": "261210-008-S-AMZ",
       "price": 2000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2655,7 +2551,7 @@
       ]
     },
     {
-      "itemId": "service-31",
+      "itemId": "261210-009-S-AMZ",
       "price": 1500000,
       "priceText": "",
       "benefitApplied": false,
@@ -2670,7 +2566,7 @@
       ]
     },
     {
-      "itemId": "service-32",
+      "itemId": "261210-010-S-AMZ",
       "price": 100000,
       "priceText": "",
       "benefitApplied": false,
@@ -2685,7 +2581,7 @@
       ]
     },
     {
-      "itemId": "service-33",
+      "itemId": "261210-011-S-AMZ",
       "price": 150000,
       "priceText": "",
       "benefitApplied": false,
@@ -2700,7 +2596,7 @@
       ]
     },
     {
-      "itemId": "service-34",
+      "itemId": "261210-012-S-AMZ",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2715,7 +2611,7 @@
       ]
     },
     {
-      "itemId": "service-35",
+      "itemId": "261210-013-S-AMZ",
       "price": 500000,
       "priceText": "",
       "benefitApplied": false,
@@ -2730,7 +2626,7 @@
       ]
     },
     {
-      "itemId": "service-36",
+      "itemId": "261210-014-S-AMZ",
       "price": 100000,
       "priceText": "",
       "benefitApplied": false,
@@ -2745,7 +2641,7 @@
       ]
     },
     {
-      "itemId": "service-37",
+      "itemId": "261210-015-S-AMZ",
       "price": 100000,
       "priceText": "",
       "benefitApplied": false,
@@ -2760,7 +2656,7 @@
       ]
     },
     {
-      "itemId": "service-38",
+      "itemId": "261210-016-S-AMZ",
       "price": 100000,
       "priceText": "",
       "benefitApplied": false,
@@ -2775,7 +2671,7 @@
       ]
     },
     {
-      "itemId": "service-39",
+      "itemId": "261210-017-S-AMZ",
       "price": 500000,
       "priceText": "",
       "benefitApplied": false,
@@ -2790,7 +2686,7 @@
       ]
     },
     {
-      "itemId": "service-40",
+      "itemId": "261210-018-S-AMZ",
       "price": null,
       "priceText": "총매출 * 3%",
       "benefitApplied": false,
@@ -2805,7 +2701,7 @@
       ]
     },
     {
-      "itemId": "service-41",
+      "itemId": "261210-019-S-AMZ",
       "price": null,
       "priceText": "총매출 * 5%",
       "benefitApplied": false,
@@ -2820,7 +2716,7 @@
       ]
     },
     {
-      "itemId": "service-42",
+      "itemId": "261210-001-S-SD",
       "price": 100000,
       "priceText": "",
       "benefitApplied": false,
@@ -2835,7 +2731,7 @@
       ]
     },
     {
-      "itemId": "service-43",
+      "itemId": "261210-002-S-SD",
       "price": 300000,
       "priceText": "",
       "benefitApplied": false,
@@ -2850,7 +2746,7 @@
       ]
     },
     {
-      "itemId": "service-44",
+      "itemId": "261210-003-S-SD",
       "price": null,
       "priceText": "실비",
       "benefitApplied": false,
@@ -2865,7 +2761,7 @@
       ]
     },
     {
-      "itemId": "service-45",
+      "itemId": "261210-004-S-SD",
       "price": null,
       "priceText": "실비",
       "benefitApplied": false,
@@ -2880,7 +2776,7 @@
       ]
     },
     {
-      "itemId": "service-46",
+      "itemId": "261210-005-S-SD",
       "price": null,
       "priceText": "실비",
       "benefitApplied": false,
@@ -2895,7 +2791,7 @@
       ]
     },
     {
-      "itemId": "service-47",
+      "itemId": "261210-006-S-SD",
       "price": null,
       "priceText": "실비",
       "benefitApplied": false,
@@ -2910,7 +2806,7 @@
       ]
     },
     {
-      "itemId": "service-48",
+      "itemId": "261210-007-S-SD",
       "price": 100000,
       "priceText": "",
       "benefitApplied": false,
@@ -2925,7 +2821,7 @@
       ]
     },
     {
-      "itemId": "service-49",
+      "itemId": "261210-008-S-SD",
       "price": null,
       "priceText": "실비",
       "benefitApplied": false,
@@ -2940,7 +2836,7 @@
       ]
     },
     {
-      "itemId": "service-50",
+      "itemId": "261210-009-S-SD",
       "price": 200000,
       "priceText": "",
       "benefitApplied": false,
@@ -2955,7 +2851,7 @@
       ]
     },
     {
-      "itemId": "service-51",
+      "itemId": "261210-010-S-SD",
       "price": 100000,
       "priceText": "",
       "benefitApplied": false,
@@ -2970,7 +2866,7 @@
       ]
     },
     {
-      "itemId": "service-52",
+      "itemId": "261210-001-S-SHP",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -2985,7 +2881,7 @@
       ]
     },
     {
-      "itemId": "service-53",
+      "itemId": "261210-002-S-SHP",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3000,7 +2896,7 @@
       ]
     },
     {
-      "itemId": "service-54",
+      "itemId": "261210-003-S-SHP",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3015,7 +2911,7 @@
       ]
     },
     {
-      "itemId": "service-55",
+      "itemId": "261210-004-S-SHP",
       "price": 2000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3030,7 +2926,7 @@
       ]
     },
     {
-      "itemId": "service-56",
+      "itemId": "261210-005-S-SHP",
       "price": 10000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3045,7 +2941,7 @@
       ]
     },
     {
-      "itemId": "service-57",
+      "itemId": "261210-006-S-SHP",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3060,7 +2956,7 @@
       ]
     },
     {
-      "itemId": "service-58",
+      "itemId": "261210-007-S-SHP",
       "price": 5000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3075,7 +2971,7 @@
       ]
     },
     {
-      "itemId": "service-59",
+      "itemId": "261210-008-S-SHP",
       "price": 1500000,
       "priceText": "",
       "benefitApplied": false,
@@ -3090,7 +2986,7 @@
       ]
     },
     {
-      "itemId": "service-60",
+      "itemId": "261210-009-S-SHP",
       "price": 1500000,
       "priceText": "",
       "benefitApplied": false,
@@ -3105,7 +3001,7 @@
       ]
     },
     {
-      "itemId": "service-61",
+      "itemId": "261210-010-S-SHP",
       "price": 3000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3120,7 +3016,7 @@
       ]
     },
     {
-      "itemId": "service-62",
+      "itemId": "261210-011-S-SHP",
       "price": 4000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3135,7 +3031,7 @@
       ]
     },
     {
-      "itemId": "service-63",
+      "itemId": "261210-001-S-META",
       "price": 1500000,
       "priceText": "",
       "benefitApplied": false,
@@ -3150,7 +3046,7 @@
       ]
     },
     {
-      "itemId": "service-64",
+      "itemId": "261210-002-S-META",
       "price": 1500000,
       "priceText": "",
       "benefitApplied": false,
@@ -3165,7 +3061,7 @@
       ]
     },
     {
-      "itemId": "service-65",
+      "itemId": "261210-003-S-META",
       "price": 3000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3180,7 +3076,7 @@
       ]
     },
     {
-      "itemId": "service-66",
+      "itemId": "261210-004-S-META",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3195,7 +3091,7 @@
       ]
     },
     {
-      "itemId": "service-67",
+      "itemId": "261210-005-S-META",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3210,7 +3106,7 @@
       ]
     },
     {
-      "itemId": "service-68",
+      "itemId": "261210-006-S-META",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3225,7 +3121,7 @@
       ]
     },
     {
-      "itemId": "service-69",
+      "itemId": "261210-007-S-META",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3240,7 +3136,7 @@
       ]
     },
     {
-      "itemId": "service-70",
+      "itemId": "261210-008-S-META",
       "price": null,
       "priceText": "광고비 * 15%",
       "benefitApplied": false,
@@ -3255,7 +3151,7 @@
       ]
     },
     {
-      "itemId": "service-71",
+      "itemId": "261210-009-S-META",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3270,7 +3166,7 @@
       ]
     },
     {
-      "itemId": "service-72",
+      "itemId": "261210-010-S-META",
       "price": null,
       "priceText": "광고비 * 15%",
       "benefitApplied": false,
@@ -3285,7 +3181,7 @@
       ]
     },
     {
-      "itemId": "service-73",
+      "itemId": "261210-011-S-META",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3300,7 +3196,7 @@
       ]
     },
     {
-      "itemId": "service-74",
+      "itemId": "261210-012-S-META",
       "price": null,
       "priceText": "광고비 * 15%",
       "benefitApplied": false,
@@ -3315,7 +3211,7 @@
       ]
     },
     {
-      "itemId": "service-75",
+      "itemId": "261210-001-S-TT",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3330,7 +3226,7 @@
       ]
     },
     {
-      "itemId": "service-76",
+      "itemId": "261210-002-S-TT",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3345,7 +3241,7 @@
       ]
     },
     {
-      "itemId": "service-77",
+      "itemId": "261210-003-S-TT",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3360,7 +3256,7 @@
       ]
     },
     {
-      "itemId": "service-78",
+      "itemId": "261210-004-S-TT",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3375,7 +3271,7 @@
       ]
     },
     {
-      "itemId": "service-79",
+      "itemId": "261210-005-S-TT",
       "price": 2000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3390,7 +3286,7 @@
       ]
     },
     {
-      "itemId": "service-80",
+      "itemId": "261210-006-S-TT",
       "price": null,
       "priceText": "실비",
       "benefitApplied": false,
@@ -3405,7 +3301,7 @@
       ]
     },
     {
-      "itemId": "service-81",
+      "itemId": "261210-007-S-TT",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3420,7 +3316,7 @@
       ]
     },
     {
-      "itemId": "service-82",
+      "itemId": "261210-008-S-TT",
       "price": 100000,
       "priceText": "",
       "benefitApplied": false,
@@ -3435,7 +3331,7 @@
       ]
     },
     {
-      "itemId": "service-83",
+      "itemId": "261210-009-S-TT",
       "price": 100000,
       "priceText": "",
       "benefitApplied": false,
@@ -3450,7 +3346,7 @@
       ]
     },
     {
-      "itemId": "service-84",
+      "itemId": "261210-010-S-TT",
       "price": 100000,
       "priceText": "",
       "benefitApplied": false,
@@ -3465,7 +3361,7 @@
       ]
     },
     {
-      "itemId": "service-85",
+      "itemId": "261210-011-S-TT",
       "price": null,
       "priceText": "실비",
       "benefitApplied": false,
@@ -3480,7 +3376,7 @@
       ]
     },
     {
-      "itemId": "service-86",
+      "itemId": "261210-012-S-TT",
       "price": null,
       "priceText": "광고비 * 15%",
       "benefitApplied": false,
@@ -3495,7 +3391,7 @@
       ]
     },
     {
-      "itemId": "service-87",
+      "itemId": "261210-013-S-TT",
       "price": 1000000,
       "priceText": "",
       "benefitApplied": false,
@@ -3510,7 +3406,7 @@
       ]
     },
     {
-      "itemId": "service-88",
+      "itemId": "261210-001-S-ETC",
       "price": null,
       "priceText": "별도 계약",
       "benefitApplied": false,
@@ -3525,7 +3421,7 @@
       ]
     },
     {
-      "itemId": "service-89",
+      "itemId": "261210-002-S-ETC",
       "price": null,
       "priceText": "별도 계약",
       "benefitApplied": false,
@@ -3540,7 +3436,7 @@
       ]
     },
     {
-      "itemId": "service-90",
+      "itemId": "261210-003-S-ETC",
       "price": null,
       "priceText": "별도 계약",
       "benefitApplied": false,
@@ -3555,7 +3451,7 @@
       ]
     },
     {
-      "itemId": "service-91",
+      "itemId": "261210-004-S-ETC",
       "price": null,
       "priceText": "별도 계약",
       "benefitApplied": false,

@@ -320,3 +320,107 @@ test('real snapshot: every platform at every tier builds a consistent quote and 
     assert.ok(buildQuoteXlsx(quote).length > 1000, name);
   }
 });
+
+// ───────── 서비스 더 담기 · 다음 단계 보기 ─────────
+const mixed = () => {
+  let s = withPlatforms('AMZ', 'META', 'TT');
+  s = pick(s, 'AMZ', PATHS.Pro); s = pick(s, 'META', PATHS.Starter1); s = pick(s, 'TT', PATHS.Beginner1);
+  return s;
+};
+
+test('Pro·Master 가 하나라도 있으면 모든 서비스를 더 담을 수 있고, Beginner·Starter 만 있으면 못 담는다', () => {
+  const state = mixed();
+  const quote = core.buildQuote(catalog, state);
+  const list = core.addableItems(catalog, state, quote);
+  const quoted = new Set(quote.lines.map(l => l.itemId));
+  assert.ok(list.length > 0 && list.every(a => !quoted.has(a.itemId)), '이미 담긴 서비스는 목록에 없어요');
+  const platforms = new Set(list.map(a => a.platform));
+  assert.ok(['META', 'TT', 'SHP'].every(p => platforms.has(p)), '선택하지 않은 채널(Shopify)과 낮은 단계 채널(Meta·TikTok)의 서비스도 담을 수 있어요');
+  const lowOnly = pick(pick(withPlatforms('META', 'TT'), 'META', PATHS.Starter1), 'TT', PATHS.Beginner1);
+  assert.deepEqual(core.addableItems(catalog, lowOnly), []);
+  assert.equal(core.buildQuote(catalog, lowOnly).tiers.META, 'Starter');
+});
+
+test('고정 단계 채널의 서비스를 담아도 단계는 그대로이고, 담은 줄은 지울 수 있다', () => {
+  let state = mixed();
+  const meta = core.addableItems(catalog, state).find(a => a.platform === 'META');
+  assert.equal(meta.owner, 'EXTRA'); // Meta 는 Starter 라 공통 보관함에 담겨요
+  state = core.addLine(state, meta.owner, meta.itemId);
+  const quote = core.buildQuote(catalog, state);
+  const line = quote.lines.find(l => l.itemId === meta.itemId);
+  assert.ok(line && line.locked === false);
+  assert.equal(quote.tiers.META, 'Starter');
+  assert.ok(!core.addableItems(catalog, state, quote).some(a => a.itemId === meta.itemId));
+  state = core.removeLine(state, 'EXTRA', meta.itemId);
+  assert.ok(!core.buildQuote(catalog, state).lines.some(l => l.itemId === meta.itemId));
+  assert.ok(core.addableItems(catalog, state).some(a => a.itemId === meta.itemId));
+});
+
+test('Pro 채널의 서비스는 그 채널 몫으로 담긴다', () => {
+  const state = mixed();
+  const amz = core.addableItems(catalog, state).find(a => a.platform === 'AMZ');
+  assert.equal(amz.owner, 'AMZ');
+});
+
+test('검색은 이름·설명·분류로, 채널 필터와 가격순을 함께 쓸 수 있다', () => {
+  const list = core.addableItems(catalog, mixed());
+  const search = q => core.filterAddable(list, {query: q}).map(a => a.itemId);
+  assert.ok(search('성공 수수료').length === 0 || search('성공 수수료').every(id => byId[id].title.includes('성공 수수료')));
+  assert.ok(search('shopify').includes('S-SHP-PLAN'), '대소문자 상관없이 찾아요');
+  assert.ok(search('시딩').includes('S-SD-COST'), '분류 이름(시딩)으로도 찾아요');
+  assert.deepEqual(search('존재하지않는검색어'), []);
+  assert.ok(core.filterAddable(list, {platform: 'META'}).every(a => a.platform === 'META'));
+  assert.ok(core.filterAddable(list, {platform: 'COMMON'}).every(a => a.platform === 'COMMON'));
+  const asc = core.filterAddable(list, {sort: 'priceAsc'}).filter(a => a.price !== null).map(a => a.price);
+  assert.deepEqual(asc, [...asc].sort((x, y) => x - y));
+  const desc = core.filterAddable(list, {sort: 'priceDesc'}).filter(a => a.price !== null).map(a => a.price);
+  assert.deepEqual(desc, [...desc].sort((x, y) => y - x));
+  const sorted = core.filterAddable(list, {sort: 'priceAsc'}); // 가격이 없는 항목(실비·성과)은 항상 맨 뒤
+  const firstNull = sorted.findIndex(a => a.price === null);
+  assert.ok(firstNull === -1 || sorted.slice(firstNull).every(a => a.price === null));
+  const counts = core.countByPlatform(list);
+  assert.equal(counts.all, list.length);
+  assert.equal(counts.META + counts.TT + counts.SHP + counts.AMZ + counts.COMMON, list.length);
+});
+
+test('다음 단계 미리보기: 실제 시트 값만 쓰고, 바꿔도 진단은 그대로이며, 답을 바꾸면 풀린다', () => {
+  let state = mixed();
+  const previews = core.upgradePreviews(catalog, state);
+  const meta = previews.find(p => p.owner === 'META');
+  assert.equal(meta.from, 'Starter'); assert.equal(meta.to, 'Pro');
+  assert.equal(meta.editableGain, true);
+  assert.deepEqual(meta.added.map(a => a.itemId), ['S-META-OPS']);
+  assert.equal(meta.delta, 12000000); // 공급가액 차이 = 2,000,000 × 6개월
+  assert.equal(meta.supplyAfter - meta.supplyBefore, meta.delta);
+  const amz = previews.find(p => p.owner === 'AMZ');
+  assert.equal(amz.to, 'Master');
+  assert.ok(amz.added.some(a => a.itemId === 'S-SD-COST'));
+  // Beginner → Starter 는 바뀌는 게 없으니 건너뛰고, 달라지는 첫 단계를 보여 줘요
+  const tt = previews.find(p => p.owner === 'TT');
+  assert.equal(tt.from, 'Beginner'); assert.notEqual(tt.to, 'Starter');
+  assert.ok(tt.added.length > 0 || tt.editableGain);
+  state = core.setUpgrade(state, 'META', 'Pro');
+  const quote = core.buildQuote(catalog, state);
+  assert.equal(quote.tiers.META, 'Pro'); assert.equal(quote.diagnosed.META, 'Starter');
+  assert.ok(quote.lines.some(l => l.itemId === 'S-META-OPS'));
+  assert.equal(core.upgradePreviews(catalog, state).find(p => p.owner === 'META').from, 'Pro'); // 다음 제안은 Pro 에서 시작
+  state = core.setAnswer(state, 'META', 'q3', false); // 진단이 바뀌면 업그레이드는 풀려요
+  assert.deepEqual(state.upgrades, {});
+  state = core.setUpgrade(core.setAnswer(state, 'META', 'q3', true), 'META', 'Pro');
+  assert.equal(core.buildQuote(catalog, core.clearUpgrade(state, 'META')).tiers.META, 'Starter');
+  assert.equal(core.setUpgrade(state, 'META', 'Beginner').upgrades.META, undefined, '진단보다 낮은 단계로는 못 바꿔요');
+});
+
+test('모두 Master 이면 보여 줄 다음 단계가 없다', () => {
+  const state = pick(withPlatforms('AMZ'), 'AMZ', PATHS.Master);
+  assert.deepEqual(core.upgradePreviews(catalog, state), []);
+});
+
+test('다음 단계로 바꾸면 직접 고친 내용은 기본 구성으로 돌아가고, 미리보기가 그걸 알려 준다', () => {
+  let state = pick(withPlatforms('AMZ'), 'AMZ', PATHS.Pro);
+  const first = core.buildQuote(catalog, state).lines.find(l => l.owner === 'AMZ' && !l.locked);
+  state = core.removeLine(state, 'AMZ', first.itemId);
+  assert.equal(core.upgradePreviews(catalog, state).find(p => p.owner === 'AMZ').hasEdits, true);
+  state = core.setUpgrade(state, 'AMZ', 'Master');
+  assert.ok(core.buildQuote(catalog, state).lines.some(l => l.itemId === first.itemId));
+});

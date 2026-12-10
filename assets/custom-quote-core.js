@@ -1,6 +1,7 @@
 // 맞춤 견적 — 질문 → 플랫폼별 티어 판정 → 견적 계산. 화면(DOM)과 무관한 순수 로직입니다.
 // 목업 단계: 실제 개발 시 이 파일의 규칙(질문 흐름, 티어 판정, 수량 계산)만 서버/앱으로 옮기면 됩니다.
-import {BILLING_LABELS} from './catalog.js';
+import {BILLING_LABELS, CATEGORY_LABELS, categoryCode, tierText} from './catalog.js';
+export {CATEGORY_LABELS, categoryCode}; // 분류 코드 ↔ 한글 이름 규칙은 catalog.js 에 있어요 (견적 안내 페이지와 공유)
 
 export const PLATFORMS = [
   {id: 'AMZ', label: 'Amazon', categories: ['AMZ'], blurb: '아마존 스토어에서 판매'},
@@ -15,10 +16,7 @@ export const VAT_RATE = 0.1;
 export const LIMITS = {sku: {min: 1, max: 999}, months: {min: 1, max: 36}};
 export const DEFAULTS = {sku: 3, months: 6};
 
-export const CATEGORY_LABELS = {ST: '전략', CT: '콘텐츠', SD: '시딩', ETC: '기타', AMZ: '아마존', META: '메타', SHP: '쇼피파이', TT: '틱톡'};
-const CATEGORY_ALIASES = {st: 'ST', 전략: 'ST', ct: 'CT', 콘텐츠: 'CT', sd: 'SD', 시딩: 'SD', etc: 'ETC', 기타: 'ETC', amz: 'AMZ', 아마존: 'AMZ', amazon: 'AMZ', meta: 'META', 메타: 'META', shp: 'SHP', 쇼피파이: 'SHP', shopify: 'SHP', tt: 'TT', 틱톡: 'TT', 틱톡샵: 'TT', tiktok: 'TT'};
-// 시트의 분류 칸이 코드(AMZ)여도, 예전처럼 한글(아마존)이어도 같은 분류로 봅니다.
-export function categoryCode(value) { return CATEGORY_ALIASES[String(value ?? '').trim().toLowerCase()] || 'ETC'; }
+// 견적 계산에서는 모르는 분류를 '기타'로 묶어요 (catalog.js 의 categoryCode 기본값).
 export const categoryLabel = value => CATEGORY_LABELS[categoryCode(value)];
 const GROUP_ORDER = ['ST', 'AMZ', 'META', 'TT', 'CT', 'SD', 'ETC', 'SHP'];
 const SHOPIFY_SECTION = ['SHP']; // 견적서 둘째 구역(자사 웹사이트)에 들어가는 분류
@@ -98,7 +96,7 @@ export function walk(platformId, answers = {}, platforms = []) {
 
 // ───────── 2. 상태 ─────────
 export function newState() {
-  return {phase: 'select', platforms: [], answers: {}, tiers: {}, sku: DEFAULTS.sku, months: DEFAULTS.months, customer: '', edits: {}};
+  return {phase: 'select', platforms: [], answers: {}, upgrades: {}, tiers: {}, sku: DEFAULTS.sku, months: DEFAULTS.months, customer: '', edits: {}};
 }
 
 export function diagnosis(state) {
@@ -108,11 +106,21 @@ export function allDecided(state) {
   const result = diagnosis(state);
   return state.platforms.length > 0 && state.platforms.every(id => result[id].tier);
 }
+// 견적에 쓰이는 단계 = 진단된 단계. 다만 '다음 단계 보기'에서 올려 본 채널은 그 단계를 따릅니다 (진단보다 높을 때만).
+export function effectiveTier(state, platformId) {
+  const diagnosed = walk(platformId, state.answers[platformId], state.platforms).tier;
+  const upgraded = state.upgrades?.[platformId];
+  return diagnosed && upgraded && rank(upgraded) > rank(diagnosed) ? upgraded : diagnosed;
+}
+function effectiveTiers(state) {
+  return Object.fromEntries(state.platforms.map(id => [id, effectiveTier(state, id)]).filter(([, tier]) => tier));
+}
 // 공통 항목(전략·콘텐츠·시딩 등)은 선택한 플랫폼 중 가장 높은 티어를 따릅니다.
 export function commonTier(state) {
-  const tiers = Object.values(diagnosis(state)).map(d => d.tier).filter(Boolean);
+  const tiers = Object.values(effectiveTiers(state));
   return tiers.length ? tiers.sort((a, b) => rank(b) - rank(a))[0] : null;
 }
+export const nextTierOf = tier => { const i = rank(tier); return i >= 0 && i < TIER_ORDER.length - 1 ? TIER_ORDER[i + 1] : null; };
 
 // 답변 정리: 길(경로) 위에 있는 답변만 남기고, 티어가 바뀐 곳의 수정 내역은 지웁니다.
 function settle(state) {
@@ -122,14 +130,32 @@ function settle(state) {
     const path = walk(id, state.answers[id], platforms).asked;
     answers[id] = Object.fromEntries(path.filter(q => typeof state.answers[id]?.[q] === 'boolean').map(q => [q, state.answers[id][q]]));
   }
-  const next = {...state, platforms, answers};
-  const result = diagnosis(next);
-  const tiers = Object.fromEntries(platforms.filter(id => result[id].tier).map(id => [id, result[id].tier]));
+  const result = Object.fromEntries(platforms.map(id => [id, walk(id, answers[id], platforms)]));
+  // 올려 본 단계는 진단 단계보다 높을 때만 남겨요. (답을 바꾸면 setAnswer 에서 이미 지워요)
+  const upgrades = {};
+  for (const id of platforms) { const up = state.upgrades?.[id]; if (up && result[id].tier && rank(up) > rank(result[id].tier)) upgrades[id] = up; }
+  const next = {...state, platforms, answers, upgrades};
+  const tiers = effectiveTiers(next);
   const common = commonTier(next);
   if (common) tiers.COMMON = common;
   const edits = {};
-  for (const [owner, value] of Object.entries(state.edits || {})) if (tiers[owner] && tiers[owner] === state.tiers?.[owner]) edits[owner] = value;
+  for (const [owner, value] of Object.entries(state.edits || {})) {
+    // 직접 고친 내용은 그 채널의 단계가 그대로일 때만 유지해요. 'EXTRA'(다른 채널 서비스 더 담기)는 Pro·Master 채널이 하나라도 있으면 유지.
+    if (owner === 'EXTRA' ? Object.values(tiers).some(isEditableTier) : tiers[owner] && tiers[owner] === state.tiers?.[owner]) edits[owner] = value;
+  }
   return {...next, tiers, edits};
+}
+
+// '다음 단계 보기'에서 채널의 단계를 한 칸 올려 견적을 봅니다. 진단 답변은 그대로이고, 올린 단계만 따로 기억해요.
+export function setUpgrade(state, platformId, tier) {
+  if (!state.platforms.includes(platformId) || !TIER_ORDER.includes(tier)) return state;
+  const diagnosed = walk(platformId, state.answers[platformId], state.platforms).tier;
+  if (!diagnosed || rank(tier) <= rank(diagnosed)) return clearUpgrade(state, platformId);
+  return settle({...state, upgrades: {...state.upgrades, [platformId]: tier}});
+}
+export function clearUpgrade(state, platformId) {
+  const upgrades = {...state.upgrades}; delete upgrades[platformId];
+  return settle({...state, upgrades});
 }
 
 export function togglePlatform(state, id) {
@@ -143,7 +169,8 @@ export function togglePlatform(state, id) {
 export function setAnswer(state, platformId, questionId, value) {
   if (!state.platforms.includes(platformId) || typeof value !== 'boolean') return state;
   const answers = {...state.answers, [platformId]: {...state.answers[platformId], [questionId]: value}};
-  return settle({...state, answers});
+  const upgrades = {...state.upgrades}; delete upgrades[platformId]; // 답을 바꾸면 다시 진단하는 것이니 '올려 본 단계'는 풀려요
+  return settle({...state, answers, upgrades});
 }
 export function clampInt(value, {min, max}) {
   const n = Math.round(Number(value));
@@ -157,7 +184,12 @@ function withEdits(state, owner, change) {
   const current = editsOf(state, owner);
   return {...state, edits: {...state.edits, [owner]: {...current, ...change(current)}}};
 }
-export const removeLine = (state, owner, itemId) => withEdits(state, owner, e => ({removed: [...new Set([...e.removed, itemId])], added: e.added.filter(id => id !== itemId)}));
+// owner 'EXTRA' = 고른 채널의 기본 구성에 없는 서비스를 따로 더 담은 곳 (다른 채널 서비스 포함). 빼면 그냥 사라져요.
+export const removeLine = (state, owner, itemId) => withEdits(state, owner, e => {
+  if (owner !== 'EXTRA') return {removed: [...new Set([...e.removed, itemId])], added: e.added.filter(id => id !== itemId)};
+  const qty = {...e.qty}; delete qty[itemId];
+  return {added: e.added.filter(id => id !== itemId), qty};
+});
 export const restoreLine = (state, owner, itemId) => withEdits(state, owner, e => ({removed: e.removed.filter(id => id !== itemId)}));
 export const addLine = (state, owner, itemId) => withEdits(state, owner, e => ({added: [...new Set([...e.added, itemId])], removed: e.removed.filter(id => id !== itemId)}));
 export const setQuantity = (state, owner, itemId, value) => withEdits(state, owner, e => ({qty: {...e.qty, [itemId]: Number(value)}}));
@@ -238,8 +270,8 @@ export function platformServiceCount(catalog, platformId, tier) {
 }
 
 function ownersOf(state) {
-  const result = diagnosis(state);
-  const owners = state.platforms.filter(id => result[id].tier).map(id => ({id, tier: result[id].tier, categories: platformById(id).categories, label: platformById(id).label}));
+  const tiers = effectiveTiers(state);
+  const owners = state.platforms.filter(id => tiers[id]).map(id => ({id, tier: tiers[id], categories: platformById(id).categories, label: platformById(id).label}));
   const common = commonTier(state);
   if (common) owners.push({id: 'COMMON', tier: common, categories: COMMON_CATEGORIES, label: '공통'});
   return owners;
@@ -263,6 +295,16 @@ export function buildQuote(catalog, state) {
       lines.push(makeLine(catalog, state, item, {pricing: item, tierQty: 1, owner: owner.id, ownerTier: owner.tier, edits, added: true}));
     }
   }
+  // 기본 구성 밖에서 따로 더 담은 서비스 (Pro·Master 채널이 있을 때만). 다른 채널 서비스도 담을 수 있어요.
+  const extraTier = owners.map(o => o.tier).filter(isEditableTier).sort((a, b) => rank(b) - rank(a))[0];
+  if (extraTier) {
+    const edits = editsOf(state, 'EXTRA');
+    for (const id of edits.added) {
+      const item = allItems.get(id);
+      if (!item || lines.some(l => l.itemId === id)) continue;
+      lines.push(makeLine(catalog, state, item, {pricing: item, tierQty: 1, owner: 'EXTRA', ownerTier: extraTier, edits, added: true}));
+    }
+  }
   lines.sort((a, b) => GROUP_ORDER.indexOf(a.category) - GROUP_ORDER.indexOf(b.category));
   const sections = [
     {title: '글로벌 마케팅', categories: GROUP_ORDER.filter(c => !SHOPIFY_SECTION.includes(c))},
@@ -277,26 +319,109 @@ export function buildQuote(catalog, state) {
   const supply = lines.reduce((sum, l) => sum + (typeof l.amount === 'number' ? l.amount : 0), 0);
   const vat = Math.round(supply * VAT_RATE);
   const tiers = Object.fromEntries(owners.map(o => [o.id, o.tier]));
+  const diagnosed = Object.fromEntries(state.platforms.map(id => [id, walk(id, state.answers[id], state.platforms).tier]).filter(([, tier]) => tier));
   const platformSummary = state.platforms.filter(id => tiers[id]).map(id => `${platformById(id).label} ${tiers[id]}`);
   return {
     title: platformSummary.length ? `맞춤 견적 (${platformSummary.join(' · ')})` : '맞춤 견적',
     sku: state.sku, months: state.months, customer: state.customer || '',
-    tiers, sections, lines, removed, empty,
+    tiers, diagnosed, sections, lines, removed, empty,
     totals: {supply, vat, total: supply + vat, vatRate: VAT_RATE, hasSettlement: lines.some(l => typeof l.amount === 'string' && l.amount !== '-')},
   };
 }
 
-// Pro·Master 에서 “항목 추가”로 고를 수 있는 항목 (선택한 플랫폼 + 공통 분류, 아직 견적에 없는 것).
+// ───────── 4. 서비스 더 담기 (Pro·Master) ─────────
+// Pro·Master 채널이 하나라도 있으면, 아직 견적에 없는 모든 서비스·패키지를 더 담을 수 있어요
+// (낮은 단계 구성에 있던 것, 고르지 않은 다른 채널 것도 포함). Beginner·Starter 만 있는 견적은 구성이 고정이라 담을 수 없어요.
+export const PICK_PLATFORMS = [['all', '전체'], ['AMZ', '아마존'], ['META', '메타'], ['SHP', '쇼피파이'], ['TT', '틱톡'], ['COMMON', '공통']];
+export const PICK_SORTS = [['default', '기본 순서'], ['priceAsc', '가격 낮은 순'], ['priceDesc', '가격 높은 순']];
+
 export function addableItems(catalog, state, quote = buildQuote(catalog, state)) {
-  const inQuote = new Set(quote.lines.map(l => l.itemId));
   const editableOwners = Object.entries(quote.tiers).filter(([, tier]) => isEditableTier(tier)).map(([id]) => id);
-  const result = [];
-  for (const item of [...catalog.packages, ...catalog.services]) {
-    const owner = ownerOfCategory(item.category);
-    if (!editableOwners.includes(owner) || inQuote.has(item.id)) continue;
-    result.push({owner, itemId: item.id, type: item.type, title: item.title, category: categoryCode(item.category), categoryLabel: categoryLabel(item.category), billingLabel: BILLING_LABELS[item.billing] || '', price: typeof item.netPrice === 'number' ? item.netPrice : null, priceText: item.priceText || ''});
+  if (!editableOwners.length) return [];
+  const inQuote = new Set(quote.lines.map(l => l.itemId));
+  const packageTitles = new Map(); // 서비스 → 이미 견적에 담긴 패키지 이름 (패키지에 포함된 서비스는 따로 금액을 더하지 않아요)
+  for (const line of quote.lines) {
+    if (line.type !== 'PACKAGE') continue;
+    const pkg = catalog.packages.find(p => p.id === line.itemId);
+    for (const c of pkg?.components || []) packageTitles.set(c.serviceId, [...(packageTitles.get(c.serviceId) || []), pkg.title]);
   }
-  return result.sort((a, b) => GROUP_ORDER.indexOf(a.category) - GROUP_ORDER.indexOf(b.category) || (a.type === b.type ? 0 : a.type === 'PACKAGE' ? -1 : 1));
+  return [...catalog.packages, ...catalog.services].filter(item => !inQuote.has(item.id)).map(item => {
+    const platform = ownerOfCategory(item.category);
+    return {
+      // 그 채널이 Pro·Master 면 그 채널 구성에 더하고, 아니면(다른 채널·고정 단계) 'EXTRA' 로 따로 더해요.
+      owner: editableOwners.includes(platform) ? platform : 'EXTRA', platform,
+      itemId: item.id, code: item.code, type: item.type, title: item.title, description: item.description || '',
+      category: categoryCode(item.category), categoryLabel: categoryLabel(item.category),
+      billing: item.billing, billingLabel: BILLING_LABELS[item.billing] || '', minimum: item.minimum || '',
+      price: typeof item.netPrice === 'number' ? item.netPrice : null, priceText: item.priceText || '',
+      listPrice: typeof item.price === 'number' ? item.price : null, discount: item.discount || 0,
+      inPackages: packageTitles.get(item.id) || [],
+    };
+  }).sort((a, b) => GROUP_ORDER.indexOf(a.category) - GROUP_ORDER.indexOf(b.category) || (a.type === b.type ? 0 : a.type === 'PACKAGE' ? -1 : 1));
+}
+
+const normalize = value => String(value ?? '').normalize('NFKC').toLocaleLowerCase().trim();
+const matchesQuery = (entry, needle) => !needle || normalize([entry.title, entry.description, entry.categoryLabel, entry.billingLabel, entry.code, entry.type === 'PACKAGE' ? '패키지' : '단일 서비스'].join(' ')).includes(needle);
+// 검색어 + 채널 필터 + 정렬. 가격이 숫자가 아닌 항목(별도 협의 등)은 가격순에서 맨 뒤로 보내요.
+export function filterAddable(list, {query = '', platform = 'all', sort = 'default'} = {}) {
+  const needle = normalize(query);
+  const rows = list.map((entry, index) => ({entry, index})).filter(({entry}) => (platform === 'all' || entry.platform === platform) && matchesQuery(entry, needle));
+  const price = entry => (entry.price === null ? null : entry.price);
+  if (sort === 'priceAsc' || sort === 'priceDesc') {
+    const sign = sort === 'priceAsc' ? 1 : -1;
+    rows.sort((a, b) => {
+      const pa = price(a.entry), pb = price(b.entry);
+      if (pa === null && pb === null) return a.index - b.index;
+      if (pa === null) return 1;
+      if (pb === null) return -1;
+      return (pa - pb) * sign || a.index - b.index;
+    });
+  }
+  return rows.map(({entry}) => entry);
+}
+// 채널 필터 칩에 붙는 개수 (검색어는 반영, 채널 필터는 무시)
+export function countByPlatform(list, query = '') {
+  const needle = normalize(query), counts = {all: 0};
+  for (const entry of list) if (matchesQuery(entry, needle)) { counts.all += 1; counts[entry.platform] = (counts[entry.platform] || 0) + 1; }
+  return counts;
+}
+
+// ───────── 5. 다음 단계 보기 ─────────
+// 채널마다 “한 단계 위로 올리면 무엇이 달라지는지”를 실제 시트 값으로 계산해요 (지어낸 숫자 없음).
+// 비교는 직접 고친 내용 없이 기본 구성·기본 수량 기준이에요 (올리면 그 채널에서 고친 내용은 기본값으로 돌아가요).
+export function upgradePreviews(catalog, state, current = buildQuote(catalog, state)) {
+  const base = {...state, edits: {}};
+  const baseQuote = buildQuote(catalog, base);
+  const items = new Map([...catalog.packages, ...catalog.services].map(i => [i.id, i]));
+  const previews = [];
+  for (const id of state.platforms) {
+    const from = current.tiers[id];
+    if (!from) continue;
+    // 바로 위 단계에서 달라지는 게 없으면(예: 이 채널은 Starter 에 서비스가 없어요) 달라지는 첫 단계까지 올려서 보여 줘요.
+    for (let to = nextTierOf(from); to; to = nextTierOf(to)) {
+      const upQuote = buildQuote(catalog, {...base, upgrades: {...state.upgrades, [id]: to}});
+      const before = new Map(baseQuote.lines.map(l => [l.itemId, l])), after = new Map(upQuote.lines.map(l => [l.itemId, l]));
+      const added = upQuote.lines.filter(l => !before.has(l.itemId)).map(l => ({
+        itemId: l.itemId, title: l.title, type: l.type, description: items.get(l.itemId)?.description || '', categoryLabel: l.categoryLabel,
+        billingLabel: l.billingLabel, unitPrice: l.unitPrice, priceText: l.priceText, amount: l.amount, qty: l.qty, unit: l.unit,
+      }));
+      const dropped = baseQuote.lines.filter(l => !after.has(l.itemId)).map(l => l.title);
+      const increased = upQuote.lines.filter(l => before.has(l.itemId) && l.qty > before.get(l.itemId).qty).map(l => ({title: l.title, from: before.get(l.itemId).qty, to: l.qty, unit: l.unit}));
+      const delta = upQuote.totals.supply - baseQuote.totals.supply;
+      const editableGain = !isEditableTier(from) && isEditableTier(to);
+      if (!added.length && !increased.length && !editableGain && delta === 0) continue;
+      const commonChanged = upQuote.tiers.COMMON !== baseQuote.tiers.COMMON;
+      const hasEdits = [id, ...(commonChanged ? ['COMMON'] : [])].some(owner => { const e = state.edits?.[owner]; return e && (e.removed?.length || e.added?.length || Object.keys(e.qty || {}).length); });
+      previews.push({
+        owner: id, label: platformById(id).label, from, to, added, dropped, increased, delta, editableGain, commonChanged, hasEdits,
+        addedCount: added.length, supplyBefore: baseQuote.totals.supply, supplyAfter: upQuote.totals.supply,
+        copy: tierText(to, catalog.tiers.find(t => t.name === to)?.description),
+        perItem: added.length && delta > 0 ? Math.round(delta / added.length) : null,
+      });
+      break;
+    }
+  }
+  return previews;
 }
 
 export function quoteFileName(date = new Date()) {

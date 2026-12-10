@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {buildCatalog, validateCatalog, parseCSV, numeric, filterItems, tierMembership, resolveTierId, priceSummary, escapeHtml} from '../assets/catalog.js';
+import {buildCatalog, validateCatalog, parseCSV, numeric, filterItems, tierMembership, resolveTierId, priceSummary, escapeHtml, categoryCode, categoryName, CATEGORY_LABELS, parseTierSheet, tierText, tierLead} from '../assets/catalog.js';
 
 const headers = ['', '활성화', '코드', '제작일', '번호', '분류', '항목명', '설명', '과금 방식', '최소 단위', '단가 (원)', '혜택 적용', '혜택 할인액 (원)'];
 const row = (code, n, title, price = 1000000, billing = 'ONE_TIME') => ['', 1, code, 261210, n, '아마존', title, '설명', billing, '', price, 0, ''];
@@ -157,4 +157,39 @@ test('home Tier N links resolve to the Nth tier, a tier name or a tier code', ()
   assert.equal(resolveTierId(c, T1), T1);
   assert.equal(resolveTierId(c, '9'), 'all');
   assert.equal(resolveTierId(c, ''), 'all');
+});
+
+test('category codes are shown to clients as Korean names, for codes and for old Korean values alike', () => {
+  assert.deepEqual(Object.values(CATEGORY_LABELS).sort(), ['기타', '메타', '쇼피파이', '시딩', '아마존', '전략', '콘텐츠', '틱톡'].sort());
+  for (const [code, name] of Object.entries(CATEGORY_LABELS)) {
+    assert.equal(categoryName(code), name);
+    assert.equal(categoryName(name), name);
+    assert.equal(categoryCode(name), code);
+    assert.equal(categoryCode(code.toLowerCase()), code);
+  }
+  assert.equal(categoryCode('알 수 없는 분류'), 'ETC');
+  assert.equal(categoryCode('알 수 없는 분류', null), '알 수 없는 분류'); // null 이면 적힌 글자 그대로 (새 분류가 생겨도 목록에서 사라지지 않음)
+  assert.equal(categoryName('알 수 없는 분류'), '알 수 없는 분류'); // 모르는 값은 그대로 보여 줘요 (코드로 바꾸지 않음)
+});
+
+test('searching and filtering by category work with the code or the Korean name', () => {
+  const c = buildCatalog(fixture());
+  const total = filterItems(c, {view: 'tiers'}).length;
+  assert.ok(total > 0);
+  for (const key of ['AMZ', '아마존']) {
+    assert.equal(filterItems(c, {view: 'tiers', category: key}).length, total);
+    assert.equal(filterItems(c, {view: 'tiers', query: key}).length, total);
+  }
+  assert.equal(filterItems(c, {view: 'tiers', category: 'META'}).length, 0);
+});
+
+test('tier names and descriptions come from the [M]TIER sheet, with default wording only when the sheet is blank', () => {
+  const rows = [['', '활성화', '코드', '제작일', '번호', '티어명', '설명'], ['', 1, T1, 261210, 1, 'Master', '시트에 적은 설명'], ['', 1, T2, 261210, 2, 'Beginner', ''], ['', 0, '261210-003-T', 261210, 3, 'Pro', '꺼진 티어']];
+  const tiers = parseTierSheet(rows);
+  assert.deepEqual(tiers.map(t => t.name), ['Master', 'Beginner']);
+  assert.equal(tierText('Master', tiers[0].description), '시트에 적은 설명');
+  assert.ok(tierText('Beginner', tiers[1].description).length > 0);
+  assert.equal(tierText('Beginner', ''), tierText('Beginner'));
+  assert.ok(tierLead('Pro') && !/\d/.test(tierLead('Pro')), '카드 제목에 숫자(Tier N)가 없어요');
+  assert.equal(tierText('이름없음', ''), '');
 });
