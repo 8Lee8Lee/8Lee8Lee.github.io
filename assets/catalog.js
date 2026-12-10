@@ -1,116 +1,209 @@
 export const SHEET_ID = '1ZTMNFVlRzYNNPVlv6gaKygb7oi2-6jbk5MrBJ0exwJE';
-export const SHEET_GID = '1688265588';
-export const SOURCE_COLUMNS = 'A,B,C,D,E,F,G,H,I,J,K,L,M,O,P,Q,R,S,T';
+export const SHEETS = [
+  {name: 'SERVICE', gid: '1688265588'},
+  {name: '[M]PACKAGE', gid: '2019140592'},
+  {name: 'PACKAGE', gid: '916387117'},
+  {name: '[M]TIER', gid: '1544907718'},
+  {name: 'TIER', gid: '2081202777'},
+];
+export const BILLING_LABELS = {ONE_TIME: '일회성', MONTHLY: '월 정액', PER_UNIT: '단위당', PERFORMANCE: '성과 수수료', AT_COST: '실비', CUSTOM: '별도 협의'};
+const text = value => String(value ?? '').trim();
 
 export function numeric(value) {
-  if (value === '' || value == null) return null;
-  const number = typeof value === 'number' ? value : Number(String(value).replaceAll(',', '').replace(/[₩원\s]/g, ''));
-  return Number.isFinite(number) && number >= 0 ? number : null;
+  if (value === '' || value == null || typeof value === 'boolean') return null;
+  const clean = text(value).replace(/[,₩원\s]/g, '').replace(/−/g, '-');
+  if (!/^-?\d+(?:\.\d+)?$/.test(clean)) return null;
+  const n = Number(clean);
+  return Number.isFinite(n) ? n : null;
 }
 
-export function projectedRowsToServices(rows) {
-  const services = [];
-  const codes = new Set();
-  for (const row of rows) {
-    const id = String(row[0] ?? '').trim();
-    if (!/^[A-Z]{2}-\d{2}(?:-\d+)?$/.test(id)) continue;
-    if (codes.has(id)) throw new Error('중복 서비스 코드');
-    codes.add(id);
-    const existingPrice = numeric(row[8]);
-    const newPrice = numeric(row[18]);
-    const rawRate = row[9];
-    let rate = typeof rawRate === 'string' && rawRate.includes('%') ? numeric(rawRate.replace('%', '')) : numeric(rawRate);
-    if (rate !== null && typeof rawRate === 'string' && rawRate.includes('%')) rate /= 100;
-    if (rate !== null && (rate < 0 || rate > 1)) throw new Error('유효하지 않은 요율');
-    services.push({
-      id, category: String(row[1] ?? '').trim(), type: String(row[2] ?? '').trim(),
-      title: String(row[3] ?? '').trim(), group: String(row[4] ?? '').trim(),
-      option: String(row[5] ?? '').trim(), billing: String(row[6] ?? '').trim(),
-      unit: String(row[7] ?? '').trim(), price: newPrice ?? existingPrice, rate,
-      rateBasis: String(row[10] ?? '').trim(), condition: String(row[11] ?? '').trim(),
-      parentIds: String(row[12] ?? '').split(',').map(x => x.trim()).filter(Boolean),
-      tiers: row.slice(13, 18).map(x => ['포함', '택1'].includes(x) ? x : ''),
-    });
+export function parseCSV(input) {
+  const rows = []; let row = [], cell = '', quoted = false;
+  const source = input.replace(/^\uFEFF/, '');
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === '"') {
+      if (quoted && source[i + 1] === '"') { cell += '"'; i++; }
+      else quoted = !quoted;
+    } else if (!quoted && (ch === ',' || ch === '\n' || ch === '\r')) {
+      row.push(cell); cell = '';
+      if (ch !== ',') {
+        rows.push(row); row = [];
+        if (ch === '\r' && source[i + 1] === '\n') i++;
+      }
+    } else cell += ch;
   }
-  if (!services.length) throw new Error('서비스 데이터가 없습니다');
-  return services;
+  if (quoted) throw Error('CSV 따옴표가 닫히지 않았습니다');
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
 }
 
-function groupingKey(service) {
-  if (service.group !== 'AD-03') return service.group || service.id;
-  const channel = service.option.replace(/\s+\d+$/, '').trim();
-  return `${service.group}:${channel}`;
-}
-
-export function groupServices(services) {
-  const groups = new Map();
-  for (const service of services) {
-    const key = groupingKey(service);
-    if (!groups.has(key)) groups.set(key, {
-      id: key, title: service.title + (service.group === 'AD-03' ? ` · ${service.option.replace(/\s+\d+$/, '')}` : ''),
-      category: service.category, type: service.type, options: [],
-    });
-    groups.get(key).options.push(service);
+function table(rows, name, titleHeader = '항목명') {
+  if (!Array.isArray(rows)) throw Error(`${name}: 시트 데이터가 없습니다`);
+  const start = rows.findIndex(r => r.map(text).includes('활성화') && r.map(text).includes(titleHeader));
+  if (start < 0) throw Error(`${name}: 필수 헤더를 찾을 수 없습니다`);
+  const headers = rows[start].map(text);
+  for (const column of ['활성화', '번호', titleHeader]) {
+    if (headers.filter(h => h === column).length !== 1) throw Error(`${name}: ${column} 헤더를 확인하세요`);
   }
-  return [...groups.values()];
+  const index = column => { const i = headers.indexOf(column); if (i < 0) throw Error(`${name}: ${column} 열이 없습니다`); return i; };
+  const get = (row, column) => {
+    const value = row[index(column)] ?? '';
+    if (/^#(?:REF!|N\/A|VALUE!|DIV\/0!|NAME\?|NUM!|ERROR!)/.test(text(value))) throw Error(`${name}: ${column} 수식 오류 (${value})`);
+    return value;
+  };
+  const body = rows.slice(start + 1).filter(r => text(get(r, titleHeader)));
+  const seen = new Set();
+  for (const row of body) {
+    const number = text(get(row, '번호'));
+    const type = headers.includes('TYPE') ? text(get(row, 'TYPE')) : '';
+    const key = `${type}:${number}`;
+    if (!number || seen.has(key)) throw Error(`${name}: 번호 누락 또는 중복 (${number})`);
+    seen.add(key);
+    flag(get(row, '활성화'), `${name} ${number} 활성화`);
+  }
+  return {headers, rows: body, get, index};
 }
 
-export function filterGroups(groups, {category = '전체', tier = 'all', query = ''} = {}) {
-  const needle = query.trim().normalize('NFKC').toLocaleLowerCase();
-  return groups.flatMap(group => {
-    if (category !== '전체' && group.category !== category) return [];
-    const options = tier === 'all' ? group.options : group.options.filter(option => option.tiers[Number(tier) - 1]);
-    if (!options.length) return [];
-    const haystack = [group.title, group.category, group.type, ...options.flatMap(o => [o.id, o.option, o.billing, o.condition])].join(' ').normalize('NFKC').toLocaleLowerCase();
-    return needle && !haystack.includes(needle) ? [] : [{...group, options}];
+function flag(value, label) {
+  if (['', '0'].includes(text(value))) return false;
+  if (text(value) === '1') return true;
+  throw Error(`${label}: 0 또는 1을 입력하세요`);
+}
+
+function quantity(value, label) {
+  if (text(value) === '') return 0;
+  const number = numeric(value);
+  if (number === null || number < 0 || !Number.isInteger(number)) throw Error(`${label}: 포함 수량이 올바르지 않습니다`);
+  return number;
+}
+
+function priceFields(t, row) {
+  const rawPrice = text(t.get(row, '단가 (원)'));
+  const price = numeric(rawPrice);
+  if (price !== null && price < 0) throw Error('단가는 음수일 수 없습니다');
+  const benefitApplied = t.headers.includes('혜택 적용') && flag(t.get(row, '혜택 적용'), '혜택 적용');
+  const amount = t.headers.includes('혜택 할인액 (원)') ? numeric(t.get(row, '혜택 할인액 (원)')) : null;
+  if (benefitApplied && (amount === null || amount > 0)) throw Error('혜택 할인액은 0 이하의 숫자로 입력하세요');
+  const discount = benefitApplied ? amount : 0;
+  if (price !== null && price + discount < 0) throw Error('혜택 할인액이 단가보다 큽니다');
+  return {price, priceText: price === null ? rawPrice : '', benefitApplied, discount, netPrice: price === null ? null : price + discount};
+}
+
+function itemFromRow(t, row, type) {
+  const billing = text(t.get(row, '과금 방식'));
+  if (!BILLING_LABELS[billing]) throw Error(`알 수 없는 과금 방식: ${billing}`);
+  const number = text(t.get(row, '번호'));
+  return {
+    id: `${type.toLowerCase()}-${number}`, number, code: text(t.get(row, '코드')), type,
+    title: text(t.get(row, '항목명')), category: text(t.get(row, '분류')),
+    description: text(t.get(row, '설명')), billing, minimum: text(t.get(row, '최소 단위')),
+    ...priceFields(t, row),
+  };
+}
+
+function active(t, row) { return flag(t.get(row, '활성화'), '활성화'); }
+
+// The sheet number is stable; TYPE prevents service/package number collisions.
+export function buildCatalog(source, updatedAt = new Date().toISOString()) {
+  const st = table(source.SERVICE, 'SERVICE');
+  const pm = table(source['[M]PACKAGE'], '[M]PACKAGE');
+  const pc = table(source.PACKAGE, 'PACKAGE');
+  const tm = table(source['[M]TIER'], '[M]TIER', '티어명');
+  const tr = table(source.TIER, 'TIER');
+  const services = st.rows.filter(r => active(st, r)).map(r => itemFromRow(st, r, 'SERVICE'));
+  const packages = pm.rows.filter(r => active(pm, r)).map(r => ({...itemFromRow(pm, r, 'PACKAGE'), components: []}));
+  const tiers = tm.rows.filter(r => active(tm, r)).map(r => ({id: text(tm.get(r, '번호')), name: text(tm.get(r, '티어명')), description: text(tm.get(r, '설명'))}));
+  if (!services.length || !packages.length || !tiers.length) throw Error('서비스·패키지·티어 중 비어 있는 목록이 있습니다');
+  for (const [label, list, key] of [['패키지', packages, 'title'], ['티어', tiers, 'name']]) {
+    if (new Set(list.map(v => v[key])).size !== list.length) throw Error(`${label} 이름이 중복되었습니다`);
+  }
+  const serviceMap = new Map(services.map(s => [s.number, s]));
+  for (const p of packages) pc.index(p.title);
+  for (const row of pc.rows) {
+    if (!active(pc, row)) continue;
+    const service = serviceMap.get(text(pc.get(row, '번호')));
+    if (!service) continue;
+    if (service.title !== text(pc.get(row, '항목명'))) throw Error('SERVICE와 PACKAGE 항목이 일치하지 않습니다');
+    for (const p of packages) {
+      const count = quantity(pc.get(row, p.title), p.title);
+      if (count) p.components.push({serviceId: service.id, quantity: count, ...priceFields(pc, row)});
+    }
+  }
+  const all = [...packages, ...services];
+  const itemMap = new Map(all.map(item => [item.id, item]));
+  const assignments = [];
+  for (const tier of tiers) tr.index(tier.name);
+  for (const row of tr.rows) {
+    const type = text(tr.get(row, 'TYPE'));
+    if (!['PACKAGE', 'SERVICE'].includes(type)) throw Error(`TIER TYPE을 확인하세요: ${type}`);
+    if (!active(tr, row)) continue;
+    const id = `${type.toLowerCase()}-${text(tr.get(row, '번호'))}`;
+    const item = itemMap.get(id);
+    if (!item) continue;
+    if (item.title !== text(tr.get(row, '항목명'))) throw Error('TIER 항목명과 원본이 일치하지 않습니다');
+    const pricing = priceFields(tr, row);
+    if (type === 'PACKAGE') {
+      const componentDiscount = item.components.reduce((sum, c) => sum + c.discount * c.quantity, 0);
+      // TIER contains the rolled-up package benefit already. Apply it only once.
+      if (pricing.price !== item.price || pricing.priceText !== item.priceText || pricing.discount !== componentDiscount) throw Error(`${item.title}: 패키지 가격·혜택 수식 갱신을 확인하세요`);
+      Object.assign(item, pricing);
+    }
+    assignments.push({itemId: id, ...pricing, quantities: tiers.map(tier => quantity(tr.get(row, tier.name), tier.name))});
+  }
+  if (packages.some(p => !assignments.some(a => a.itemId === p.id))) throw Error('TIER에서 활성 패키지 행이 누락되었습니다');
+  const catalog = {version: 2, updatedAt, services, packages, tiers, assignments};
+  validateCatalog(catalog);
+  return catalog;
+}
+
+export function validateCatalog(data) {
+  if (data?.version !== 2 || !Number.isFinite(Date.parse(data.updatedAt))) throw Error('견적 데이터 버전 또는 날짜가 올바르지 않습니다');
+  for (const name of ['services', 'packages', 'tiers', 'assignments']) if (!Array.isArray(data[name])) throw Error('견적 목록이 없습니다');
+  if (!data.services.length || !data.packages.length || !data.tiers.length) throw Error('빈 견적 목록');
+  const ids = new Set([...data.services, ...data.packages].map(item => item.id));
+  if (ids.size !== data.services.length + data.packages.length) throw Error('중복 항목');
+  if (new Set(data.assignments.map(a => a.itemId)).size !== data.assignments.length) throw Error('중복 티어 배치');
+  for (const a of data.assignments) {
+    if (!ids.has(a.itemId) || a.quantities.length !== data.tiers.length || a.quantities.some(q => !Number.isInteger(q) || q < 0)) throw Error('잘못된 티어 배치');
+  }
+  for (const p of data.packages) for (const c of p.components) if (!data.services.some(s => s.id === c.serviceId) || !Number.isInteger(c.quantity) || c.quantity < 1) throw Error('잘못된 패키지 구성');
+  return data;
+}
+
+export function tierMembership(catalog, itemId, tierId) {
+  const tierIndex = catalog.tiers.findIndex(t => t.id === String(tierId));
+  if (tierIndex < 0) return {direct: 0, via: []};
+  const direct = catalog.assignments.find(a => a.itemId === itemId)?.quantities[tierIndex] || 0;
+  const via = catalog.packages.flatMap(p => {
+    const component = p.components.find(c => c.serviceId === itemId);
+    const packageCount = catalog.assignments.find(a => a.itemId === p.id)?.quantities[tierIndex] || 0;
+    return component && packageCount ? [{packageId: p.id, title: p.title, quantity: component.quantity * packageCount}] : [];
+  });
+  return {direct, via};
+}
+
+export function filterItems(catalog, {view = 'services', category = '전체', tier = 'all', query = ''} = {}) {
+  const items = view === 'packages' ? catalog.packages : view === 'tiers' ? [...catalog.packages, ...catalog.services] : catalog.services;
+  const needle = query.normalize('NFKC').toLocaleLowerCase().trim();
+  return items.filter(item => {
+    if (category !== '전체' && item.category !== category) return false;
+    if (tier !== 'all') { const m = tierMembership(catalog, item.id, tier); if (!m.direct && !m.via.length) return false; }
+    const children = item.components?.map(c => catalog.services.find(s => s.id === c.serviceId)?.title).join(' ') || '';
+    return !needle || [item.title, item.category, item.description, item.code, children].join(' ').normalize('NFKC').toLocaleLowerCase().includes(needle);
   });
 }
 
-export function won(value) {
-  return `${new Intl.NumberFormat('ko-KR', {maximumFractionDigits: 2}).format(value / 10000)}만원`;
+export function won(value) { return `${new Intl.NumberFormat('ko-KR', {maximumFractionDigits: 3}).format(value / 10000)}만원`; }
+
+export function priceSummary(item) {
+  if (item.billing === 'AT_COST') return {text: item.priceText || '실비 별도', unit: '', note: '실제 발생 비용 기준', kind: 'text'};
+  if (item.billing === 'CUSTOM') return {text: item.priceText || '별도 협의', unit: '', note: '진행 조건에 따라 협의', kind: 'text'};
+  if (item.netPrice === null) return {text: item.priceText || '별도 문의', unit: '', note: BILLING_LABELS[item.billing], kind: 'text'};
+  const unit = item.billing === 'MONTHLY' ? '/ 월' : item.billing === 'PER_UNIT' ? '/ 단위' : '';
+  return {text: item.netPrice === 0 ? (item.discount < 0 ? '혜택 제공' : '0원') : won(item.netPrice), unit, note: item.discount < 0 ? `${won(-item.discount)} 혜택 할인 적용` : BILLING_LABELS[item.billing], kind: 'price'};
 }
 
-function flatRange(numbers) {
-  const min = Math.min(...numbers), max = Math.max(...numbers);
-  return min === max ? won(min) : `${new Intl.NumberFormat('ko-KR', {maximumFractionDigits: 2}).format(min / 10000)}–${won(max)}`;
-}
-
-function percentageRange(numbers) {
-  const min = Math.min(...numbers) * 100, max = Math.max(...numbers) * 100;
-  const format = n => new Intl.NumberFormat('ko-KR', {maximumFractionDigits: 2}).format(n);
-  return min === max ? `${format(min)}%` : `${format(min)}–${format(max)}%`;
-}
-
-export function priceSummary(options) {
-  const billings = new Set(options.map(o => o.billing));
-  if (billings.size === 1 && billings.has('상위 항목에 포함')) return {text: '상위 서비스에 포함', unit: '', note: '해당 서비스 계약 시 제공 · 별도 중복 과금 없음', kind: 'text'};
-  if (billings.size === 1 && billings.has('티어 기본 제공')) return {text: '티어 기본 제공', unit: '', note: '해당 티어의 제공 범위를 확인해 주세요', kind: 'text'};
-  if (billings.size === 1 && billings.has('실비')) return {text: '실비 별도', unit: '', note: '실제 발생 비용 기준', kind: 'text'};
-  if (billings.size === 1 && billings.has('별도 계약')) return {text: '별도 협의', unit: '', note: '진행 방식과 계약 조건에 따라 산정', kind: 'text'};
-  const rates = options.map(o => o.rate).filter(n => n != null);
-  if (rates.length === options.length) {
-    const extra = billings.has('실비 + 수수료');
-    return {text: `${extra ? '실비 + ' : ''}${percentageRange(rates)}`, unit: '', note: [...new Set(options.map(o => o.rateBasis).filter(Boolean))].join(' / '), kind: 'rate'};
-  }
-  const prices = options.map(o => o.price).filter(n => n != null);
-  if (prices.length !== options.length) return {text: prices.length ? `${won(Math.min(...prices))}부터 · 별도 문의` : '별도 문의', unit: '', note: '업무 범위와 진행 조건에 따라 산정', kind: 'text'};
-  const sample = options[0];
-  const unit = sample.billing === '월 정액' ? `/ ${sample.unit === '국가·월' ? '국가·월' : '월'}` : sample.billing === '단위당' ? `/ ${sample.unit}` : '';
-  const startingAt = options.some(o => /이 금액부터|상한 없음/.test(o.condition));
-  return {text: flatRange(prices) + (startingAt ? '부터' : ''), unit, note: sample.billing === '일회성' ? '일회성 비용' : sample.billing === '월 정액' ? '월 단위 운영 비용' : sample.billing === '단위당' ? `${sample.unit} 단위 과금` : sample.billing, kind: 'price'};
-}
-
-export function tierStatus(options, tier) {
-  const states = options.map(o => o.tiers[tier - 1]).filter(Boolean);
-  if (!states.length) return '';
-  return states.includes('택1') ? '선택' : '제공';
-}
-
-export function escapeHtml(text) {
-  return String(text ?? '').replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]));
-}
-
-export function googleResponseToServices(response) {
-  if (response?.status !== 'ok' || !Array.isArray(response.table?.rows)) throw new Error('시트 읽기 실패');
-  return projectedRowsToServices(response.table.rows.map(row => row.c.map(cell => cell?.v ?? '')));
+export function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 }
