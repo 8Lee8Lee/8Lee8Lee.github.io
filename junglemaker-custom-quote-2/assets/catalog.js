@@ -1,0 +1,223 @@
+export const SHEET_ID = '1ZTMNFVlRzYNNPVlv6gaKygb7oi2-6jbk5MrBJ0exwJE';
+export const SHEETS = [
+  {name: 'SERVICE', gid: '1688265588'},
+  {name: '[M]PACKAGE', gid: '2019140592'},
+  {name: 'PACKAGE', gid: '916387117'},
+  {name: '[M]TIER', gid: '1544907718'},
+  {name: 'TIER', gid: '2081202777'},
+];
+export const BILLING_LABELS = {ONE_TIME: '일회성', MONTHLY: '월 정액', PER_UNIT: '단위당', PERFORMANCE: '성과 수수료', AT_COST: '실비', CUSTOM: '별도 협의'};
+const text = value => String(value ?? '').trim();
+
+export function numeric(value) {
+  if (value === '' || value == null || typeof value === 'boolean') return null;
+  const clean = text(value).replace(/[,₩원\s]/g, '').replace(/−/g, '-');
+  if (!/^-?\d+(?:\.\d+)?$/.test(clean)) return null;
+  const n = Number(clean);
+  return Number.isFinite(n) ? n : null;
+}
+
+export function parseCSV(input) {
+  const rows = []; let row = [], cell = '', quoted = false;
+  const source = input.replace(/^\uFEFF/, '');
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === '"') {
+      if (quoted && source[i + 1] === '"') { cell += '"'; i++; }
+      else quoted = !quoted;
+    } else if (!quoted && (ch === ',' || ch === '\n' || ch === '\r')) {
+      row.push(cell); cell = '';
+      if (ch !== ',') {
+        rows.push(row); row = [];
+        if (ch === '\r' && source[i + 1] === '\n') i++;
+      }
+    } else cell += ch;
+  }
+  if (quoted) throw Error('CSV 따옴표가 닫히지 않았습니다');
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+function table(rows, name, titleHeader = '항목명') {
+  if (!Array.isArray(rows)) throw Error(`${name}: 시트 데이터가 없습니다`);
+  const start = rows.findIndex(r => r.map(text).includes('활성화') && r.map(text).includes(titleHeader));
+  if (start < 0) throw Error(`${name}: 필수 헤더를 찾을 수 없습니다`);
+  const headers = rows[start].map(text);
+  for (const column of ['활성화', '코드', titleHeader]) {
+    if (headers.filter(h => h === column).length !== 1) throw Error(`${name}: ${column} 헤더를 확인하세요`);
+  }
+  const index = column => { const i = headers.indexOf(column); if (i < 0) throw Error(`${name}: ${column} 열이 없습니다`); return i; };
+  const get = (row, column) => {
+    const value = row[index(column)] ?? '';
+    if (/^#(?:REF!|N\/A|VALUE!|DIV\/0!|NAME\?|NUM!|ERROR!)/.test(text(value))) throw Error(`${name}: ${column} 수식 오류 (${value})`);
+    return value;
+  };
+  const body = rows.slice(start + 1).filter(r => text(get(r, titleHeader)));
+  // 코드 is the only unique key. 번호 may repeat across categories (e.g. 001-S-ST, 001-S-AMZ).
+  const seen = new Set();
+  for (const row of body) {
+    const code = text(get(row, '코드'));
+    if (!code) throw Error(`${name}: 코드가 비어 있습니다 (${text(get(row, titleHeader))})`);
+    if (seen.has(code)) throw Error(`${name}: 코드 중복 (${code})`);
+    seen.add(code);
+    flag(get(row, '활성화'), `${name} ${code} 활성화`);
+  }
+  return {headers, rows: body, get, index};
+}
+
+function flag(value, label) {
+  if (['', '0'].includes(text(value))) return false;
+  if (text(value) === '1') return true;
+  throw Error(`${label}: 0 또는 1을 입력하세요`);
+}
+
+function quantity(value, label) {
+  if (text(value) === '') return 0;
+  const number = numeric(value);
+  if (number === null || number < 0 || !Number.isInteger(number)) throw Error(`${label}: 포함 수량이 올바르지 않습니다`);
+  return number;
+}
+
+function priceFields(t, row) {
+  const rawPrice = text(t.get(row, '단가 (원)'));
+  const price = numeric(rawPrice);
+  if (price !== null && price < 0) throw Error('단가는 음수일 수 없습니다');
+  const benefitApplied = t.headers.includes('혜택 적용') && flag(t.get(row, '혜택 적용'), '혜택 적용');
+  const amount = t.headers.includes('혜택 할인액 (원)') ? numeric(t.get(row, '혜택 할인액 (원)')) : null;
+  if (benefitApplied && (amount === null || amount > 0)) throw Error('혜택 할인액은 0 이하의 숫자로 입력하세요');
+  const discount = benefitApplied ? amount : 0;
+  if (price !== null && price + discount < 0) throw Error('혜택 할인액이 단가보다 큽니다');
+  return {price, priceText: price === null ? rawPrice : '', benefitApplied, discount, netPrice: price === null ? null : price + discount};
+}
+
+function itemFromRow(t, row, type) {
+  const billing = text(t.get(row, '과금 방식'));
+  if (!BILLING_LABELS[billing]) throw Error(`알 수 없는 과금 방식: ${billing}`);
+  const code = text(t.get(row, '코드'));
+  return {
+    id: code, code, type,
+    title: text(t.get(row, '항목명')), category: text(t.get(row, '분류')),
+    description: text(t.get(row, '설명')), billing, minimum: text(t.get(row, '최소 단위')),
+    ...priceFields(t, row),
+  };
+}
+
+function active(t, row) { return flag(t.get(row, '활성화'), '활성화'); }
+
+// Every sheet is linked by its unique 코드 (e.g. 261210-001-S-AMZ). 번호 is display-only.
+export function buildCatalog(source, updatedAt = new Date().toISOString()) {
+  const st = table(source.SERVICE, 'SERVICE');
+  const pm = table(source['[M]PACKAGE'], '[M]PACKAGE');
+  const pc = table(source.PACKAGE, 'PACKAGE');
+  const tm = table(source['[M]TIER'], '[M]TIER', '티어명');
+  const tr = table(source.TIER, 'TIER');
+  const services = st.rows.filter(r => active(st, r)).map(r => itemFromRow(st, r, 'SERVICE'));
+  const packages = pm.rows.filter(r => active(pm, r)).map(r => ({...itemFromRow(pm, r, 'PACKAGE'), components: []}));
+  const tiers = tm.rows.filter(r => active(tm, r)).map(r => ({id: text(tm.get(r, '코드')), name: text(tm.get(r, '티어명')), description: text(tm.get(r, '설명'))}));
+  if (!services.length || !packages.length || !tiers.length) throw Error('서비스·패키지·티어 중 비어 있는 목록이 있습니다');
+  for (const [label, list, key] of [['패키지', packages, 'title'], ['티어', tiers, 'name']]) {
+    if (new Set(list.map(v => v[key])).size !== list.length) throw Error(`${label} 이름이 중복되었습니다`);
+  }
+  const serviceMap = new Map(services.map(s => [s.id, s]));
+  for (const p of packages) pc.index(p.title);
+  for (const row of pc.rows) {
+    if (!active(pc, row)) continue;
+    const service = serviceMap.get(text(pc.get(row, '코드')));
+    if (!service) continue;
+    if (service.title !== text(pc.get(row, '항목명'))) throw Error('SERVICE와 PACKAGE 항목이 일치하지 않습니다');
+    for (const p of packages) {
+      const count = quantity(pc.get(row, p.title), p.title);
+      if (count) p.components.push({serviceId: service.id, quantity: count, ...priceFields(pc, row)});
+    }
+  }
+  const all = [...packages, ...services];
+  const itemMap = new Map(all.map(item => [item.id, item]));
+  const assignments = [];
+  for (const tier of tiers) tr.index(tier.name);
+  for (const row of tr.rows) {
+    const type = text(tr.get(row, 'TYPE'));
+    if (!['PACKAGE', 'SERVICE'].includes(type)) throw Error(`TIER TYPE을 확인하세요: ${type}`);
+    if (!active(tr, row)) continue;
+    const id = text(tr.get(row, '코드'));
+    const item = itemMap.get(id);
+    if (!item) continue;
+    if (item.type !== type) throw Error(`TIER TYPE과 코드가 맞지 않습니다: ${id} (${type})`);
+    if (item.title !== text(tr.get(row, '항목명'))) throw Error('TIER 항목명과 원본이 일치하지 않습니다');
+    const pricing = priceFields(tr, row);
+    if (type === 'PACKAGE') {
+      const componentDiscount = item.components.reduce((sum, c) => sum + c.discount * c.quantity, 0);
+      // TIER contains the rolled-up package benefit already. Apply it only once.
+      if (pricing.price !== item.price || pricing.priceText !== item.priceText || pricing.discount !== componentDiscount) throw Error(`${item.title}: 패키지 가격·혜택 수식 갱신을 확인하세요`);
+      Object.assign(item, pricing);
+    }
+    assignments.push({itemId: id, ...pricing, quantities: tiers.map(tier => quantity(tr.get(row, tier.name), tier.name))});
+  }
+  if (packages.some(p => !assignments.some(a => a.itemId === p.id))) throw Error('TIER에서 활성 패키지 행이 누락되었습니다');
+  const catalog = {version: 2, updatedAt, services, packages, tiers, assignments};
+  validateCatalog(catalog);
+  return catalog;
+}
+
+export function validateCatalog(data) {
+  if (data?.version !== 2 || !Number.isFinite(Date.parse(data.updatedAt))) throw Error('견적 데이터 버전 또는 날짜가 올바르지 않습니다');
+  for (const name of ['services', 'packages', 'tiers', 'assignments']) if (!Array.isArray(data[name])) throw Error('견적 목록이 없습니다');
+  if (!data.services.length || !data.packages.length || !data.tiers.length) throw Error('빈 견적 목록');
+  const ids = new Set([...data.services, ...data.packages].map(item => item.id));
+  if (ids.size !== data.services.length + data.packages.length) throw Error('중복 항목');
+  if (new Set(data.assignments.map(a => a.itemId)).size !== data.assignments.length) throw Error('중복 티어 배치');
+  for (const a of data.assignments) {
+    if (!ids.has(a.itemId) || a.quantities.length !== data.tiers.length || a.quantities.some(q => !Number.isInteger(q) || q < 0)) throw Error('잘못된 티어 배치');
+  }
+  for (const p of data.packages) for (const c of p.components) if (!data.services.some(s => s.id === c.serviceId) || !Number.isInteger(c.quantity) || c.quantity < 1) throw Error('잘못된 패키지 구성');
+  return data;
+}
+
+// Accepts a tier code, a tier name (Master) or a 1-based order (1 = first active tier in [M]TIER).
+// The home page links Tier 1~5 cards by order, so Tier 1 = Master, Tier 2 = Pro, ...
+export function resolveTierId(catalog, value) {
+  const wanted = String(value ?? '').trim();
+  if (!wanted || wanted === 'all') return 'all';
+  const tiers = catalog?.tiers || [];
+  if (tiers.some(t => t.id === wanted)) return wanted;
+  const byName = tiers.find(t => t.name.toLocaleLowerCase() === wanted.toLocaleLowerCase());
+  if (byName) return byName.id;
+  if (/^\d+$/.test(wanted) && tiers[Number(wanted) - 1]) return tiers[Number(wanted) - 1].id;
+  return 'all';
+}
+
+export function tierMembership(catalog, itemId, tierId) {
+  const tierIndex = catalog.tiers.findIndex(t => t.id === String(tierId));
+  if (tierIndex < 0) return {direct: 0, via: []};
+  const direct = catalog.assignments.find(a => a.itemId === itemId)?.quantities[tierIndex] || 0;
+  const via = catalog.packages.flatMap(p => {
+    const component = p.components.find(c => c.serviceId === itemId);
+    const packageCount = catalog.assignments.find(a => a.itemId === p.id)?.quantities[tierIndex] || 0;
+    return component && packageCount ? [{packageId: p.id, title: p.title, quantity: component.quantity * packageCount}] : [];
+  });
+  return {direct, via};
+}
+
+export function filterItems(catalog, {view = 'services', category = '전체', tier = 'all', query = ''} = {}) {
+  const items = view === 'packages' ? catalog.packages : view === 'tiers' ? [...catalog.packages, ...catalog.services] : catalog.services;
+  const needle = query.normalize('NFKC').toLocaleLowerCase().trim();
+  return items.filter(item => {
+    if (category !== '전체' && item.category !== category) return false;
+    if (tier !== 'all') { const m = tierMembership(catalog, item.id, tier); if (!m.direct && !m.via.length) return false; }
+    const children = item.components?.map(c => catalog.services.find(s => s.id === c.serviceId)?.title).join(' ') || '';
+    return !needle || [item.title, item.category, item.description, item.code, children].join(' ').normalize('NFKC').toLocaleLowerCase().includes(needle);
+  });
+}
+
+export function won(value) { return `${new Intl.NumberFormat('ko-KR', {maximumFractionDigits: 3}).format(value / 10000)}만원`; }
+
+export function priceSummary(item) {
+  if (item.billing === 'AT_COST') return {text: item.priceText || '실비 별도', unit: '', note: '실제 발생 비용 기준', kind: 'text'};
+  if (item.billing === 'CUSTOM') return {text: item.priceText || '별도 협의', unit: '', note: '진행 조건에 따라 협의', kind: 'text'};
+  if (item.netPrice === null) return {text: item.priceText || '별도 문의', unit: '', note: BILLING_LABELS[item.billing], kind: 'text'};
+  const unit = item.billing === 'MONTHLY' ? '/ 월' : item.billing === 'PER_UNIT' ? '/ 단위' : '';
+  return {text: item.netPrice === 0 ? (item.discount < 0 ? '혜택 제공' : '0원') : won(item.netPrice), unit, note: item.discount < 0 ? `${won(-item.discount)} 혜택 할인 적용` : BILLING_LABELS[item.billing], kind: 'price'};
+}
+
+export function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+}
