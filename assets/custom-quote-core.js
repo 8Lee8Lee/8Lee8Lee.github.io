@@ -108,6 +108,7 @@ export function allDecided(state) {
 }
 // 견적에 쓰이는 단계 = 진단된 단계. 다만 '다음 단계 보기'에서 올려 본 채널은 그 단계를 따릅니다 (진단보다 높을 때만).
 export function effectiveTier(state, platformId) {
+  if (state.previewTiers?.[platformId]) return state.previewTiers[platformId]; // '모든 단계 비교'에서 미리 계산할 때만 쓰는 임시 값 (저장되지 않아요)
   const diagnosed = walk(platformId, state.answers[platformId], state.platforms).tier;
   const upgraded = state.upgrades?.[platformId];
   return diagnosed && upgraded && rank(upgraded) > rank(diagnosed) ? upgraded : diagnosed;
@@ -198,10 +199,17 @@ export const resetQuantity = (state, owner, itemId) => withEdits(state, owner, e
 // ───────── 3. 견적 계산 ─────────
 // SKU 숫자를 따라 움직이는 항목. TODO: SERVICE 시트에 'SKU 연동(0/1)' 열을 두면 이 패턴 대신 시트 값을 쓰면 됩니다.
 const SKU_LINKED = /SKU|ThumbNail\s*디자인|A\+\s*Contents\s*디자인/i;
-const numberOrNull = value => { const n = Number(String(value ?? '').replace(/[,\s]/g, '')); return String(value ?? '').trim() !== '' && Number.isFinite(n) && n > 0 ? n : null; };
+// 최소 단위: "20", "20건", "20 개" 처럼 숫자로 시작하는 글자예요. 숫자는 수량이 한 번에 움직이는 크기(20 → 40 → 60), 뒤 글자는 단위 이름이에요.
+export function parseMinimum(value) {
+  const match = String(value ?? '').normalize('NFKC').trim().match(/^(\d[\d,]*)\s*([^\d\s.].*)?$/);
+  if (!match) return null;
+  const n = Number(match[1].replace(/,/g, ''));
+  return Number.isInteger(n) && n > 0 ? {value: n, label: (match[2] || '').trim()} : null;
+}
 
 export function quantityRule(item, state) {
-  const minimum = numberOrNull(item.minimum);
+  const parsed = parseMinimum(item.minimum);
+  const minimum = parsed?.value ?? null;
   const base = {billing: item.billing, unit: '', min: 1, step: 1};
   if (item.billing === 'MONTHLY' || item.billing === 'PERFORMANCE') {
     // 월 항목은 “계약 개월수”를 따릅니다. 최소 단위가 적힌 월 항목(예: 30)은 월 최소 제공량 안내로만 쓰고 개월수와는 섞지 않습니다.
@@ -210,9 +218,9 @@ export function quantityRule(item, state) {
   if (item.billing === 'PER_UNIT') {
     const unit = minimum || 1;
     if (SKU_LINKED.test(`${item.title} ${item.description}`)) return {...base, unit: 'SKU', min: unit, step: unit, defaultQty: Math.max(unit, Math.ceil(state.sku / unit) * unit), skuLinked: true};
-    return {...base, unit: '단위', min: unit, step: unit, defaultQty: unit};
+    return {...base, unit: parsed?.label || '단위', min: unit, step: unit, defaultQty: unit};
   }
-  if (item.billing === 'ONE_TIME') { const unit = minimum || 1; return {...base, unit: '회', min: unit, step: unit, defaultQty: unit}; }
+  if (item.billing === 'ONE_TIME') { const unit = minimum || 1; return {...base, unit: parsed?.label || '회', min: unit, step: unit, defaultQty: unit}; }
   return {...base, defaultQty: 1};
 }
 export function snapQuantity(rule, value) {
@@ -231,15 +239,40 @@ export function settlementText(unitPrice, priceText) {
 }
 export const krw = value => `₩${Math.round(value).toLocaleString('en-US')}`;
 
+// 수량·기간 할인 (시트 DISCOUNT 탭). 한 서비스에 구간이 여러 개일 수 있고, 수량이 닿은 가장 높은 구간 하나만 적용해요 (겹쳐 빼지 않아요).
+// 할인율은 그 줄 전체 수량에 적용돼요. 월 항목은 계약 개월수, 단위당 항목은 수량이 기준이에요.
+const volumeIndex = new WeakMap();
+export function volumeRulesFor(catalog, itemId) {
+  if (!catalog?.volumeRules?.length) return [];
+  if (!volumeIndex.has(catalog)) {
+    const index = new Map();
+    for (const rule of catalog.volumeRules) index.set(rule.code, [...(index.get(rule.code) || []), rule]);
+    for (const list of index.values()) list.sort((a, b) => a.from - b.from);
+    volumeIndex.set(catalog, index);
+  }
+  return volumeIndex.get(catalog).get(itemId) || [];
+}
+export function volumeFor(catalog, itemId, qty) {
+  let hit = null, next = null;
+  for (const rule of volumeRulesFor(catalog, itemId)) { if (qty >= rule.from) hit = rule; else if (!next) next = rule; }
+  return {hit, next};
+}
+
 function makeLine(catalog, state, item, {pricing, tierQty, owner, ownerTier, edits, added}) {
-  const unitPrice = typeof pricing.netPrice === 'number' ? pricing.netPrice : null;
-  const priceText = unitPrice === null ? (pricing.priceText || item.priceText || '') : '';
+  const netUnit = typeof pricing.netPrice === 'number' ? pricing.netPrice : null; // 혜택 할인 뒤 단가
+  const priceText = netUnit === null ? (pricing.priceText || item.priceText || '') : '';
   const rule = quantityRule(item, state);
   const locked = !isEditableTier(ownerTier);
   const override = locked ? undefined : edits.qty?.[item.id];
   const defaultQty = rule.defaultQty * (tierQty > 1 ? tierQty : 1);
   const qty = override === undefined ? defaultQty : snapQuantity(rule, override);
+  const {hit, next} = netUnit === null ? {hit: null, next: null} : volumeFor(catalog, item.id, qty);
+  // 수량 할인은 단가에 먼저 녹여서(원 단위 반올림) 엑셀의 “수량 × 단가 = 금액”이 그대로 맞아요.
+  const unitPrice = netUnit === null ? null : hit ? Math.round(netUnit * (100 - hit.rate) / 100) : netUnit;
   const amount = unitPrice === null ? settlementText(unitPrice, priceText) : qty > 0 ? qty * unitPrice : '수량 입력';
+  const numeric = typeof amount === 'number';
+  const benefitAmount = numeric ? (pricing.discount || 0) * qty : 0;
+  const volumeAmount = numeric ? (unitPrice - netUnit) * qty : 0;
   return {
     itemId: item.id, type: item.type, title: item.title, owner, ownerTier, added: !!added, locked,
     category: categoryCode(item.category), categoryLabel: categoryLabel(item.category),
@@ -248,6 +281,10 @@ function makeLine(catalog, state, item, {pricing, tierQty, owner, ownerTier, edi
     qty, defaultQty, overridden: override !== undefined && qty !== defaultQty,
     unit: rule.unit, min: rule.min, step: rule.step, skuLinked: !!rule.skuLinked, monthlyMinimum: rule.monthlyMinimum ?? null,
     amount,
+    // 견적 세부내용: 정가 → 혜택 할인 → 수량 할인 → 적용 금액 (정가 = 적용 금액 − 두 할인)
+    benefitAmount, volumeAmount, listAmount: numeric ? amount - benefitAmount - volumeAmount : null,
+    volumeRate: hit?.rate ?? 0, volumeFrom: hit?.from ?? null, volumeNote: hit?.note ?? '',
+    volumeNext: next ? {from: next.from, rate: next.rate, note: next.note || ''} : null,
   };
 }
 
@@ -317,6 +354,9 @@ export function buildQuote(catalog, state) {
     }).filter(group => group.lines.length),
   })).filter(section => section.groups.length);
   const supply = lines.reduce((sum, l) => sum + (typeof l.amount === 'number' ? l.amount : 0), 0);
+  const sumOf = field => lines.reduce((sum, l) => sum + (l[field] || 0), 0);
+  const discount = {list: sumOf('listAmount'), benefit: sumOf('benefitAmount'), volume: sumOf('volumeAmount'), lines: lines.filter(l => l.benefitAmount < 0 || l.volumeAmount < 0)};
+  discount.total = discount.benefit + discount.volume;
   const vat = Math.round(supply * VAT_RATE);
   const tiers = Object.fromEntries(owners.map(o => [o.id, o.tier]));
   const diagnosed = Object.fromEntries(state.platforms.map(id => [id, walk(id, state.answers[id], state.platforms).tier]).filter(([, tier]) => tier));
@@ -324,7 +364,7 @@ export function buildQuote(catalog, state) {
   return {
     title: platformSummary.length ? `맞춤 견적 (${platformSummary.join(' · ')})` : '맞춤 견적',
     sku: state.sku, months: state.months, customer: state.customer || '',
-    tiers, diagnosed, sections, lines, removed, empty,
+    tiers, diagnosed, sections, lines, removed, empty, discount,
     totals: {supply, vat, total: supply + vat, vatRate: VAT_RATE, hasSettlement: lines.some(l => typeof l.amount === 'string' && l.amount !== '-')},
   };
 }
@@ -386,42 +426,39 @@ export function countByPlatform(list, query = '') {
   return counts;
 }
 
-// ───────── 5. 다음 단계 보기 ─────────
-// 채널마다 “한 단계 위로 올리면 무엇이 달라지는지”를 실제 시트 값으로 계산해요 (지어낸 숫자 없음).
-// 비교는 직접 고친 내용 없이 기본 구성·기본 수량 기준이에요 (올리면 그 채널에서 고친 내용은 기본값으로 돌아가요).
-export function upgradePreviews(catalog, state, current = buildQuote(catalog, state)) {
+// ───────── 5. 모든 단계 비교 ─────────
+// 채널마다 Beginner → Master 모든 단계를 같은 기준으로 견주어요 (실제 시트 값으로 계산, 지어낸 숫자 없음).
+// 비교는 직접 고친 내용 없이 기본 구성·기본 수량 기준이에요 (단계를 올리면 그 채널에서 고친 내용은 기본값으로 돌아가요).
+// 진단 결과보다 높은 단계만 견적에 적용할 수 있고, 낮은 단계는 참고용으로만 보여 줘요 (진단 답변과 어긋나기 때문).
+export function tierComparison(catalog, state, current = buildQuote(catalog, state)) {
   const base = {...state, edits: {}};
   const baseQuote = buildQuote(catalog, base);
+  const ownLines = (quote, id) => quote.lines.filter(l => l.owner === id);
   const items = new Map([...catalog.packages, ...catalog.services].map(i => [i.id, i]));
-  const previews = [];
-  for (const id of state.platforms) {
-    const from = current.tiers[id];
-    if (!from) continue;
-    // 바로 위 단계에서 달라지는 게 없으면(예: 이 채널은 Starter 에 서비스가 없어요) 달라지는 첫 단계까지 올려서 보여 줘요.
-    for (let to = nextTierOf(from); to; to = nextTierOf(to)) {
-      const upQuote = buildQuote(catalog, {...base, upgrades: {...state.upgrades, [id]: to}});
-      const before = new Map(baseQuote.lines.map(l => [l.itemId, l])), after = new Map(upQuote.lines.map(l => [l.itemId, l]));
-      const added = upQuote.lines.filter(l => !before.has(l.itemId)).map(l => ({
-        itemId: l.itemId, title: l.title, type: l.type, description: items.get(l.itemId)?.description || '', categoryLabel: l.categoryLabel,
-        billingLabel: l.billingLabel, unitPrice: l.unitPrice, priceText: l.priceText, amount: l.amount, qty: l.qty, unit: l.unit,
-      }));
-      const dropped = baseQuote.lines.filter(l => !after.has(l.itemId)).map(l => l.title);
-      const increased = upQuote.lines.filter(l => before.has(l.itemId) && l.qty > before.get(l.itemId).qty).map(l => ({title: l.title, from: before.get(l.itemId).qty, to: l.qty, unit: l.unit}));
-      const delta = upQuote.totals.supply - baseQuote.totals.supply;
-      const editableGain = !isEditableTier(from) && isEditableTier(to);
-      if (!added.length && !increased.length && !editableGain && delta === 0) continue;
-      const commonChanged = upQuote.tiers.COMMON !== baseQuote.tiers.COMMON;
-      const hasEdits = [id, ...(commonChanged ? ['COMMON'] : [])].some(owner => { const e = state.edits?.[owner]; return e && (e.removed?.length || e.added?.length || Object.keys(e.qty || {}).length); });
-      previews.push({
-        owner: id, label: platformById(id).label, from, to, added, dropped, increased, delta, editableGain, commonChanged, hasEdits,
-        addedCount: added.length, supplyBefore: baseQuote.totals.supply, supplyAfter: upQuote.totals.supply,
-        copy: tierText(to, catalog.tiers.find(t => t.name === to)?.description),
-        perItem: added.length && delta > 0 ? Math.round(delta / added.length) : null,
-      });
-      break;
-    }
-  }
-  return previews;
+  return state.platforms.filter(id => current.tiers[id]).map(id => {
+    const now = current.tiers[id], diagnosed = current.diagnosed[id] || now;
+    const nowLines = new Map(baseQuote.lines.map(l => [l.itemId, l]));
+    const options = TIER_ORDER.map(tier => {
+      const quote = tier === now ? baseQuote : buildQuote(catalog, {...base, previewTiers: {...state.previewTiers, [id]: tier}});
+      const lines = ownLines(quote, id);
+      // 더해지고 빠지는 서비스는 공통 항목(전략·콘텐츠·시딩 등)까지 합쳐 견적 전체 기준으로 비교해요.
+      const added = quote.lines.filter(l => !nowLines.has(l.itemId)), dropped = [...nowLines.values()].filter(l => !quote.lines.some(m => m.itemId === l.itemId));
+      const toRow = l => ({itemId: l.itemId, owner: l.owner, title: l.title, type: l.type, categoryLabel: l.categoryLabel, billingLabel: l.billingLabel, description: items.get(l.itemId)?.description || '', qty: l.qty, unit: l.unit, unitPrice: l.unitPrice, amount: l.amount, priceText: l.priceText});
+      return {
+        tier, isNow: tier === now, isDiagnosed: tier === diagnosed,
+        canApply: rank(tier) > rank(diagnosed) && tier !== now, // 진단 결과보다 높은 단계만 적용 가능
+        editable: isEditableTier(tier),
+        count: lines.length, lines: lines.map(toRow),
+        platformSupply: lines.reduce((sum, l) => sum + (typeof l.amount === 'number' ? l.amount : 0), 0),
+        supply: quote.totals.supply, delta: quote.totals.supply - baseQuote.totals.supply,
+        added: added.map(toRow), dropped: dropped.map(l => l.title),
+        commonTier: quote.tiers.COMMON || null, commonChanged: quote.tiers.COMMON !== baseQuote.tiers.COMMON,
+        copy: tierText(tier, catalog.tiers.find(t => t.name.trim().toLowerCase() === tier.toLowerCase())?.description),
+      };
+    });
+    const hasEdits = [id, 'COMMON'].some(owner => { const e = state.edits?.[owner]; return e && (e.removed?.length || e.added?.length || Object.keys(e.qty || {}).length); });
+    return {owner: id, label: platformById(id).label, now, diagnosed, options, hasEdits};
+  });
 }
 
 export function quoteFileName(date = new Date()) {

@@ -137,14 +137,15 @@ function lineRow(line) {
   const notes = [line.type === 'PACKAGE' ? '패키지' : '단일 서비스', line.billingLabel];
   if (line.skuLinked) notes.push(`SKU ${state.sku}개 기준`);
   if (line.monthlyMinimum) notes.push(`월 최소 ${line.monthlyMinimum}`);
-  if (line.step > 1) notes.push(`${line.step}${line.unit} 단위로 조절돼요`);
+  if (line.step > 1) notes.push(`${line.step}${line.unit}씩 늘고 줄어요`);
+  if (line.volumeNext) notes.push(`${line.volumeNext.from.toLocaleString('en-US')}${line.unit} 이상 ${line.volumeNext.rate}% 할인`);
   const quantity = line.locked
     ? `<span class="s-qty-static">${line.qty.toLocaleString('en-US')}${h(line.unit)}</span>`
     : `${numberField({id: `qty-${h(line.itemId)}`, key: `qty-${h(line.itemId)}`, value: line.qty, min: line.min, max: 9999, step: line.step, unit: line.unit, label: `${line.title} 수량`, attrs, compact: true, hideLabel: true})}${line.overridden ? `<button type="button" class="s-link s-reset" data-reset="${line.owner}:${h(line.itemId)}" data-key="reset-${h(line.itemId)}">기본 수량으로</button>` : ''}`;
   const action = line.locked
     ? `<span class="s-fixed">${ICON.lock}고정</span>`
     : `<button type="button" class="s-button s-button-outline s-button-s" data-remove="${line.owner}:${h(line.itemId)}" data-key="remove-${h(line.itemId)}" aria-label="${h(line.title)} 빼기">빼기</button>`;
-  return `<tr><th scope="row">${h(line.title)}<span class="s-meta">${h(notes.filter(Boolean).join(' · '))}${line.added ? badge('추가', 'info') : ''}</span></th><td data-label="수량">${quantity}</td><td class="num" data-label="단가">${h(price)}</td><td class="num" data-label="금액">${isNumber ? `<strong>${won(line.amount)}</strong>` : `<span class="s-amount-text">${h(line.amount)}</span>`}</td><td class="s-act">${action}</td></tr>`;
+  return `<tr><th scope="row">${h(line.title)}<span class="s-meta">${h(notes.filter(Boolean).join(' · '))}${line.added ? badge('추가', 'info') : ''}${line.volumeRate ? badge(`수량 할인 ${line.volumeRate}%`, 'positive') : ''}</span></th><td data-label="수량">${quantity}</td><td class="num" data-label="단가">${h(price)}</td><td class="num" data-label="금액">${isNumber ? `<strong>${won(line.amount)}</strong>` : `<span class="s-amount-text">${h(line.amount)}</span>`}</td><td class="s-act">${action}</td></tr>`;
 }
 
 function groupMarkup(group, index, sectionIndex) {
@@ -204,7 +205,6 @@ function refreshPick() {
 function quoteMarkup() {
   const quote = core.buildQuote(catalog, state);
   const addable = core.addableItems(catalog, state, quote);
-  const previews = core.upgradePreviews(catalog, state, quote);
   const upgraded = state.platforms.filter(id => quote.diagnosed[id] && quote.tiers[id] !== quote.diagnosed[id]);
   const lockedPlatforms = Object.entries(quote.tiers).filter(([id, tier]) => !core.isEditableTier(tier) && !quote.empty.some(e => e.owner === id)).map(([id]) => (id === 'COMMON' ? '공통 항목' : labelOf(id)));
   const tierItems = [...state.platforms.filter(id => quote.tiers[id]).map(id => `<li>${h(labelOf(id))} ${badge(quote.tiers[id])}${upgraded.includes(id) ? `<small class="cq-tier-note">진단 ${h(quote.diagnosed[id])}</small>` : ''}</li>`), quote.tiers.COMMON ? `<li>공통 항목 ${badge(quote.tiers.COMMON)}</li>` : ''].join('');
@@ -233,97 +233,159 @@ function quoteMarkup() {
       </section>
       <div class="cq-tier-row"><div><p class="cq-tier-label" id="tier-l">채널별 단계</p><ul class="cq-tier-list" aria-labelledby="tier-l">${tierItems}</ul></div><button type="button" class="s-link" data-go="diagnose" data-key="edit-answers">진단 답변 수정</button></div>
       ${quote.tiers.COMMON ? '<p class="s-help cq-common-help">전략·콘텐츠·시딩 같은 공통 항목은 고른 채널 중 가장 높은 단계를 따라요.</p>' : ''}
+      ${compareBanner(quote)}
       ${alerts}${sections}${empty}${removed}${addPanel}${morePanel}
     </div>
-    ${previews.length ? `<div class="cq-next-rail"><button type="button" class="cq-next-tab" data-action="next-tier" data-key="next-tier" aria-haspopup="dialog"><span>다음 단계 보기</span>${ICON.chevron}</button></div>` : ''}
     <aside class="s-surface cq-summary" aria-labelledby="sum-h">
       <h3 id="sum-h">견적 요약</h3>
       <dl><div><dt>선택한 항목</dt><dd>${quote.lines.length}개</dd></div><div><dt>공급가액 <small>(VAT 별도)</small></dt><dd>${won(quote.totals.supply)}</dd></div><div><dt>부가세 <small>10%</small></dt><dd>${won(quote.totals.vat)}</dd></div><div class="is-total"><dt>총액 <small>(VAT 포함)</small></dt><dd>${won(quote.totals.total)}</dd></div></dl>
       ${quote.totals.hasSettlement ? '<p class="s-help">실비·성과 수수료처럼 “별도 정산”인 항목은 합계에 들어 있지 않아요.</p>' : ''}
-      <div class="cq-summary-actions"><button type="button" class="s-button s-button-accent s-button-l" data-action="download" data-key="download"${hasLines ? '' : ' disabled'}>엑셀 내려받기</button><button type="button" class="s-button s-button-outline" data-action="restart" data-key="restart">처음부터 다시</button></div>
+      <div class="cq-summary-actions"><button type="button" class="s-button s-button-outline s-button-l" data-action="details" data-key="details" aria-haspopup="dialog"${hasLines ? '' : ' disabled'}>견적 세부내용 보기</button><button type="button" class="s-button s-button-accent s-button-l" data-action="download" data-key="download"${hasLines ? '' : ' disabled'}>엑셀 내려받기</button><button type="button" class="s-button s-button-outline" data-action="restart" data-key="restart">처음부터 다시</button></div>
     </aside>
   </div>`;
 }
 
-// ───────── 다음 단계 보기 (오른쪽 가장자리의 흐린 탭 → 옆 패널) ─────────
-// 채널마다 “한 단계 위로 올리면 무엇이 달라지는지”를 실제 시트 값으로 보여 줘요. 마음에 들면 바로 견적에 적용하고, 언제든 되돌릴 수 있어요.
+// ───────── 모든 단계 비교 (큰 버튼 → 가운데 창) ─────────
+// 채널마다 Beginner → Master 모든 단계를 같은 기준으로 견줘요 (실제 시트 값). 진단보다 높은 단계는 바로 견적에 적용해 보고 언제든 되돌릴 수 있어요.
+// 진단 결과보다 낮은 단계는 참고용이에요 (진단 답변과 어긋나서 적용하지 않아요).
 const objectOf = id => `${labelOf(id)}${hasBatchim(SPOKEN[id] || '') ? '을' : '를'}`;
 const signed = value => `${value > 0 ? '+' : '−'}${won(Math.abs(value))}`;
+const compare = {platform: null};
 
-function ladderMarkup(from, to) {
-  const a = core.TIER_ORDER.indexOf(from), b = core.TIER_ORDER.indexOf(to);
-  return `<ol class="cq-ladder" aria-label="단계">${core.TIER_ORDER.map((tier, i) => {
-    const kind = tier === from ? 'now' : tier === to ? 'next' : i < a ? 'past' : 'far';
-    const word = {now: '현재 단계', next: '다음 단계'}[kind];
-    return `<li class="is-${kind}">${h(tier)}${word ? `<span class="s-vh">(${word})</span>` : ''}</li>`;
-  }).join('')}</ol>`;
-}
-function addedItem(a) {
-  const amount = typeof a.amount === 'number' ? `${a.qty.toLocaleString('en-US')}${a.unit} · ${won(a.amount)}` : (a.amount || a.priceText || '');
-  return `<li><p class="cq-up-item-title">${badge('NEW', 'positive')}${h(a.title)}</p><p class="cq-pick-meta">${h([a.categoryLabel, a.billingLabel, amount].filter(Boolean).join(' · '))}</p>${a.description ? `<p class="cq-pick-desc">${h(a.description)}</p>` : ''}</li>`;
-}
-function upCard(p, best) {
-  const headline = p.addedCount ? `${h(p.to)}가 되면 <strong>서비스 ${p.addedCount}개</strong>가 더해져요` : p.editableGain ? `${h(p.to)}가 되면 <strong>직접 골라 담을 수 있어요</strong>` : `${h(p.to)}로 올리면 <strong>구성이 더 넉넉해져요</strong>`;
-  const perks = [
-    p.editableGain ? '서비스를 직접 더하고 빼고, 수량도 조절할 수 있어요' : '',
-    p.commonChanged ? `전략·콘텐츠·시딩 같은 공통 항목도 ${p.to} 구성으로 올라가요` : '',
-    p.increased.length ? `수량이 늘어나는 서비스 ${p.increased.length}개 (${p.increased.slice(0, 2).map(i => `${i.title} ${i.from}→${i.to}${i.unit}`).join(', ')}${p.increased.length > 2 ? ' 외' : ''})` : '',
-  ].filter(Boolean);
-  const first = p.added.slice(0, 4), rest = p.added.slice(4);
-  const price = p.delta === 0
-    ? `<p class="cq-up-flat">${p.added.some(a => typeof a.amount !== 'number') ? '합계는 그대로예요. 실비·성과 수수료 같은 별도 정산 항목이 더해져요.' : '합계는 그대로예요.'}</p>`
-    : `<div class="cq-up-price"><div><span>지금</span><strong>${won(p.supplyBefore)}</strong></div><span class="cq-up-arrow" aria-hidden="true">${ICON.arrow}</span><div><span>${h(p.to)}</span><strong>${won(p.supplyAfter)}</strong></div><span class="cq-up-delta">${signed(p.delta)}</span></div><p class="s-help">공급가액(VAT 별도), 기본 구성·기본 수량 기준이에요${p.perItem ? ` · 더해지는 서비스 1개당 약 ${won(p.perItem)}` : ''}.</p>`;
-  return `<section class="cq-up${best ? ' is-best' : ''}" aria-labelledby="up-${p.owner}">
-    <div class="cq-up-top"><h3 id="up-${p.owner}">${h(p.label)}</h3>${best ? badge('가장 많이 더해져요', 'positive') : ''}</div>
-    ${ladderMarkup(p.from, p.to)}
-    <p class="cq-up-hero">${headline}</p>
-    <p class="cq-up-copy">${h(p.copy)}</p>
-    ${perks.length ? `<ul class="cq-up-perks">${perks.map(text => `<li>${ICON.check}<span>${h(text)}</span></li>`).join('')}</ul>` : ''}
-    ${p.added.length ? `<ul class="cq-up-added">${first.map(addedItem).join('')}</ul>${rest.length ? `<details class="cq-up-more"><summary>나머지 ${rest.length}개 더 보기</summary><ul class="cq-up-added">${rest.map(addedItem).join('')}</ul></details>` : ''}` : ''}
-    ${price}
-    ${p.dropped.length ? `<p class="s-help cq-up-note">구성이 달라져 빠지는 서비스: ${h(p.dropped.join(', '))}</p>` : ''}
-    ${p.hasEdits ? '<p class="s-help cq-up-note">이 채널에서 직접 고친 내용은 기본 구성으로 돌아가요.</p>' : ''}
-    <div class="s-actions"><button type="button" class="s-button ${best ? 's-button-accent' : 's-button-outline'}" data-upgrade="${p.owner}:${p.to}" data-key="upgrade-${p.owner}">${h(p.to)}로 바꿔 보기</button></div>
-  </section>`;
-}
-function drawerMarkup(previews) {
-  const top = previews.reduce((m, p) => (p.addedCount > (m?.addedCount ?? 0) ? p : m), null);
-  const best = previews.length > 1 && top && previews.filter(p => p.addedCount === top.addedCount).length === 1 ? top.owner : previews.length === 1 ? previews[0].owner : null;
-  return `<div class="cq-drawer-panel"><header class="cq-drawer-head"><div><p class="cq-eyebrow">다음 단계 미리 보기</p><h2 id="drawer-h" tabindex="-1">한 단계 위에서는 이렇게 달라져요</h2></div><button type="button" class="s-icon-button" data-close aria-label="닫기">${ICON.close}</button></header>
-    <p class="s-body">마음에 드는 채널만 골라 견적에 적용해 볼 수 있어요. 적용해도 진단 답변은 그대로이고, 언제든 원래 단계로 되돌릴 수 있어요.</p>
-    ${previews.map(p => upCard(p, p.owner === best)).join('')}</div>`;
+function compareBanner(quote) {
+  if (!state.platforms.some(id => quote.tiers[id])) return '';
+  return `<section class="cq-compare" aria-labelledby="cmp-h"><div class="cq-compare-text"><p class="cq-eyebrow">단계 비교</p><h3 id="cmp-h">우리 브랜드에는 어떤 단계가 맞을까요?</h3><p>Beginner부터 Master까지, 단계마다 서비스와 금액이 어떻게 달라지는지 한 번에 비교해 보세요.</p></div><button type="button" class="s-button s-button-accent s-button-xl" data-action="compare" data-key="compare" aria-haspopup="dialog">모든 단계 비교하기${ICON.arrow}</button></section>`;
 }
 
-let drawerEl = null;
-function ensureDrawer() {
-  if (drawerEl) return drawerEl;
-  drawerEl = document.createElement('dialog');
-  drawerEl.className = 'cq-drawer';
-  drawerEl.setAttribute('aria-labelledby', 'drawer-h');
-  document.querySelector('.cq-main').append(drawerEl);
-  drawerEl.addEventListener('click', event => {
-    if (event.target === drawerEl) return drawerEl.close(); // 어두운 바깥을 누르면 닫기
+function itemLine(r) {
+  const amount = typeof r.amount === 'number' ? `${r.qty.toLocaleString('en-US')}${r.unit} · ${won(r.amount)}` : (r.amount || r.priceText || '');
+  return `<li><span>${h(r.title)}</span><small>${h([r.categoryLabel, amount].filter(Boolean).join(' · '))}</small></li>`;
+}
+function changeBlock(option, label) {
+  const added = option.added, dropped = option.dropped;
+  if (option.isNow || (!added.length && !dropped.length)) return '';
+  const first = added.slice(0, 4), rest = added.slice(4);
+  return `<div><p class="cq-tier-note-line"><strong>지금과 달라지는 점</strong></p>
+    ${added.length ? `<ul class="cq-tier-items">${first.map(a => `<li>${badge('더해져요', 'positive')}<span>${h(a.title)}</span></li>`).join('')}</ul>${rest.length ? `<details><summary>나머지 ${rest.length}개 더 보기</summary><ul class="cq-tier-items">${rest.map(a => `<li>${badge('더해져요', 'positive')}<span>${h(a.title)}</span></li>`).join('')}</ul></details>` : ''}` : ''}
+    ${dropped.length ? `<p class="cq-tier-note-line">구성이 달라져 빠지는 서비스: ${h(dropped.join(', '))}</p>` : ''}</div>`;
+}
+function tierCard(p, o) {
+  const isNext = o.canApply && o.tier === core.nextTierOf(p.now);
+  const badges = [o.isNow ? badge('지금 단계', 'positive') : '', o.isDiagnosed && !o.isNow ? badge('진단 결과', 'neutral') : '', isNext ? badge('다음 단계', 'info') : ''].join('');
+  const lead = tierLead(o.tier);
+  const stat = o.count
+    ? `<div class="cq-tier-stat"><span>${h(p.label)} 서비스</span><strong>${o.count}개</strong></div>`
+    : `<div class="cq-tier-stat"><span>${h(p.label)} 서비스</span><strong>없어요</strong></div>`;
+  const delta = o.isNow ? '지금 견적이에요' : o.delta === 0 ? '지금과 같아요' : `지금보다 ${signed(o.delta)}`;
+  const can = [
+    o.editable ? `<li>${ICON.check}<span>서비스를 직접 더하고 빼고, 수량도 바꿀 수 있어요</span></li>` : `<li class="is-off">${ICON.lock}<span>정해진 구성으로 제공돼요</span></li>`,
+    o.commonChanged ? `<li>${ICON.check}<span>전략·콘텐츠·시딩 같은 공통 항목이 ${h(o.commonTier)} 구성으로 바뀌어요</span></li>` : '',
+  ].join('');
+  const services = o.lines.length ? `<details><summary>${h(p.label)} 서비스 ${o.lines.length}개 보기</summary><ul class="cq-tier-items">${o.lines.map(itemLine).join('')}</ul></details>` : `<p class="cq-tier-note-line">이 단계에는 ${h(p.label)} 서비스가 없어요. 전체 견적에서 확인할 수 있어요.</p>`;
+  let foot;
+  if (o.isNow && p.now !== p.diagnosed) foot = `<button type="button" class="s-button s-button-outline" data-revert="${p.owner}" data-key="cmp-revert-${p.owner}">진단 결과(${h(p.diagnosed)})로 되돌리기</button>`;
+  else if (o.isNow) foot = '<p class="cq-tier-ref">지금 담긴 단계예요</p>';
+  else if (o.canApply) foot = `<button type="button" class="s-button ${isNext ? 's-button-accent' : 's-button-outline'}" data-upgrade="${p.owner}:${o.tier}" data-key="cmp-up-${p.owner}-${o.tier}">${h(o.tier)}로 바꿔 보기</button>`;
+  else if (o.isDiagnosed) foot = `<button type="button" class="s-button s-button-outline" data-revert="${p.owner}" data-key="cmp-revert-${p.owner}">진단 결과(${h(o.tier)})로 되돌리기</button>`;
+  else foot = '<p class="cq-tier-ref">참고용이에요 · 진단 결과보다 낮은 단계예요</p>';
+  return `<li class="cq-tier${o.isNow ? ' is-now' : ''}${isNext ? ' is-next' : ''}${!o.canApply && !o.isNow && !o.isDiagnosed ? ' is-ref' : ''}" aria-labelledby="tier-${p.owner}-${o.tier}">
+    <div class="cq-tier-top"><h4 class="cq-tier-name" id="tier-${p.owner}-${o.tier}">${h(o.tier)}</h4>${badges}</div>
+    ${lead ? `<p class="cq-tier-lead">${h(lead)}</p>` : ''}
+    <p class="cq-tier-copy">${h(o.copy)}</p>
+    ${stat}
+    <div class="cq-tier-stat"><span>견적 전체 공급가액 <small>(VAT 별도)</small></span><strong>${won(o.supply)}</strong><span class="cq-tier-delta">${h(delta)}</span></div>
+    <ul class="cq-tier-can">${can}</ul>
+    ${changeBlock(o, p.label)}
+    ${services}
+    <div class="cq-tier-foot">${foot}</div>
+  </li>`;
+}
+function compareMarkup(plans) {
+  const plan = plans.find(p => p.owner === compare.platform) || plans[0];
+  compare.platform = plan.owner;
+  const tabs = plans.length > 1 ? `<div class="cq-compare-tabs" role="group" aria-label="채널 고르기">${plans.map(p => `<button type="button" class="s-chip${p.owner === plan.owner ? ' is-selected' : ''}" aria-pressed="${p.owner === plan.owner}" data-cmp-platform="${p.owner}" data-key="cmp-${p.owner}">${h(p.label)}<span>${h(p.now)}</span></button>`).join('')}</div>` : '';
+  return `<div class="cq-modal-panel"><header class="cq-modal-head"><div><p class="cq-eyebrow">단계 비교 · ${h(plan.label)}</p><h2 id="modal-h" tabindex="-1">Beginner부터 Master까지 한눈에 비교해요</h2></div><button type="button" class="s-icon-button" data-close aria-label="닫기">${ICON.close}</button></header>
+    <p class="cq-modal-lead">금액은 기본 구성·기본 수량 기준이에요. 진단 결과(${h(plan.diagnosed)})보다 높은 단계는 바로 견적에 적용해 볼 수 있고, 언제든 되돌릴 수 있어요. 낮은 단계는 비교용이에요.</p>
+    ${plan.hasEdits ? '<p class="s-help">이 채널에서 직접 고친 내용은 단계를 바꾸면 기본 구성으로 돌아가요.</p>' : ''}
+    ${tabs}
+    <ul class="cq-tiers" aria-label="${h(plan.label)} 단계별 비교">${plan.options.map(o => tierCard(plan, o)).join('')}</ul></div>`;
+}
+
+// ───────── 견적 세부내용 (정가 → 혜택 할인 → 수량 할인 → 적용 금액) ─────────
+const cut = value => `−${won(Math.abs(value))}`;
+function detailRow(l) {
+  const benefitLabel = l.type === 'PACKAGE' ? '패키지 혜택' : '혜택 할인';
+  const benefit = l.benefitAmount < 0 ? `<td class="is-cut" data-label="${benefitLabel}">${cut(l.benefitAmount)}<small>${benefitLabel} · 단가 ${cut(l.discount)}</small></td>` : '<td class="is-none" data-label="혜택 할인">-</td>';
+  const volume = l.volumeAmount < 0 ? `<td class="is-cut" data-label="수량 할인">${cut(l.volumeAmount)}<small>${l.volumeRate}% · ${l.volumeFrom.toLocaleString('en-US')}${h(l.unit)} 이상${l.volumeNote ? ` · ${h(l.volumeNote)}` : ''}</small></td>` : '<td class="is-none" data-label="수량 할인">-</td>';
+  return `<tr><th scope="row">${h(l.title)}<span class="s-meta">${h(l.billingLabel)} · ${l.qty.toLocaleString('en-US')}${h(l.unit)} × 정가 ${won(l.listAmount / l.qty)}</span></th><td data-label="정가">${won(l.listAmount)}</td>${benefit}${volume}<td class="is-final" data-label="적용 금액">${won(l.amount)}</td></tr>`;
+}
+function detailMarkup(quote) {
+  const d = quote.discount, t = quote.totals;
+  const plain = quote.lines.filter(l => !d.lines.includes(l));
+  const nudges = quote.lines.filter(l => l.volumeNext && typeof l.amount === 'number');
+  const strip = `<dl class="cq-dstrip"><div><dt>정가 합계</dt><dd>${won(d.list)}</dd></div><div class="is-off"><dt>할인 합계</dt><dd>${d.total < 0 ? cut(d.total) : '없어요'}</dd></div><div><dt>공급가액 <small>(VAT 별도)</small></dt><dd>${won(t.supply)}</dd></div></dl>`;
+  const table = d.lines.length
+    ? `<section class="cq-dsec" aria-labelledby="dd-h"><h3 id="dd-h">할인이 들어간 항목 ${d.lines.length}개</h3><div class="cq-dtable-wrap"><table class="cq-dtable"><caption class="s-vh">항목별 정가와 할인, 적용 금액</caption><thead><tr><th scope="col">항목</th><th scope="col">정가</th><th scope="col">혜택 할인</th><th scope="col">수량 할인</th><th scope="col">적용 금액</th></tr></thead><tbody>${d.lines.map(detailRow).join('')}</tbody></table></div></section>`
+    : `<div class="s-alert" role="note">${ICON.info}<div><p class="s-alert-title">지금 견적에는 들어간 할인이 없어요</p><p class="s-alert-text">혜택이 붙은 서비스나, 수량·기간 할인 구간에 닿은 서비스가 생기면 여기에 항목별로 나와요.</p></div></div>`;
+  const totals = `<dl class="cq-dtotals"><div><dt>정가 합계</dt><dd>${won(d.list)}</dd></div><div class="is-cut"><dt>혜택 할인 합계</dt><dd>${d.benefit < 0 ? cut(d.benefit) : '-'}</dd></div><div class="is-cut"><dt>수량 할인 합계</dt><dd>${d.volume < 0 ? cut(d.volume) : '-'}</dd></div><div class="is-sub"><dt>공급가액 <small>(할인 후 · VAT 별도)</small></dt><dd>${won(t.supply)}</dd></div><div><dt>부가세 <small>10%</small></dt><dd>${won(t.vat)}</dd></div><div class="is-total"><dt>총액 <small>(VAT 포함)</small></dt><dd>${won(t.total)}</dd></div></dl>${t.hasSettlement ? '<p class="s-help">실비·성과 수수료처럼 “별도 정산”인 항목은 이 합계에 들어 있지 않아요.</p>' : ''}`;
+  const more = nudges.length ? `<section class="cq-dmore" aria-labelledby="dm-h"><h3 id="dm-h">수량·기간을 늘리면 더 할인돼요</h3><ul>${nudges.map(l => `<li>${h(l.title)}: ${l.volumeNext.from.toLocaleString('en-US')}${h(l.unit)} 이상이면 ${l.volumeNext.rate}% 할인 <span class="cq-hint">(지금 ${l.qty.toLocaleString('en-US')}${h(l.unit)})</span></li>`).join('')}</ul></section>` : '';
+  const rest = plain.length ? `<details class="cq-dsec"><summary class="s-link">할인이 없는 항목 ${plain.length}개 보기</summary><ul class="cq-dplain">${plain.map(l => `<li><span>${h(l.title)}</span><span>${typeof l.amount === 'number' ? won(l.amount) : h(l.amount)}</span></li>`).join('')}</ul></details>` : '';
+  return `<div class="cq-modal-panel"><header class="cq-modal-head"><div><p class="cq-eyebrow">견적 세부내용</p><h2 id="modal-h" tabindex="-1">어디서 얼마가 빠지는지 보여 드려요</h2></div><button type="button" class="s-icon-button" data-close aria-label="닫기">${ICON.close}</button></header>
+    ${strip}${table}${more}${rest}${totals}
+    <div class="cq-detail-actions"><button type="button" class="s-button s-button-outline s-button-l" data-close>닫기</button></div></div>`;
+}
+
+// ───────── 창 (<dialog>) 하나를 두 화면이 나눠 써요 ─────────
+let modalEl = null;
+function ensureModal() {
+  if (modalEl) return modalEl;
+  modalEl = document.createElement('dialog');
+  modalEl.setAttribute('aria-labelledby', 'modal-h');
+  document.querySelector('.cq-main').append(modalEl);
+  modalEl.addEventListener('click', event => {
+    if (event.target === modalEl) return modalEl.close(); // 어두운 바깥을 누르면 닫기
     const button = event.target.closest('button');
     if (!button) return;
-    if ('close' in button.dataset) return drawerEl.close();
+    if ('close' in button.dataset) return modalEl.close();
+    if (button.dataset.cmpPlatform) { compare.platform = button.dataset.cmpPlatform; return openCompare({keep: true}); }
     if (button.dataset.upgrade) {
       const [id, tier] = splitPair(button.dataset.upgrade);
       state = core.setUpgrade(state, id, tier); notice = null; pendingFocus = 'heading';
-      drawerEl.close();
+      modalEl.close();
       showToast(`${objectOf(id)} ${tier} 단계로 바꿨어요. 위의 안내에서 언제든 되돌릴 수 있어요.`, true);
       announce(`${labelOf(id)}: ${tier} 단계로 바꿨어요.`);
-      render();
+      return render();
+    }
+    if (button.dataset.revert) {
+      const id = button.dataset.revert;
+      state = core.clearUpgrade(state, id); notice = null; pendingFocus = 'heading';
+      modalEl.close();
+      showToast(`${objectOf(id)} 진단 결과 단계로 되돌렸어요.`);
+      announce(`${labelOf(id)}: 진단 결과 단계로 되돌렸어요.`);
+      return render();
     }
   });
-  return drawerEl;
+  return modalEl;
 }
-function openDrawer() {
-  const previews = core.upgradePreviews(catalog, state);
-  if (!previews.length) return;
-  const el = ensureDrawer();
-  el.innerHTML = drawerMarkup(previews);
+function showModal(markup, {narrow = false, keep = false} = {}) {
+  const el = ensureModal();
+  const scroll = el.scrollTop, focusedKey = document.activeElement?.dataset?.key;
+  el.className = `cq-modal${narrow ? ' is-narrow' : ''}`;
+  el.innerHTML = markup;
   if (!el.open) el.showModal();
+  if (keep) { el.scrollTop = scroll; if (focusedKey) el.querySelector(`[data-key="${CSS.escape(focusedKey)}"]`)?.focus({preventScroll: true}); return; }
   el.scrollTop = 0;
+  el.querySelector('#modal-h')?.focus({preventScroll: true});
+}
+function openCompare({keep = false} = {}) {
+  const plans = core.tierComparison(catalog, state);
+  if (!plans.length) return;
+  showModal(compareMarkup(plans), {keep});
+}
+function openDetails() {
+  const quote = core.buildQuote(catalog, state);
+  if (!quote.lines.length) return;
+  showModal(detailMarkup(quote), {narrow: true});
 }
 
 function render() {
@@ -387,7 +449,8 @@ function onClick(event) {
     input.value = String(Number(input.value || 0) + Number(data.step) * step);
     return applyInput(input);
   }
-  if (data.action === 'next-tier') return openDrawer();
+  if (data.action === 'compare') return openCompare();
+  if (data.action === 'details') return openDetails();
   if (data.action === 'pick-reset') { Object.assign(pick, {query: '', platform: 'all'}); const q = document.getElementById('pick-q'); if (q) q.value = ''; refreshPick(); return q?.focus(); }
   if (data.action === 'download') return download();
   if (data.action === 'restart') { quoted = false; notice = null; Object.assign(pick, {open: false, query: '', platform: 'all', sort: 'default'}); state = core.newState(); pendingFocus = 'heading'; return render(); }

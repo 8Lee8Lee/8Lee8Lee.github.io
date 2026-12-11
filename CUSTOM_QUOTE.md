@@ -10,7 +10,7 @@
 | `assets/custom-quote-core.js` | **규칙 전부** — 질문 흐름, 티어 판정, 답변 수정 시 후속 답변 삭제, 수량·금액 계산 (DOM 없음) |
 | `assets/custom-quote.js` / `.css` / `custom-quote.html` | 화면 (채널 선택 → 현재 상황 → 견적 확인). **Adobe Spectrum 디자인 규칙**을 따라요 (아래 “화면 디자인”) |
 | `assets/quote-sheet.js` + `assets/xlsx.js` | 엑셀 다운로드 — 구글 시트 `Master` 탭 양식 재현. `xlsx.js` 는 의존성 없는 최소 xlsx 작성기 |
-| `assets/catalog-loader.js` | 구글 시트(5개 DB 탭) → `data/catalog.json` 순서로 불러오기 |
+| `assets/catalog-loader.js` | 구글 시트(5개 DB 탭 + 선택 탭 `DISCOUNT`) → `data/catalog.json` 순서로 불러오기 |
 | `tests/custom-quote.test.js` | 규칙·엑셀 구조 테스트 (`npm test`) |
 
 ## 질문 → 티어 (채널별로 따로 판정)
@@ -47,9 +47,22 @@ Q1 네 → Q2 실제 판매 중?
 | ONE_TIME | 최소 단위 (없으면 1) | 최소 단위 |
 | AT_COST · CUSTOM | 1 | 1 |
 
+* 최소 단위는 `20`, `20건`, `1,000개`처럼 **숫자로 시작**하면 읽습니다. 숫자는 한 번에 움직이는 크기(20 → 40 → 60), 뒤 글자는 단위 이름(`건`)입니다. 숫자가 아니면 무시합니다. 직접 입력한 값은 가까운 단위로 맞춥니다 (50 → 60). 최소 단위 밑으로는 내려가지 않습니다.
 * 월 정액 항목에 최소 단위가 적혀 있으면(예: TikTok 브랜드 SNS 운영 = 30) 개월수와 섞지 않고 “월 최소 30” 안내로만 보여줍니다. ← 의미 확인 필요
 * “SKU 연동” 판단은 현재 이름 패턴(`SKU`, `ThumbNail 디자인`, `A+ Contents 디자인`)입니다. **TODO: SERVICE 시트에 `SKU 연동(0/1)` 열을 두고 시트 값을 쓰기.**
 * 숫자 단가 → `수량 × 단가` / 글자 단가(`실비`, `총매출 * 5%` …) → `별도 정산` / `포함` / `단가 확정`. 합계에는 숫자만 들어갑니다. 부가세 10%.
+
+## 할인 계산과 견적 세부내용
+
+* 줄마다 `정가 → 혜택 할인(시트 혜택 적용) → 수량 할인(DISCOUNT 탭)` 순서로 계산합니다. 줄 값: `listAmount`, `benefitAmount`, `volumeAmount`(음수), `amount`(적용 금액). 항상 `listAmount + benefitAmount + volumeAmount = amount`, 합계는 `quote.discount`(`list`·`benefit`·`volume`·`total`·`lines`).
+* 수량 할인은 단가에 먼저 녹여서(원 단위 반올림) `unitPrice` 로 나갑니다. 그래서 엑셀의 `수량 × 단가 = 금액`이 그대로 맞습니다.
+* 화면: 요약 박스에는 합계만 나오고, **견적 세부내용 보기**를 누르면 창이 열려 할인이 들어간 항목별로 어디서 얼마가 빠지는지(정가·혜택·수량·적용 금액)와 합계가 나옵니다. 수량을 늘리면 더 받는 할인 안내도 이 창에 나옵니다.
+
+## 모든 단계 비교
+
+* `tierComparison(catalog, state)` 가 채널마다 Beginner → Master 네 단계를 같은 기준(직접 고친 내용 없이 기본 구성·기본 수량)으로 계산합니다. 낮은 단계는 `previewTiers`(저장되지 않는 임시 값)로 미리 계산만 하고 견적에는 적용하지 않습니다.
+* 진단 결과보다 **높은** 단계만 `canApply`(바로 견적에 적용, 언제든 되돌리기). 낮은 단계는 참고용입니다 (진단 답변과 어긋나서).
+* 화면: 견적 화면의 큰 버튼 **모든 단계 비교하기** → 창. 채널이 둘 이상이면 채널 탭이 나옵니다.
 
 ## 엑셀 양식 (Master 탭 기준)
 

@@ -193,3 +193,44 @@ test('tier names and descriptions come from the [M]TIER sheet, with default word
   assert.ok(tierLead('Pro') && !/\d/.test(tierLead('Pro')), '카드 제목에 숫자(Tier N)가 없어요');
   assert.equal(tierText('이름없음', ''), '');
 });
+
+// ───────── DISCOUNT 탭 (수량·기간 할인, 선택) ─────────
+const DISCOUNT_HEAD = ['', '활성화', '코드', '항목명', '이상', '할인율 (%)', '메모'];
+const rule = (code, title, from, rate, active = 1, memo = '') => ['', active, code, title, from, rate, memo];
+
+test('DISCOUNT 탭이 없거나 헤더가 다르면 수량 할인은 없고 견적은 그대로 만들어진다', () => {
+  assert.deepEqual(buildCatalog(fixture()).volumeRules, []);
+  assert.deepEqual(buildCatalog({...fixture(), DISCOUNT: null}).volumeRules, []);
+  // 존재하지 않는 탭 이름을 gviz 에 물으면 첫 번째 시트가 올 수 있어요 → 다른 헤더는 '탭 없음'으로 봐요
+  assert.deepEqual(buildCatalog({...fixture(), DISCOUNT: fixture().SERVICE}).volumeRules, []);
+});
+
+test('DISCOUNT 탭: 코드 하나에 구간 여러 줄, 5 와 5% 는 같고, 쓰지 않는 줄은 건너뛴다', () => {
+  const c = buildCatalog({...fixture(), DISCOUNT: [DISCOUNT_HEAD,
+    rule(S1, '서비스 A', 100, '10%', 1, '대량'), rule(S1, '서비스 A', 40, 5), rule(S1, '서비스 A', 60, 8, 0), [], rule(P1, '', 12, '15%')]});
+  assert.deepEqual(c.volumeRules.map(r => [r.code, r.from, r.rate]), [[P1, 12, 15], [S1, 40, 5], [S1, 100, 10]]);
+  assert.equal(c.volumeRules.find(r => r.from === 100).note, '대량');
+  assert.equal(validateCatalog(c), c);
+});
+
+test('DISCOUNT 탭의 잘못된 값은 조용히 넘기지 않고 오류로 멈춘다', () => {
+  const build = rows => buildCatalog({...fixture(), DISCOUNT: [DISCOUNT_HEAD, ...rows]});
+  assert.throws(() => build([rule('없는-코드', '', 40, 5)]), /없는 코드/);
+  assert.throws(() => build([rule(S1, '다른 이름', 40, 5)]), /항목명/);
+  assert.throws(() => build([rule(S1, '', 1, 5)]), /2 이상의 정수/);
+  assert.throws(() => build([rule(S1, '', 'ㅇ', 5)]), /2 이상의 정수/);
+  assert.throws(() => build([rule(S1, '', 40, 0.05)]), /퍼센트/);
+  assert.throws(() => build([rule(S1, '', 40, 100)]), /100보다 작은/);
+  assert.throws(() => build([rule(S1, '', 40, '')]), /할인율/);
+  assert.throws(() => build([rule(S1, '', 40, 5), rule(S1, '', 40, 6)]), /두 번/);
+  assert.throws(() => build([rule(S1, '', 40, 5), rule(S1, '', 100, 3)]), /낮아요/);
+  assert.throws(() => build([rule(S1, '', 40, 5, 'x')]), /0 또는 1/);
+  assert.throws(() => build([rule(S1, '', '#REF!', 5)]), /수식 오류/);
+});
+
+test('옛 저장본(수량 할인 항목이 없는 JSON)도 그대로 열리고, 잘못된 수량 할인은 거부한다', () => {
+  const c = buildCatalog(fixture()); const old = {...c}; delete old.volumeRules;
+  assert.equal(validateCatalog(old), old);
+  assert.throws(() => validateCatalog({...c, volumeRules: [{code: 'nope', from: 5, rate: 5}]}), /수량 할인/);
+  assert.throws(() => validateCatalog({...c, volumeRules: [{code: S1, from: 5, rate: 120}]}), /수량 할인/);
+});

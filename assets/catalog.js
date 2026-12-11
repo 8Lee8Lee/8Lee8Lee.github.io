@@ -6,6 +6,7 @@ export const SHEETS = [
   {name: '[M]TIER', gid: '1544907718'},
   {name: 'TIER', gid: '2081202777'},
 ];
+export const DISCOUNT_SHEET = 'DISCOUNT'; // 선택 탭: 수량·기간이 늘수록 더 해 주는 할인 (없어도 견적은 동작해요)
 export const BILLING_LABELS = {ONE_TIME: '일회성', MONTHLY: '월 정액', PER_UNIT: '단위당', PERFORMANCE: '성과 수수료', AT_COST: '실비', CUSTOM: '별도 협의'};
 const text = value => String(value ?? '').trim();
 
@@ -135,6 +136,50 @@ export function parseTierSheet(rows) {
 }
 
 // Every sheet is linked by its unique 코드 (e.g. 261210-001-S-AMZ). 번호 is display-only.
+// DISCOUNT 탭: 서비스(또는 패키지) 코드 하나에 구간이 여러 줄. 헤더는 활성화 / 코드 / 항목명(참고, 선택) / 이상 / 할인율 (%) / 메모(선택).
+//   이상 = 수량(단위당 항목) 또는 개월수(월 항목)가 이 값 이상이면, 그 줄 전체 수량에 할인율을 적용해요. 닿은 구간 중 가장 높은 하나만 써요.
+// 탭이 없거나 헤더가 다르면 규칙이 없는 것으로 보고(견적은 그대로 동작), 탭이 있는데 값이 잘못되면 오류로 멈춰서 잘못된 가격이 나가지 않게 해요.
+const squash = value => text(value).replace(/\s+/g, '');
+export function parseVolumeRules(rows, items = []) {
+  if (!Array.isArray(rows)) return [];
+  const start = rows.findIndex(r => { const h = r.map(squash); return h.includes('활성화') && h.includes('코드') && h.some(c => c.startsWith('이상')) && h.some(c => c.startsWith('할인율')); });
+  if (start < 0) return [];
+  const headers = rows[start].map(squash);
+  const col = (...names) => headers.findIndex(h => names.some(n => h === n || h.startsWith(n)));
+  const at = {active: col('활성화'), code: col('코드'), title: col('항목명'), from: col('이상'), rate: col('할인율'), note: col('메모', '안내')};
+  const itemMap = new Map(items.map(i => [i.id, i]));
+  const rules = [], seen = new Set();
+  for (const row of rows.slice(start + 1)) {
+    const cell = i => (i < 0 ? '' : text(row[i]));
+    if (![at.code, at.from, at.rate].some(i => cell(i))) continue; // 빈 줄
+    const code = cell(at.code), label = `DISCOUNT ${code || '(코드 없음)'}`;
+    if (/^#(?:REF!|N\/A|VALUE!|DIV\/0!|NAME\?|NUM!|ERROR!)/.test([cell(at.from), cell(at.rate)].join(' '))) throw Error(`${label}: 수식 오류`);
+    if (!flag(cell(at.active), `${label} 활성화`)) continue;
+    const item = itemMap.get(code);
+    if (!item) throw Error(`${label}: SERVICE·PACKAGE에 없는 코드예요 (쓰지 않는 줄은 활성화를 0으로 두세요)`);
+    if (cell(at.title) && cell(at.title) !== item.title) throw Error(`${label}: 항목명이 원본(${item.title})과 달라요`);
+    const from = numeric(cell(at.from));
+    if (from === null || !Number.isInteger(from) || from < 2) throw Error(`${label}: '이상'은 2 이상의 정수로 적어 주세요`);
+    const raw = cell(at.rate), rate = numeric(raw.replace('%', ''));
+    if (rate === null || rate <= 0 || rate >= 100) throw Error(`${label}: 할인율은 0보다 크고 100보다 작은 숫자예요 (예: 5 또는 5%)`);
+    if (!raw.includes('%') && rate < 1) throw Error(`${label}: 할인율은 퍼센트로 적어 주세요 (5% 면 5 또는 5%, 0.05 가 아니에요)`);
+    if (seen.has(`${code}|${from}`)) throw Error(`${label}: 같은 '이상' 값(${from})이 두 번 있어요`);
+    seen.add(`${code}|${from}`);
+    rules.push({code, from, rate, note: cell(at.note)});
+  }
+  checkRulesRise(rules);
+  return rules.sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : a.from - b.from));
+}
+// 많이 살수록 할인율이 같거나 커야 해요 (40개 5%, 100개 3% 같은 입력 실수를 막아요).
+function checkRulesRise(rules) {
+  const byCode = new Map();
+  for (const r of [...rules].sort((a, b) => a.from - b.from)) {
+    const prev = byCode.get(r.code);
+    if (prev && r.rate < prev.rate) throw Error(`DISCOUNT ${r.code}: ${r.from} 이상(${r.rate}%)이 ${prev.from} 이상(${prev.rate}%)보다 할인율이 낮아요`);
+    byCode.set(r.code, r);
+  }
+}
+
 export function buildCatalog(source, updatedAt = new Date().toISOString()) {
   const st = table(source.SERVICE, 'SERVICE');
   const pm = table(source['[M]PACKAGE'], '[M]PACKAGE');
@@ -183,7 +228,8 @@ export function buildCatalog(source, updatedAt = new Date().toISOString()) {
     assignments.push({itemId: id, ...pricing, quantities: tiers.map(tier => quantity(tr.get(row, tier.name), tier.name))});
   }
   if (packages.some(p => !assignments.some(a => a.itemId === p.id))) throw Error('TIER에서 활성 패키지 행이 누락되었습니다');
-  const catalog = {version: 2, updatedAt, services, packages, tiers, assignments};
+  const volumeRules = parseVolumeRules(source[DISCOUNT_SHEET], all);
+  const catalog = {version: 2, updatedAt, services, packages, tiers, assignments, volumeRules};
   validateCatalog(catalog);
   return catalog;
 }
@@ -197,6 +243,10 @@ export function validateCatalog(data) {
   if (new Set(data.assignments.map(a => a.itemId)).size !== data.assignments.length) throw Error('중복 티어 배치');
   for (const a of data.assignments) {
     if (!ids.has(a.itemId) || a.quantities.length !== data.tiers.length || a.quantities.some(q => !Number.isInteger(q) || q < 0)) throw Error('잘못된 티어 배치');
+  }
+  if (data.volumeRules !== undefined) { // 옛 저장본에는 없을 수 있어요
+    if (!Array.isArray(data.volumeRules)) throw Error('수량 할인 목록이 올바르지 않습니다');
+    for (const r of data.volumeRules) if (!ids.has(r.code) || !Number.isInteger(r.from) || r.from < 2 || !(r.rate > 0 && r.rate < 100)) throw Error('잘못된 수량 할인');
   }
   for (const p of data.packages) for (const c of p.components) if (!data.services.some(s => s.id === c.serviceId) || !Number.isInteger(c.quantity) || c.quantity < 1) throw Error('잘못된 패키지 구성');
   return data;

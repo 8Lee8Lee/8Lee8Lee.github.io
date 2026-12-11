@@ -383,27 +383,31 @@ test('검색은 이름·설명·분류로, 채널 필터와 가격순을 함께 
   assert.equal(counts.META + counts.TT + counts.SHP + counts.AMZ + counts.COMMON, list.length);
 });
 
-test('다음 단계 미리보기: 실제 시트 값만 쓰고, 바꿔도 진단은 그대로이며, 답을 바꾸면 풀린다', () => {
+test('모든 단계 비교: 네 단계를 같은 기준으로 견주고, 높은 단계만 적용할 수 있다', () => {
   let state = mixed();
-  const previews = core.upgradePreviews(catalog, state);
-  const meta = previews.find(p => p.owner === 'META');
-  assert.equal(meta.from, 'Starter'); assert.equal(meta.to, 'Pro');
-  assert.equal(meta.editableGain, true);
-  assert.deepEqual(meta.added.map(a => a.itemId), ['S-META-OPS']);
-  assert.equal(meta.delta, 12000000); // 공급가액 차이 = 2,000,000 × 6개월
-  assert.equal(meta.supplyAfter - meta.supplyBefore, meta.delta);
-  const amz = previews.find(p => p.owner === 'AMZ');
-  assert.equal(amz.to, 'Master');
-  assert.ok(amz.added.some(a => a.itemId === 'S-SD-COST'));
-  // Beginner → Starter 는 바뀌는 게 없으니 건너뛰고, 달라지는 첫 단계를 보여 줘요
-  const tt = previews.find(p => p.owner === 'TT');
-  assert.equal(tt.from, 'Beginner'); assert.notEqual(tt.to, 'Starter');
-  assert.ok(tt.added.length > 0 || tt.editableGain);
+  const meta = core.tierComparison(catalog, state).find(p => p.owner === 'META');
+  assert.deepEqual(meta.options.map(o => o.tier), ['Beginner', 'Starter', 'Pro', 'Master']); // 다음 단계만이 아니라 전부
+  assert.equal(meta.now, 'Starter');
+  const [beginner, starter, pro] = meta.options;
+  assert.equal(starter.isNow, true); assert.equal(starter.delta, 0);
+  assert.equal(beginner.canApply, false, '진단보다 낮은 단계는 참고용'); assert.equal(starter.canApply, false);
+  assert.equal(pro.canApply, true); assert.equal(pro.editable, true);
+  assert.deepEqual(pro.added.map(a => a.itemId), ['S-META-OPS']);
+  assert.equal(pro.delta, 12000000); // 공급가액 차이 = 2,000,000 × 6개월
+  assert.equal(pro.supply - starter.supply, pro.delta);
+  const amz = core.tierComparison(catalog, state).find(p => p.owner === 'AMZ');
+  assert.equal(amz.options.find(o => o.tier === 'Master').canApply, true);
+  assert.ok(amz.options.find(o => o.tier === 'Master').added.some(a => a.itemId === 'S-SD-COST'));
+  // 비교만으로는 견적이 바뀌지 않아요
+  assert.equal(core.buildQuote(catalog, state).tiers.META, 'Starter');
+  assert.equal(state.previewTiers, undefined);
   state = core.setUpgrade(state, 'META', 'Pro');
   const quote = core.buildQuote(catalog, state);
   assert.equal(quote.tiers.META, 'Pro'); assert.equal(quote.diagnosed.META, 'Starter');
   assert.ok(quote.lines.some(l => l.itemId === 'S-META-OPS'));
-  assert.equal(core.upgradePreviews(catalog, state).find(p => p.owner === 'META').from, 'Pro'); // 다음 제안은 Pro 에서 시작
+  const after = core.tierComparison(catalog, state).find(p => p.owner === 'META');
+  assert.equal(after.now, 'Pro'); assert.equal(after.options.find(o => o.tier === 'Starter').isDiagnosed, true);
+  assert.equal(after.options.find(o => o.tier === 'Starter').canApply, false, '진단 단계(낮은 쪽)로는 되돌리기 버튼을 쓰세요');
   state = core.setAnswer(state, 'META', 'q3', false); // 진단이 바뀌면 업그레이드는 풀려요
   assert.deepEqual(state.upgrades, {});
   state = core.setUpgrade(core.setAnswer(state, 'META', 'q3', true), 'META', 'Pro');
@@ -411,16 +415,109 @@ test('다음 단계 미리보기: 실제 시트 값만 쓰고, 바꿔도 진단�
   assert.equal(core.setUpgrade(state, 'META', 'Beginner').upgrades.META, undefined, '진단보다 낮은 단계로는 못 바꿔요');
 });
 
-test('모두 Master 이면 보여 줄 다음 단계가 없다', () => {
+test('모두 Master 여도 모든 단계를 볼 수 있지만 적용할 수 있는 단계는 없다', () => {
   const state = pick(withPlatforms('AMZ'), 'AMZ', PATHS.Master);
-  assert.deepEqual(core.upgradePreviews(catalog, state), []);
+  const amz = core.tierComparison(catalog, state).find(p => p.owner === 'AMZ');
+  assert.equal(amz.options.length, 4);
+  assert.ok(amz.options.every(o => !o.canApply));
+  assert.equal(amz.options.filter(o => o.isNow).length, 1);
 });
 
-test('다음 단계로 바꾸면 직접 고친 내용은 기본 구성으로 돌아가고, 미리보기가 그걸 알려 준다', () => {
+test('다음 단계로 바꾸면 직접 고친 내용은 기본 구성으로 돌아가고, 비교가 그걸 알려 준다', () => {
   let state = pick(withPlatforms('AMZ'), 'AMZ', PATHS.Pro);
   const first = core.buildQuote(catalog, state).lines.find(l => l.owner === 'AMZ' && !l.locked);
   state = core.removeLine(state, 'AMZ', first.itemId);
-  assert.equal(core.upgradePreviews(catalog, state).find(p => p.owner === 'AMZ').hasEdits, true);
+  assert.equal(core.tierComparison(catalog, state).find(p => p.owner === 'AMZ').hasEdits, true);
   state = core.setUpgrade(state, 'AMZ', 'Master');
   assert.ok(core.buildQuote(catalog, state).lines.some(l => l.itemId === first.itemId));
+});
+
+// ───────── 최소 단위 단위로 늘고 줄기 ─────────
+test('최소 단위: "20", "20건", "1,000 개" 모두 읽고, 숫자가 아니면 무시한다', () => {
+  assert.deepEqual(core.parseMinimum('20'), {value: 20, label: ''});
+  assert.deepEqual(core.parseMinimum('20건'), {value: 20, label: '건'});
+  assert.deepEqual(core.parseMinimum(' 20 개 '), {value: 20, label: '개'});
+  assert.deepEqual(core.parseMinimum('１，０００개'), {value: 1000, label: '개'}); // 전각 숫자·쉼표
+  for (const bad of ['', '건', '0', '-5', '1.5', 'a20', null, undefined]) assert.equal(core.parseMinimum(bad), null, String(bad));
+});
+
+test('최소 단위가 있는 단위당 항목은 20 → 40 → 60 으로 움직이고, 아래로는 최소 단위 밑으로 못 내려간다', () => {
+  const seed = {...byId['S-SD-EDIT'], minimum: '20건'};
+  const rule = core.quantityRule(seed, {sku: 3, months: 6});
+  assert.deepEqual([rule.min, rule.step, rule.unit, rule.defaultQty], [20, 20, '건', 20]);
+  assert.deepEqual([40, 60, 80].map(n => core.snapQuantity(rule, n)), [40, 60, 80]);
+  assert.equal(core.snapQuantity(rule, 50), 60); // 중간 값은 가까운 단위로
+  assert.equal(core.snapQuantity(rule, 5), 20);
+  assert.equal(core.snapQuantity(rule, 0), 20);
+  const once = core.quantityRule({...byId['S-AMZ-ADD'], minimum: '3회'}, {sku: 3, months: 6});
+  assert.deepEqual([once.step, once.unit], [3, '회']);
+  const onetime = core.quantityRule({...byId['S-SHP-PLAN'], minimum: '2'}, {sku: 3, months: 6});
+  assert.deepEqual([onetime.min, onetime.step, onetime.unit], [2, 2, '회']);
+  assert.equal(core.quantityRule({...byId['S-AMZ-ADD'], minimum: ''}, {sku: 3, months: 6}).step, 1, '최소 단위가 없으면 1씩');
+});
+
+// ───────── 수량 할인 + 견적 세부내용 ─────────
+const withRules = (...rules) => ({...catalog, volumeRules: rules.map(([code, from, rate, note = '']) => ({code, from, rate, note}))});
+const proState = () => pick(withPlatforms('AMZ'), 'AMZ', PATHS.Pro);
+const lineOf = (quote, id) => quote.lines.find(l => l.itemId === id);
+
+test('수량 할인: 닿은 가장 높은 구간 하나만, 줄 전체 수량에 적용된다', () => {
+  const rules = withRules(['S-SD-EDIT', 40, 5, '40건 이상'], ['S-SD-EDIT', 100, 10]);
+  let state = core.setQuantity(proState(), 'COMMON', 'S-SD-EDIT', 20);
+  let line = lineOf(core.buildQuote(rules, state), 'S-SD-EDIT');
+  assert.equal(line.qty, 20); assert.equal(line.volumeRate, 0); assert.equal(line.unitPrice, 200000);
+  assert.deepEqual([line.volumeNext.from, line.volumeNext.rate], [40, 5]); // 다음 구간 안내
+  state = core.setQuantity(state, 'COMMON', 'S-SD-EDIT', 40);
+  line = lineOf(core.buildQuote(rules, state), 'S-SD-EDIT');
+  assert.equal(line.volumeRate, 5); assert.equal(line.unitPrice, 190000); assert.equal(line.amount, 40 * 190000);
+  assert.equal(line.volumeAmount, -40 * 10000); assert.equal(line.volumeNote, '40건 이상');
+  state = core.setQuantity(state, 'COMMON', 'S-SD-EDIT', 100);
+  line = lineOf(core.buildQuote(rules, state), 'S-SD-EDIT');
+  assert.equal(line.volumeRate, 10); assert.equal(line.unitPrice, 180000); assert.equal(line.amount, 100 * 180000); // 5% 와 10% 를 겹쳐 빼지 않아요
+  assert.equal(line.volumeNext, null, '마지막 구간 뒤엔 안내할 다음 구간이 없어요');
+  assert.equal(lineOf(core.buildQuote(catalog, state), 'S-SD-EDIT').volumeRate, 0, '규칙이 없으면 할인도 없어요');
+});
+
+test('월 항목은 계약 개월수로 수량 할인이 정해지고, 별도 정산 항목에는 붙지 않는다', () => {
+  const rules = withRules(['S-ST', 12, 10], ['S-AMZ-FEE', 2, 10]);
+  let quote = core.buildQuote(rules, core.setMonths(proState(), 6));
+  assert.equal(lineOf(quote, 'S-ST').volumeRate, 0);
+  quote = core.buildQuote(rules, core.setMonths(proState(), 12));
+  assert.equal(lineOf(quote, 'S-ST').volumeRate, 10);
+  assert.equal(lineOf(quote, 'S-ST').amount, 12 * 900000);
+  assert.equal(lineOf(quote, 'S-AMZ-FEE').volumeRate, 0); // 금액이 정해지지 않은 항목
+  assert.equal(typeof lineOf(quote, 'S-AMZ-FEE').amount, 'string');
+});
+
+test('견적 세부내용: 정가 → 혜택 할인 → 수량 할인 → 적용 금액이 항목마다, 합계마다 맞아떨어진다', () => {
+  const benefit = {...services.find(s => s.id === 'S-META-OPS'), benefitApplied: true, discount: -500000, netPrice: 1500000};
+  const cat = {...withRules(['S-SD-EDIT', 40, 5], ['S-META-OPS', 6, 10]), services: services.map(s => (s.id === 'S-META-OPS' ? benefit : s)),
+    assignments: catalog.assignments.map(a => (a.itemId === 'S-META-OPS' ? {...a, discount: -500000, netPrice: 1500000, benefitApplied: true} : a))};
+  let state = pick(pick(withPlatforms('AMZ', 'META'), 'AMZ', PATHS.Pro), 'META', PATHS.Pro);
+  state = core.setQuantity(state, 'COMMON', 'S-SD-EDIT', 40);
+  const quote = core.buildQuote(cat, state);
+  const meta = lineOf(quote, 'S-META-OPS'), edit = lineOf(quote, 'S-SD-EDIT');
+  // META: 월 2,000,000 정가, 혜택 −500,000 → 1,500,000, 6개월이면 수량 할인 10% → 1,350,000
+  assert.equal(meta.qty, 6); assert.equal(meta.listAmount, 6 * 2000000);
+  assert.equal(meta.benefitAmount, -6 * 500000); assert.equal(meta.volumeAmount, -6 * 150000);
+  assert.equal(meta.amount, 6 * 1350000);
+  assert.equal(edit.listAmount, 40 * 200000); assert.equal(edit.benefitAmount, 0); assert.equal(edit.volumeAmount, -40 * 10000);
+  for (const l of quote.lines.filter(l => typeof l.amount === 'number')) assert.equal(l.listAmount + l.benefitAmount + l.volumeAmount, l.amount, l.title);
+  const d = quote.discount;
+  assert.equal(d.list + d.total, quote.totals.supply, '정가 합계 + 할인 합계 = 공급가액');
+  assert.equal(d.benefit, quote.lines.reduce((s, l) => s + l.benefitAmount, 0));
+  assert.equal(d.total, d.benefit + d.volume); assert.ok(d.total < 0);
+  assert.deepEqual(d.lines.map(l => l.itemId).sort(), ['P-AMZ-OPS', 'S-META-OPS', 'S-SD-EDIT']); // P-AMZ-OPS 는 원래 패키지 혜택이 들어 있는 항목
+  assert.ok(core.buildQuote(catalog, proState()).discount.lines.every(l => l.volumeAmount === 0), '규칙이 없으면 수량 할인은 없어요');
+});
+
+test('엑셀: 수량 할인이 들어간 단가로 나가서 “수량 × 단가 = 금액”이 그대로 맞고, 할인 문구는 넣지 않는다', () => {
+  const state = core.setQuantity(proState(), 'COMMON', 'S-SD-EDIT', 40);
+  const quote = core.buildQuote(withRules(['S-SD-EDIT', 40, 5, '대량 할인 메모']), state);
+  const row = quote.lines.findIndex(l => l.itemId === 'S-SD-EDIT');
+  assert.equal(quote.lines[row].unitPrice, 190000);
+  const sheet = readZip(buildQuoteXlsx(quote, {date: new Date(2026, 11, 10)}))['xl/worksheets/sheet1.xml'];
+  assert.match(sheet, /<c r="J\d+"[^>]*><v>190000<\/v><\/c>/, '할인이 들어간 단가');
+  assert.doesNotMatch(sheet, /<c r="J\d+"[^>]*><v>200000<\/v><\/c>/, '정가 단가는 단가칸에 나가지 않아요');
+  assert.doesNotMatch(sheet, /대량 할인 메모|수량 할인|혜택/, '견적서에는 할인 설명을 넣지 않아요');
 });
