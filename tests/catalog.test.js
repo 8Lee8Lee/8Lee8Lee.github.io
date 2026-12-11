@@ -213,14 +213,26 @@ test('DISCOUNT 탭: 코드 하나에 구간 여러 줄, 5 와 5% 는 같고, 쓰
   assert.equal(validateCatalog(c), c);
 });
 
+test('DISCOUNT 할인율: 5, 5%, 0.05 는 모두 5% 로 읽는다 (구글 시트가 퍼센트 칸을 0.05 로 내보내도 괜찮아요)', () => {
+  const rateOf = value => buildCatalog({...fixture(), DISCOUNT: [DISCOUNT_HEAD, rule(S1, '서비스 A', 40, value)]}).volumeRules[0].rate;
+  for (const value of [5, '5', '5%', ' 5 % ', 0.05, '0.05']) assert.equal(rateOf(value), 5, `${value}`);
+  assert.equal(rateOf('0.1'), 10); assert.equal(rateOf(0.075), 7.5); assert.equal(rateOf(0.07), 7, '부동소수점 찌꺼기(7.000000000000001)가 남지 않아요');
+  assert.equal(rateOf('0.5%'), 0.5, '퍼센트 기호가 있으면 그대로 0.5%'); assert.equal(rateOf(12.5), 12.5);
+  // 한 탭 안에서 섞어 적어도 구간 순서 검사는 같은 기준(퍼센트)으로 해요
+  assert.throws(() => buildCatalog({...fixture(), DISCOUNT: [DISCOUNT_HEAD, rule(S1, '', 40, 0.05), rule(S1, '', 100, 3)]}), /낮아요/);
+  assert.deepEqual(buildCatalog({...fixture(), DISCOUNT: [DISCOUNT_HEAD, rule(S1, '', 40, 0.05), rule(S1, '', 100, '0.1')]}).volumeRules.map(r => r.rate), [5, 10]);
+});
+
 test('DISCOUNT 탭의 잘못된 값은 조용히 넘기지 않고 오류로 멈춘다', () => {
   const build = rows => buildCatalog({...fixture(), DISCOUNT: [DISCOUNT_HEAD, ...rows]});
   assert.throws(() => build([rule('없는-코드', '', 40, 5)]), /없는 코드/);
   assert.throws(() => build([rule(S1, '다른 이름', 40, 5)]), /항목명/);
   assert.throws(() => build([rule(S1, '', 1, 5)]), /2 이상의 정수/);
   assert.throws(() => build([rule(S1, '', 'ㅇ', 5)]), /2 이상의 정수/);
-  assert.throws(() => build([rule(S1, '', 40, 0.05)]), /퍼센트/);
   assert.throws(() => build([rule(S1, '', 40, 100)]), /100보다 작은/);
+  assert.throws(() => build([rule(S1, '', 40, 0)]), /0보다 큰|0보다 크고/);
+  assert.throws(() => build([rule(S1, '', 40, '0%')]), /0보다 크고/);
+  assert.throws(() => build([rule(S1, '', 40, '5퍼')]), /할인율/);
   assert.throws(() => build([rule(S1, '', 40, '')]), /할인율/);
   assert.throws(() => build([rule(S1, '', 40, 5), rule(S1, '', 40, 6)]), /두 번/);
   assert.throws(() => build([rule(S1, '', 40, 5), rule(S1, '', 100, 3)]), /낮아요/);

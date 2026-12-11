@@ -160,9 +160,10 @@ export function parseVolumeRules(rows, items = []) {
     if (cell(at.title) && cell(at.title) !== item.title) throw Error(`${label}: 항목명이 원본(${item.title})과 달라요`);
     const from = numeric(cell(at.from));
     if (from === null || !Number.isInteger(from) || from < 2) throw Error(`${label}: '이상'은 2 이상의 정수로 적어 주세요`);
-    const raw = cell(at.rate), rate = numeric(raw.replace('%', ''));
-    if (rate === null || rate <= 0 || rate >= 100) throw Error(`${label}: 할인율은 0보다 크고 100보다 작은 숫자예요 (예: 5 또는 5%)`);
-    if (!raw.includes('%') && rate < 1) throw Error(`${label}: 할인율은 퍼센트로 적어 주세요 (5% 면 5 또는 5%, 0.05 가 아니에요)`);
+    // 5, 5%, 0.05 는 모두 5% 예요. 구글 시트는 퍼센트 칸을 0.05 로 내보내기도 해서, 퍼센트 기호 없이 0 과 1 사이 숫자면 비율(0.05 = 5%)로 읽어요.
+    const raw = cell(at.rate), parsed = numeric(raw.replace('%', ''));
+    const rate = parsed !== null && !raw.includes('%') && parsed > 0 && parsed < 1 ? Math.round(parsed * 1e6) / 1e4 : parsed;
+    if (rate === null || rate <= 0 || rate >= 100) throw Error(`${label}: 할인율은 0보다 크고 100보다 작은 숫자예요 (예: 5, 5% 또는 0.05)`);
     if (seen.has(`${code}|${from}`)) throw Error(`${label}: 같은 '이상' 값(${from})이 두 번 있어요`);
     seen.add(`${code}|${from}`);
     rules.push({code, from, rate, note: cell(at.note)});

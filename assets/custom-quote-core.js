@@ -266,7 +266,8 @@ function makeLine(catalog, state, item, {pricing, tierQty, owner, ownerTier, edi
   const override = locked ? undefined : edits.qty?.[item.id];
   const defaultQty = rule.defaultQty * (tierQty > 1 ? tierQty : 1);
   const qty = override === undefined ? defaultQty : snapQuantity(rule, override);
-  const {hit, next} = netUnit === null ? {hit: null, next: null} : volumeFor(catalog, item.id, qty);
+  // 혜택으로 이미 0원이 된 항목은 더 깎을 금액이 없으니 수량 할인 배지·안내도 붙이지 않아요.
+  const {hit, next} = !netUnit ? {hit: null, next: null} : volumeFor(catalog, item.id, qty);
   // 수량 할인은 단가에 먼저 녹여서(원 단위 반올림) 엑셀의 “수량 × 단가 = 금액”이 그대로 맞아요.
   const unitPrice = netUnit === null ? null : hit ? Math.round(netUnit * (100 - hit.rate) / 100) : netUnit;
   const amount = unitPrice === null ? settlementText(unitPrice, priceText) : qty > 0 ? qty * unitPrice : '수량 입력';

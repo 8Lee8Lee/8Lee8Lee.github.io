@@ -478,6 +478,20 @@ test('수량 할인: 닿은 가장 높은 구간 하나만, 줄 전체 수량에
   assert.equal(lineOf(core.buildQuote(catalog, state), 'S-SD-EDIT').volumeRate, 0, '규칙이 없으면 할인도 없어요');
 });
 
+test('혜택으로 이미 0원인 항목에는 수량 할인 배지·다음 구간 안내를 붙이지 않는다', () => {
+  const free = {...withRules(['S-SD-EDIT', 40, 5], ['S-SD-EDIT', 100, 10]),
+    assignments: catalog.assignments.map(a => (a.itemId === 'S-SD-EDIT' ? {...a, benefitApplied: true, discount: -a.price, netPrice: 0} : a))};
+  for (const qty of [20, 40, 100]) {
+    const line = lineOf(core.buildQuote(free, core.setQuantity(proState(), 'COMMON', 'S-SD-EDIT', qty)), 'S-SD-EDIT');
+    assert.equal(line.unitPrice, 0, '혜택으로 0원'); assert.equal(line.amount, 0);
+    assert.equal(line.volumeRate, 0, `${qty}개여도 깎을 금액이 없어요`); assert.equal(line.volumeNext, null); assert.equal(line.volumeAmount, 0);
+  }
+  const paid = lineOf(core.buildQuote(withRules(['S-SD-EDIT', 40, 5]), core.setQuantity(proState(), 'COMMON', 'S-SD-EDIT', 40)), 'S-SD-EDIT');
+  assert.equal(paid.volumeRate, 5, '돈이 남아 있는 항목은 그대로 할인돼요');
+  const half = {...withRules(['S-SD-EDIT', 40, 5]), assignments: catalog.assignments.map(a => (a.itemId === 'S-SD-EDIT' ? {...a, benefitApplied: true, discount: -100000, netPrice: a.price - 100000} : a))};
+  assert.equal(lineOf(core.buildQuote(half, core.setQuantity(proState(), 'COMMON', 'S-SD-EDIT', 40)), 'S-SD-EDIT').unitPrice, 95000, '혜택 후 10만원의 5%');
+});
+
 test('월 항목은 계약 개월수로 수량 할인이 정해지고, 별도 정산 항목에는 붙지 않는다', () => {
   const rules = withRules(['S-ST', 12, 10], ['S-AMZ-FEE', 2, 10]);
   let quote = core.buildQuote(rules, core.setMonths(proState(), 6));
