@@ -9,12 +9,19 @@ const GRAY = 'F3F3F3', YELLOW = 'FFF2CC';
 const WON = '₩#,##0;[Red](₩#,##0)';
 // 템플릿 열 너비 (G 는 체크박스 대신 TRUE/FALSE 글자가 보이도록 3.5 → 7.5 로 넓힘)
 const COL_WIDTHS = [3.63, 12.75, 8.88, 36.25, 3.75, 9.88, 7.5, 13.0, 3.5, 13.38, 3.5, 17.88, 4.38];
-const COMPANY = {registration: '225-81-27534', name: '주식회사 굿먼데이', ceo: '송승훈', email: 'Hello@GoodMonday.me'};
+export const COMPANY = {registration: '225-81-27534', name: '주식회사 굿먼데이', ceo: '송승훈', email: 'Hello@GoodMonday.me'};
 const NOTES = [
   '※ 수량·개월수와 단가는 브랜드별로 협의해 확정합니다. 월 항목의 기간은 견적 상단의 계약 개월수와 연동되며 항목별로 조정할 수 있습니다.',
   '※ 광고 매체비, 인플루언서·배송 등 실비와 성과 수수료는 합의한 기준에 따라 정산합니다.',
   '※ 별도 체결한 계약서의 조건을 적용합니다.',
 ];
+export const VALIDITY = '견적일로부터 14일';
+// 엑셀 비고란과 화면 ‘견적 세부내용’이 같은 문구를 쓰도록 한 곳에서 만듭니다.
+export function quoteNotes(quote) {
+  const notes = [...NOTES];
+  if (quote.lines.some(l => l.skuLinked)) notes.push(`※ SKU 기준 항목은 견적 작성 시 입력한 SKU 수(${quote.sku}개)를 기준으로 계산했습니다.`);
+  return notes;
+}
 const GRID = {l: G, r: G, t: G, b: G};
 const centered = (extra = {}) => ({h: 'center', v: 'center', ...extra});
 
@@ -72,7 +79,7 @@ export function buildQuoteSheet(quote, {date = new Date(), customer = quote.cust
   put(8, 'F8', '주　소', 'label', {}, 'F8:G8');
   put(8, 'H8', '', 'value', {w: true}, 'H8:L8');
   put(9, 'B9', '유효 기간', 'label');
-  put(9, 'C9', '견적일로부터 14일', 'value', {}, 'C9:D9');
+  put(9, 'C9', VALIDITY, 'value', {}, 'C9:D9');
   put(9, 'F9', '담당자 연락처', 'label', {}, 'F9:G9');
   put(9, 'H9', '', 'value', {}, 'H9:I9');
   put(9, 'J9', '담당자 이메일', 'label', {}, 'J9:K9');
@@ -158,8 +165,7 @@ export function buildQuoteSheet(quote, {date = new Date(), customer = quote.cust
   sheet.set(`L${totalRow}`, null, money, {f: `SUM(L${supplyRow}:L${vatRow})`, v: quote.totals.total});
   [supplyRow, vatRow, totalRow].forEach(r => sheet.rowHeight(r, 26.25));
 
-  const notes = [...NOTES];
-  if (quote.lines.some(l => l.skuLinked)) notes.push(`※ SKU 기준 항목은 견적 작성 시 입력한 SKU 수(${quote.sku}개)를 기준으로 계산했습니다.`);
+  const notes = quoteNotes(quote);
   const noteText = notes.join('\n');
   sheet.set(`B${noteRow}`, '비고 및 특이사항', {b: true, fill: GRAY, ...centered({w: true}), bd: {b: K}}); sheet.fill(`C${noteRow}:C${noteRow}`, {fill: GRAY, bd: {b: K}}); sheet.merge(`B${noteRow}:C${noteRow}`);
   sheet.set(`D${noteRow}`, noteText, {h: 'left', v: 'top', w: true, bd: {b: K}}); sheet.fill(`E${noteRow}:L${noteRow}`, {bd: {b: K}}); sheet.merge(`D${noteRow}:L${noteRow}`);

@@ -3,7 +3,7 @@
 import {escapeHtml as h, tierLead, tierText as tierTextFor} from './catalog.js';
 import {loadSnapshot, loadLiveCatalog} from './catalog-loader.js';
 import * as core from './custom-quote-core.js';
-import {buildQuoteXlsx} from './quote-sheet.js';
+import {buildQuoteXlsx, COMPANY, VALIDITY, quoteNotes} from './quote-sheet.js';
 import {XLSX_MIME} from './xlsx.js';
 
 const app = document.getElementById('cq-app');
@@ -240,7 +240,8 @@ function quoteMarkup() {
       <h3 id="sum-h">견적 요약</h3>
       <dl><div><dt>선택한 항목</dt><dd>${quote.lines.length}개</dd></div><div><dt>공급가액 <small>(VAT 별도)</small></dt><dd>${won(quote.totals.supply)}</dd></div><div><dt>부가세 <small>10%</small></dt><dd>${won(quote.totals.vat)}</dd></div><div class="is-total"><dt>총액 <small>(VAT 포함)</small></dt><dd>${won(quote.totals.total)}</dd></div></dl>
       ${quote.totals.hasSettlement ? '<p class="s-help">실비·성과 수수료처럼 “별도 정산”인 항목은 합계에 들어 있지 않아요.</p>' : ''}
-      <div class="cq-summary-actions"><button type="button" class="s-button s-button-outline s-button-l" data-action="details" data-key="details" aria-haspopup="dialog"${hasLines ? '' : ' disabled'}>견적 세부내용 보기</button><button type="button" class="s-button s-button-accent s-button-l" data-action="download" data-key="download"${hasLines ? '' : ' disabled'}>엑셀 내려받기</button><button type="button" class="s-button s-button-outline" data-action="restart" data-key="restart">처음부터 다시</button></div>
+      <div class="cq-summary-actions"><button type="button" class="s-button s-button-accent s-button-l" data-action="details" data-key="details" aria-haspopup="dialog"${hasLines ? '' : ' disabled'}>견적 세부내용 보기</button><button type="button" class="s-button s-button-outline" data-action="restart" data-key="restart">처음부터 다시</button></div>
+      ${hasLines ? '<p class="s-help">엑셀 견적서는 ‘견적 세부내용’ 창에서 내려받을 수 있어요.</p>' : ''}
     </aside>
   </div>`;
 }
@@ -261,13 +262,18 @@ function itemLine(r) {
   const amount = typeof r.amount === 'number' ? `${r.qty.toLocaleString('en-US')}${r.unit} · ${won(r.amount)}` : (r.amount || r.priceText || '');
   return `<li><span>${h(r.title)}</span><small>${h([r.categoryLabel, amount].filter(Boolean).join(' · '))}</small></li>`;
 }
-function changeBlock(option, label) {
-  const added = option.added, dropped = option.dropped;
-  if (option.isNow || (!added.length && !dropped.length)) return '';
-  const first = added.slice(0, 4), rest = added.slice(4);
-  return `<div><p class="cq-tier-note-line"><strong>지금과 달라지는 점</strong></p>
-    ${added.length ? `<ul class="cq-tier-items">${first.map(a => `<li>${badge('더해져요', 'positive')}<span>${h(a.title)}</span></li>`).join('')}</ul>${rest.length ? `<details><summary>나머지 ${rest.length}개 더 보기</summary><ul class="cq-tier-items">${rest.map(a => `<li>${badge('더해져요', 'positive')}<span>${h(a.title)}</span></li>`).join('')}</ul></details>` : ''}` : ''}
-    ${dropped.length ? `<p class="cq-tier-note-line">구성이 달라져 빠지는 서비스: ${h(dropped.join(', '))}</p>` : ''}</div>`;
+// 더해지는 서비스는 +, 빠지는 서비스는 − 로 보여 줘요 (색만으로 구분하지 않도록 기호와 글자를 함께 써요).
+const signMark = (sign, kind) => `<span class="cq-sign is-${kind}" aria-hidden="true">${sign}</span>`;
+function changeGroup(kind, titles) {
+  if (!titles.length) return '';
+  const add = kind === 'add', sign = add ? '+' : '−', word = add ? '더해져요' : '빠져요';
+  const rows = list => `<ul class="cq-change-list" aria-label="${word}">${list.map(t => `<li>${signMark(sign, kind)}<span>${h(t)}</span></li>`).join('')}</ul>`;
+  const rest = titles.slice(4);
+  return `<div class="cq-change is-${kind}"><p class="cq-change-head">${signMark(sign, kind)}<strong>${word}</strong><span>${titles.length}개</span></p>${rows(titles.slice(0, 4))}${rest.length ? `<details><summary>나머지 ${rest.length}개 더 보기</summary>${rows(rest)}</details>` : ''}</div>`;
+}
+function changeBlock(option) {
+  if (option.isNow || (!option.added.length && !option.dropped.length)) return '';
+  return `<div class="cq-changes"><p class="cq-tier-note-line"><strong>지금과 달라지는 점</strong></p>${changeGroup('add', option.added.map(a => a.title))}${changeGroup('drop', option.dropped)}</div>`;
 }
 function tierCard(p, o) {
   const isNext = o.canApply && o.tier === core.nextTierOf(p.now);
@@ -295,7 +301,7 @@ function tierCard(p, o) {
     ${stat}
     <div class="cq-tier-stat"><span>견적 전체 공급가액 <small>(VAT 별도)</small></span><strong>${won(o.supply)}</strong><span class="cq-tier-delta">${h(delta)}</span></div>
     <ul class="cq-tier-can">${can}</ul>
-    ${changeBlock(o, p.label)}
+    ${changeBlock(o)}
     ${services}
     <div class="cq-tier-foot">${foot}</div>
   </li>`;
@@ -311,28 +317,47 @@ function compareMarkup(plans) {
     <ul class="cq-tiers" aria-label="${h(plan.label)} 단계별 비교">${plan.options.map(o => tierCard(plan, o)).join('')}</ul></div>`;
 }
 
-// ───────── 견적 세부내용 (정가 → 혜택 할인 → 수량 할인 → 적용 금액) ─────────
+// ───────── 견적 세부내용 (엑셀 견적서와 같은 구성: 분류별 표 · 소계 · 합계 · 비고) ─────────
+// 엑셀에는 할인이 반영된 단가만 들어가요. 화면에서는 같은 표 안에서 정가와 빠진 금액을 작게 덧붙여 보여 줘요.
 const cut = value => `−${won(Math.abs(value))}`;
-function detailRow(l) {
-  const benefitLabel = l.type === 'PACKAGE' ? '패키지 혜택' : '혜택 할인';
-  const benefit = l.benefitAmount < 0 ? `<td class="is-cut" data-label="${benefitLabel}">${cut(l.benefitAmount)}<small>${benefitLabel} · 단가 ${cut(l.discount)}</small></td>` : '<td class="is-none" data-label="혜택 할인">-</td>';
-  const volume = l.volumeAmount < 0 ? `<td class="is-cut" data-label="수량 할인">${cut(l.volumeAmount)}<small>${l.volumeRate}% · ${l.volumeFrom.toLocaleString('en-US')}${h(l.unit)} 이상${l.volumeNote ? ` · ${h(l.volumeNote)}` : ''}</small></td>` : '<td class="is-none" data-label="수량 할인">-</td>';
-  return `<tr><th scope="row">${h(l.title)}<span class="s-meta">${h(l.billingLabel)} · ${l.qty.toLocaleString('en-US')}${h(l.unit)} × 정가 ${won(l.listAmount / l.qty)}</span></th><td data-label="정가">${won(l.listAmount)}</td>${benefit}${volume}<td class="is-final" data-label="적용 금액">${won(l.amount)}</td></tr>`;
+const dateText = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const infoRows = rows => rows.map(([label, value]) => `<div><dt>${h(label)}</dt><dd>${value ? h(value) : '-'}</dd></div>`).join('');
+
+function sheetLine(l, no, group, first) {
+  const numeric = typeof l.unitPrice === 'number';
+  const discounted = l.benefitAmount < 0 || l.volumeAmount < 0;
+  const price = numeric ? won(l.unitPrice) : h(l.priceText || '단가 확정');
+  const listNote = numeric && discounted ? `<small class="cq-dlist">정가 <s>${won(l.listAmount / l.qty)}</s></small>` : '';
+  const amount = typeof l.amount === 'number' ? won(l.amount) : h(l.amount);
+  const cuts = [];
+  if (l.benefitAmount < 0) cuts.push(`${l.type === 'PACKAGE' ? '패키지 혜택' : '혜택 할인'} ${cut(l.benefitAmount)}`);
+  if (l.volumeAmount < 0) cuts.push(`수량 할인 ${l.volumeRate}% (${l.volumeFrom.toLocaleString('en-US')}${l.unit} 이상) ${cut(l.volumeAmount)}`);
+  const cutNote = cuts.map(t => `<small class="cq-dcut">${h(t)}</small>`).join('');
+  const groupRow = first ? `<tr class="cq-dgroup"><th scope="rowgroup" colspan="8">${h(group.label)}</th></tr>` : '';
+  const category = first ? `<td class="cq-dcat" rowspan="${group.lines.length}">${h(group.label)}</td>` : '';
+  return `${groupRow}<tr class="cq-dline"><td class="cq-dno" data-label="번호">${no}</td>${category}<th scope="row">${h(l.title)}</th><td class="cq-dq" data-label="수량/개월수">${l.qty.toLocaleString('en-US')}${h(l.unit)}</td><td class="cq-dsym" aria-hidden="true">×</td><td class="cq-dp" data-label="단가">${price}${listNote}</td><td class="cq-dsym" aria-hidden="true">=</td><td class="cq-da" data-label="금액">${amount}${cutNote}</td></tr>`;
 }
 function detailMarkup(quote) {
   const d = quote.discount, t = quote.totals;
-  const plain = quote.lines.filter(l => !d.lines.includes(l));
+  let no = 0;
+  const sections = quote.sections.map(section => {
+    const body = section.groups.map(group => group.lines.map((l, i) => sheetLine(l, ++no, group, i === 0)).join('') + `<tr class="cq-dsub"><th scope="row" colspan="7">소계<span class="s-vh"> (${h(group.label)})</span></th><td class="cq-da" data-label="소계">${won(group.subtotal)}</td></tr>`).join('');
+    return `<section class="cq-dsec" aria-label="${h(section.title)}"><h3 class="cq-dtitle">${h(section.title)}</h3><div class="cq-dtable-wrap"><table class="cq-dtable"><caption class="s-vh">${h(section.title)} 견적 항목</caption><thead><tr><th scope="col">번호</th><th scope="col">분류</th><th scope="col">항목</th><th scope="col">수량/개월수</th><th aria-hidden="true"></th><th scope="col">단가</th><th aria-hidden="true"></th><th scope="col">금액 <small>(VAT 별도)</small></th></tr></thead><tbody>${body}</tbody></table></div></section>`;
+  }).join('');
+  const info = `<div class="cq-dinfo"><dl aria-label="견적 정보">${infoRows([['수신', state.customer], ['견적명', quote.title], ['견적 날짜', dateText()], ['유효 기간', VALIDITY]])}</dl><dl aria-label="공급자">${infoRows([['사업자등록번호', COMPANY.registration], ['상호명', COMPANY.name], ['대표자', COMPANY.ceo], ['담당자 이메일', COMPANY.email]])}</dl></div>`;
+  const band = `<dl class="cq-dband"><div><dt>최종 견적</dt><dd>${Math.round(t.supply).toLocaleString('en-US')}원 (VAT 미포함)</dd></div><div><dt>계약 기간</dt><dd>${quote.months}개월</dd></div></dl>`;
+  const discountRows = d.total < 0
+    ? `<div><dt>정가 합계</dt><dd>${won(d.list)}</dd></div>${d.benefit < 0 ? `<div class="is-cut"><dt>혜택 할인</dt><dd>${cut(d.benefit)}</dd></div>` : ''}${d.volume < 0 ? `<div class="is-cut"><dt>수량 할인</dt><dd>${cut(d.volume)}</dd></div>` : ''}`
+    : '';
+  const totals = `<dl class="cq-dtotals">${discountRows}<div class="is-sub"><dt>공급가액 <small>(VAT 별도)</small></dt><dd>${won(t.supply)}</dd></div><div><dt>부가세 (VAT) <small>10%</small></dt><dd>${won(t.vat)}</dd></div><div class="is-total"><dt>총액 <small>(VAT 포함)</small></dt><dd>${won(t.total)}</dd></div></dl>`;
   const nudges = quote.lines.filter(l => l.volumeNext && typeof l.amount === 'number');
-  const strip = `<dl class="cq-dstrip"><div><dt>정가 합계</dt><dd>${won(d.list)}</dd></div><div class="is-off"><dt>할인 합계</dt><dd>${d.total < 0 ? cut(d.total) : '없어요'}</dd></div><div><dt>공급가액 <small>(VAT 별도)</small></dt><dd>${won(t.supply)}</dd></div></dl>`;
-  const table = d.lines.length
-    ? `<section class="cq-dsec" aria-labelledby="dd-h"><h3 id="dd-h">할인이 들어간 항목 ${d.lines.length}개</h3><div class="cq-dtable-wrap"><table class="cq-dtable"><caption class="s-vh">항목별 정가와 할인, 적용 금액</caption><thead><tr><th scope="col">항목</th><th scope="col">정가</th><th scope="col">혜택 할인</th><th scope="col">수량 할인</th><th scope="col">적용 금액</th></tr></thead><tbody>${d.lines.map(detailRow).join('')}</tbody></table></div></section>`
-    : `<div class="s-alert" role="note">${ICON.info}<div><p class="s-alert-title">지금 견적에는 들어간 할인이 없어요</p><p class="s-alert-text">혜택이 붙은 서비스나, 수량·기간 할인 구간에 닿은 서비스가 생기면 여기에 항목별로 나와요.</p></div></div>`;
-  const totals = `<dl class="cq-dtotals"><div><dt>정가 합계</dt><dd>${won(d.list)}</dd></div><div class="is-cut"><dt>혜택 할인 합계</dt><dd>${d.benefit < 0 ? cut(d.benefit) : '-'}</dd></div><div class="is-cut"><dt>수량 할인 합계</dt><dd>${d.volume < 0 ? cut(d.volume) : '-'}</dd></div><div class="is-sub"><dt>공급가액 <small>(할인 후 · VAT 별도)</small></dt><dd>${won(t.supply)}</dd></div><div><dt>부가세 <small>10%</small></dt><dd>${won(t.vat)}</dd></div><div class="is-total"><dt>총액 <small>(VAT 포함)</small></dt><dd>${won(t.total)}</dd></div></dl>${t.hasSettlement ? '<p class="s-help">실비·성과 수수료처럼 “별도 정산”인 항목은 이 합계에 들어 있지 않아요.</p>' : ''}`;
   const more = nudges.length ? `<section class="cq-dmore" aria-labelledby="dm-h"><h3 id="dm-h">수량·기간을 늘리면 더 할인돼요</h3><ul>${nudges.map(l => `<li>${h(l.title)}: ${l.volumeNext.from.toLocaleString('en-US')}${h(l.unit)} 이상이면 ${l.volumeNext.rate}% 할인 <span class="cq-hint">(지금 ${l.qty.toLocaleString('en-US')}${h(l.unit)})</span></li>`).join('')}</ul></section>` : '';
-  const rest = plain.length ? `<details class="cq-dsec"><summary class="s-link">할인이 없는 항목 ${plain.length}개 보기</summary><ul class="cq-dplain">${plain.map(l => `<li><span>${h(l.title)}</span><span>${typeof l.amount === 'number' ? won(l.amount) : h(l.amount)}</span></li>`).join('')}</ul></details>` : '';
-  return `<div class="cq-modal-panel"><header class="cq-modal-head"><div><p class="cq-eyebrow">견적 세부내용</p><h2 id="modal-h" tabindex="-1">어디서 얼마가 빠지는지 보여 드려요</h2></div><button type="button" class="s-icon-button" data-close aria-label="닫기">${ICON.close}</button></header>
-    ${strip}${table}${more}${rest}${totals}
-    <div class="cq-detail-actions"><button type="button" class="s-button s-button-outline s-button-l" data-close>닫기</button></div></div>`;
+  const notes = `<section class="cq-dnotes" aria-labelledby="dn-h"><h3 id="dn-h">비고 및 특이사항</h3><div>${quoteNotes(quote).map(n => `<p>${h(n)}</p>`).join('')}</div></section>`;
+  const lead = d.total < 0 ? '엑셀 견적서와 같은 구성이에요. 할인된 항목에는 정가와 빠진 금액을 작게 덧붙였어요.' : '엑셀 견적서와 같은 구성이에요.';
+  return `<div class="cq-modal-panel"><header class="cq-modal-head"><div><p class="cq-eyebrow">견적 세부내용</p><h2 id="modal-h" tabindex="-1">견적서</h2></div><button type="button" class="s-icon-button" data-close aria-label="닫기">${ICON.close}</button></header>
+    <p class="cq-modal-lead">${lead}</p>
+    ${info}${band}${sections}${totals}${more}${notes}
+    <div class="cq-detail-actions"><p class="cq-detail-status" id="dl-status" role="status"></p><button type="button" class="s-button s-button-outline s-button-l" data-close>닫기</button><button type="button" class="s-button s-button-accent s-button-l" data-action="download" data-key="dl-download">엑셀 내려받기</button></div></div>`;
 }
 
 // ───────── 창 (<dialog>) 하나를 두 화면이 나눠 써요 ─────────
@@ -347,6 +372,7 @@ function ensureModal() {
     const button = event.target.closest('button');
     if (!button) return;
     if ('close' in button.dataset) return modalEl.close();
+    if (button.dataset.action === 'download') { if (download()) { const status = modalEl.querySelector('#dl-status'); if (status) status.textContent = '엑셀 견적서를 내려받았어요.'; } return; }
     if (button.dataset.cmpPlatform) { compare.platform = button.dataset.cmpPlatform; return openCompare({keep: true}); }
     if (button.dataset.upgrade) {
       const [id, tier] = splitPair(button.dataset.upgrade);
@@ -415,12 +441,13 @@ function go(phase) {
 }
 function download() {
   const quote = core.buildQuote(catalog, state);
-  if (!quote.lines.length) return;
+  if (!quote.lines.length) return false;
   const url = URL.createObjectURL(new Blob([buildQuoteXlsx(quote, {customer: state.customer})], {type: XLSX_MIME}));
   const link = document.createElement('a');
   link.href = url; link.download = core.quoteFileName(); document.body.append(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
-  showToast('엑셀 견적서를 내려받았어요.', true);
+  if (!modalEl?.open) showToast('엑셀 견적서를 내려받았어요.', true);
+  return true;
 }
 const splitPair = value => { const i = value.indexOf(':'); return [value.slice(0, i), value.slice(i + 1)]; };
 
@@ -452,7 +479,6 @@ function onClick(event) {
   if (data.action === 'compare') return openCompare();
   if (data.action === 'details') return openDetails();
   if (data.action === 'pick-reset') { Object.assign(pick, {query: '', platform: 'all'}); const q = document.getElementById('pick-q'); if (q) q.value = ''; refreshPick(); return q?.focus(); }
-  if (data.action === 'download') return download();
   if (data.action === 'restart') { quoted = false; notice = null; Object.assign(pick, {open: false, query: '', platform: 'all', sort: 'default'}); state = core.newState(); pendingFocus = 'heading'; return render(); }
 }
 app.addEventListener('click', onClick);
