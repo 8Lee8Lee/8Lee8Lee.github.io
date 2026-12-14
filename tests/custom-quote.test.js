@@ -478,6 +478,35 @@ test('수량 할인: 닿은 가장 높은 구간 하나만, 줄 전체 수량에
   assert.equal(lineOf(core.buildQuote(catalog, state), 'S-SD-EDIT').volumeRate, 0, '규칙이 없으면 할인도 없어요');
 });
 
+test('다음 할인 구간 안내: 몇 개 더 담으면 얼마가 할인되는지 계산한다 (서비스·패키지 모두)', () => {
+  const rules = withRules(['S-SD-EDIT', 40, 5], ['S-SD-EDIT', 100, 10]);
+  let state = core.setQuantity(proState(), 'COMMON', 'S-SD-EDIT', 20);
+  let line = lineOf(core.buildQuote(rules, state), 'S-SD-EDIT');
+  assert.deepEqual(line.volumeNudge, {add: 20, target: 40, rate: 5, saving: (200000 - 190000) * 40}, '20개 더 담으면 5%, 40개 × 1만원 = 40만원');
+  state = core.setQuantity(state, 'COMMON', 'S-SD-EDIT', 40);
+  line = lineOf(core.buildQuote(rules, state), 'S-SD-EDIT');
+  assert.deepEqual(line.volumeNudge, {add: 60, target: 100, rate: 10, saving: (200000 - 180000) * 100}, '이미 5%여도 다음 구간(10%)을 안내해요');
+  assert.equal(lineOf(core.buildQuote(rules, core.setQuantity(state, 'COMMON', 'S-SD-EDIT', 100)), 'S-SD-EDIT').volumeNudge, null, '마지막 구간이면 안내가 없어요');
+
+  // 구간 시작 수량이 한 칸(최소 단위) 사이에 걸리면 닿을 수 있는 다음 칸으로 안내해요
+  const odd = lineOf(core.buildQuote(withRules(['S-SD-EDIT', 50, 5]), core.setQuantity(proState(), 'COMMON', 'S-SD-EDIT', 20)), 'S-SD-EDIT');
+  assert.deepEqual([odd.volumeNudge.target, odd.volumeNudge.add], [60, 40]);
+
+  // 패키지(월 항목)도 똑같이: 6개월 → 12개월
+  const pkg = lineOf(core.buildQuote(withRules(['P-AMZ-OPS', 12, 10]), proState()), 'P-AMZ-OPS');
+  assert.equal(pkg.type, 'PACKAGE'); assert.equal(pkg.volumeRate, 0);
+  assert.deepEqual(pkg.volumeNudge, {add: 6, target: 12, rate: 10, saving: (pkg.unitPrice - Math.round(pkg.unitPrice * 0.9)) * 12});
+  assert.ok(pkg.volumeNudge.saving > 0);
+
+  // 늘릴 수 없는 고정 줄·금액이 정해지지 않은 줄에는 안내하지 않아요 (다음 구간 정보는 그대로 있어요)
+  const fixed = pick(withPlatforms('AMZ'), 'AMZ', PATHS.Starter2);
+  const locked = lineOf(core.buildQuote(withRules(['P-AMZ-OPS', 12, 10]), fixed), 'P-AMZ-OPS');
+  assert.ok(locked.locked && locked.volumeNext); assert.equal(locked.volumeNudge, null);
+  assert.equal(lineOf(core.buildQuote(withRules(['S-AMZ-FEE', 12, 10]), proState()), 'S-AMZ-FEE').volumeNudge, null);
+  assert.equal(core.volumeNudge({min: 20, step: 20}, 200000, 20, {from: 40000, rate: 5}), null, '9,999 위로는 담을 수 없어요');
+  assert.equal(core.volumeNudge({min: 1, step: 1}, 1, 1, {from: 2, rate: 5}), null, '깎이는 금액이 0원이면 안내하지 않아요');
+});
+
 test('패키지 줄에는 들어 있는 서비스(이름·수량)가 붙고, 정가 합계는 적용 합계와 따로 계산된다', () => {
   const quote = core.buildQuote(catalog, proState());
   const line = lineOf(quote, 'P-AMZ-OPS'), thumb = catalog.services.find(s => s.id === 'S-AMZ-THUMB');

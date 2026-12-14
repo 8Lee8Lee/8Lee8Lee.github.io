@@ -130,6 +130,12 @@ function diagnoseMarkup() {
 }
 
 // ───────── 3. 견적 ─────────
+// 다음 할인 구간 안내 문구: “20개 더 담으면 5% 수량 할인이 적용돼 ₩3,000,000이 할인돼요”
+function nudgeText(line) {
+  const n = line.volumeNudge, verb = line.billing === 'MONTHLY' || line.billing === 'PERFORMANCE' ? '더 계약하면' : '더 담으면';
+  return `<strong>${n.add.toLocaleString('en-US')}${h(line.unit)}</strong> ${verb} ${n.rate}% 수량 할인이 적용돼 <strong class="cq-nudge-save">${won(n.saving)}</strong>이 할인돼요`;
+}
+
 function lineRow(line) {
   const price = typeof line.unitPrice === 'number' ? `${won(line.unitPrice)}${line.billing === 'MONTHLY' ? ' / 월' : ''}` : line.priceText || '단가 확정';
   const isNumber = typeof line.amount === 'number';
@@ -138,14 +144,14 @@ function lineRow(line) {
   if (line.skuLinked) notes.push(`SKU ${state.sku}개 기준`);
   if (line.monthlyMinimum) notes.push(`월 최소 ${line.monthlyMinimum}`);
   if (line.step > 1) notes.push(`${line.step}${line.unit}씩 늘고 줄어요`);
-  if (line.volumeNext) notes.push(`${line.volumeNext.from.toLocaleString('en-US')}${line.unit} 이상 ${line.volumeNext.rate}% 할인`);
+  if (line.volumeNext && !line.volumeNudge) notes.push(`${line.volumeNext.from.toLocaleString('en-US')}${line.unit} 이상 ${line.volumeNext.rate}% 할인`);
   const quantity = line.locked
     ? `<span class="s-qty-static">${line.qty.toLocaleString('en-US')}${h(line.unit)}</span>`
     : `${numberField({id: `qty-${h(line.itemId)}`, key: `qty-${h(line.itemId)}`, value: line.qty, min: line.min, max: 9999, step: line.step, unit: line.unit, label: `${line.title} 수량`, attrs, compact: true, hideLabel: true})}${line.overridden ? `<button type="button" class="s-link s-reset" data-reset="${line.owner}:${h(line.itemId)}" data-key="reset-${h(line.itemId)}">기본 수량으로</button>` : ''}`;
   const action = line.locked
     ? `<span class="s-fixed">${ICON.lock}고정</span>`
     : `<button type="button" class="s-button s-button-outline s-button-s" data-remove="${line.owner}:${h(line.itemId)}" data-key="remove-${h(line.itemId)}" aria-label="${h(line.title)} 빼기">빼기</button>`;
-  return `<tr><th scope="row">${h(line.title)}<span class="s-meta">${h(notes.filter(Boolean).join(' · '))}${line.added ? badge('추가', 'info') : ''}${line.volumeRate ? badge(`수량 할인 ${line.volumeRate}%`, 'positive') : ''}</span></th><td data-label="수량">${quantity}</td><td class="num" data-label="단가">${h(price)}</td><td class="num" data-label="금액">${isNumber ? `<strong>${won(line.amount)}</strong>` : `<span class="s-amount-text">${h(line.amount)}</span>`}</td><td class="s-act">${action}</td></tr>`;
+  return `<tr><th scope="row">${h(line.title)}<span class="s-meta">${h(notes.filter(Boolean).join(' · '))}${line.added ? badge('추가', 'info') : ''}${line.volumeRate ? badge(`수량 할인 ${line.volumeRate}%`, 'positive') : ''}</span>${line.volumeNudge ? `<span class="cq-nudge">${nudgeText(line)}</span>` : ''}</th><td data-label="수량">${quantity}</td><td class="num" data-label="단가">${h(price)}</td><td class="num" data-label="금액">${isNumber ? `<strong>${won(line.amount)}</strong>` : `<span class="s-amount-text">${h(line.amount)}</span>`}</td><td class="s-act">${action}</td></tr>`;
 }
 
 function groupMarkup(group, index, sectionIndex) {
@@ -358,7 +364,7 @@ function detailMarkup(quote) {
     : '';
   const totals = `<dl class="cq-dtotals">${discountRows}<div class="is-sub"><dt>공급가액 <small>(VAT 별도)</small></dt><dd>${won(t.supply)}</dd></div><div><dt>부가세 (VAT) <small>10%</small></dt><dd>${won(t.vat)}</dd></div><div class="is-total"><dt>총액 <small>(VAT 포함)</small></dt><dd>${won(t.total)}</dd></div></dl>`;
   const nudges = quote.lines.filter(l => l.volumeNext && typeof l.amount === 'number');
-  const more = nudges.length ? `<section class="cq-dmore" aria-labelledby="dm-h"><h3 id="dm-h">수량·기간을 늘리면 더 할인돼요</h3><ul>${nudges.map(l => `<li>${h(l.title)}: ${l.volumeNext.from.toLocaleString('en-US')}${h(l.unit)} 이상이면 ${l.volumeNext.rate}% 할인 <span class="cq-hint">(지금 ${l.qty.toLocaleString('en-US')}${h(l.unit)})</span></li>`).join('')}</ul></section>` : '';
+  const more = nudges.length ? `<section class="cq-dmore" aria-labelledby="dm-h"><h3 id="dm-h">수량·기간을 늘리면 더 할인돼요</h3><ul>${nudges.map(l => `<li>${h(l.title)}: ${l.volumeNudge ? nudgeText(l) : `${l.volumeNext.from.toLocaleString('en-US')}${h(l.unit)} 이상이면 ${l.volumeNext.rate}% 할인`} <span class="cq-hint">(지금 ${l.qty.toLocaleString('en-US')}${h(l.unit)})</span></li>`).join('')}</ul></section>` : '';
   const notes = `<section class="cq-dnotes" aria-labelledby="dn-h"><h3 id="dn-h">비고 및 특이사항</h3><div>${quoteNotes(quote).map(n => `<p>${h(n)}</p>`).join('')}</div></section>`;
   const lead = [d.total < 0 ? '정가에서 혜택 할인이 빠진 최종 금액이에요. 빨간 글씨가 할인된 금액이고, 할인된 항목에는 정가와 빠진 금액을 작게 덧붙였어요.' : '엑셀 견적서와 같은 구성이에요.', quote.lines.some(l => l.includes?.length) ? '패키지 아래에는 들어 있는 서비스를 적었어요.' : ''].filter(Boolean).join(' ');
   return `<div class="cq-modal-panel"><header class="cq-modal-head"><div><p class="cq-eyebrow">견적 세부내용</p><h2 id="modal-h" tabindex="-1">견적서</h2></div><button type="button" class="s-icon-button" data-close aria-label="닫기">${ICON.close}</button></header>

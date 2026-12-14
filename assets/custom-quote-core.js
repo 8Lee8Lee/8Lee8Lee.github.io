@@ -258,6 +258,16 @@ export function volumeFor(catalog, itemId, qty) {
   return {hit, next};
 }
 
+// “이만큼 더 담으면 다음 할인 구간이에요” 안내. 늘릴 수 있는 줄(고정 아님)·금액이 정해진 줄에만 만들어요.
+// target = 다음 구간에 닿는 가장 작은 수량(최소 단위 칸에 맞춰요), saving = 그 수량에서 수량 할인으로 빠지는 총 금액(줄 전체 수량 기준).
+export function volumeNudge(rule, netUnit, qty, next) {
+  if (!next || !netUnit || !(qty > 0)) return null;
+  const target = Math.max(rule.min, Math.ceil(next.from / rule.step) * rule.step);
+  if (target > 9999 || target <= qty) return null;
+  const saving = (netUnit - Math.round(netUnit * (100 - next.rate) / 100)) * target;
+  return saving > 0 ? {add: target - qty, target, rate: next.rate, saving} : null;
+}
+
 function packageIncludes(catalog, item) {
   return (item.components || []).flatMap(k => { const service = catalog.services.find(s => s.id === k.serviceId); return service ? [{title: service.title, quantity: k.quantity}] : []; });
 }
@@ -292,6 +302,7 @@ function makeLine(catalog, state, item, {pricing, tierQty, owner, ownerTier, edi
     benefitAmount, volumeAmount, listAmount: numeric ? amount - benefitAmount - volumeAmount : null,
     volumeRate: hit?.rate ?? 0, volumeFrom: hit?.from ?? null, volumeNote: hit?.note ?? '',
     volumeNext: next ? {from: next.from, rate: next.rate, note: next.note || ''} : null,
+    volumeNudge: numeric && !locked ? volumeNudge(rule, netUnit, qty, next) : null,
   };
 }
 
