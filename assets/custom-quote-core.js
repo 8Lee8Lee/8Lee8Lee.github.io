@@ -1,6 +1,6 @@
 // 맞춤 견적 — 질문 → 플랫폼별 티어 판정 → 견적 계산. 화면(DOM)과 무관한 순수 로직입니다.
 // 목업 단계: 실제 개발 시 이 파일의 규칙(질문 흐름, 티어 판정, 수량 계산)만 서버/앱으로 옮기면 됩니다.
-import {BILLING_LABELS, CATEGORY_LABELS, categoryCode, tierText} from './catalog.js';
+import {BILLING_LABELS, CATEGORY_LABELS, categoryCode, tierText, isSkuLinked} from './catalog.js';
 export {CATEGORY_LABELS, categoryCode}; // 분류 코드 ↔ 한글 이름 규칙은 catalog.js 에 있어요 (견적 안내 페이지와 공유)
 
 export const PLATFORMS = [
@@ -198,7 +198,6 @@ export const resetQuantity = (state, owner, itemId) => withEdits(state, owner, e
 
 // ───────── 3. 견적 계산 ─────────
 // SKU 숫자를 따라 움직이는 항목. TODO: SERVICE 시트에 'SKU 연동(0/1)' 열을 두면 이 패턴 대신 시트 값을 쓰면 됩니다.
-const SKU_LINKED = /SKU|ThumbNail\s*디자인|A\+\s*Contents\s*디자인/i;
 // 최소 단위: "20", "20건", "20 개" 처럼 숫자로 시작하는 글자예요. 숫자는 수량이 한 번에 움직이는 크기(20 → 40 → 60), 뒤 글자는 단위 이름이에요.
 export function parseMinimum(value) {
   const match = String(value ?? '').normalize('NFKC').trim().match(/^(\d[\d,]*)\s*([^\d\s.].*)?$/);
@@ -217,11 +216,17 @@ export function quantityRule(item, state) {
   }
   if (item.billing === 'PER_UNIT') {
     const unit = minimum || 1;
-    if (SKU_LINKED.test(`${item.title} ${item.description}`)) return {...base, unit: 'SKU', min: unit, step: unit, defaultQty: Math.max(unit, Math.ceil(state.sku / unit) * unit), skuLinked: true};
+    if (isSkuLinked(item)) return {...base, unit: 'SKU', min: unit, step: unit, defaultQty: Math.max(unit, Math.ceil(state.sku / unit) * unit), skuLinked: true};
     return {...base, unit: parsed?.label || '단위', min: unit, step: unit, defaultQty: unit};
   }
   if (item.billing === 'ONE_TIME') { const unit = minimum || 1; return {...base, unit: parsed?.label || '회', min: unit, step: unit, defaultQty: unit}; }
   return {...base, defaultQty: 1};
+}
+// 티어가 제안하는 개수 (TIER 칸의 숫자). 1 이하 = 기본 수량(최소 단위), 2 이상 = 그 개수 (최소 단위 칸에 맞춰요, 최소 단위보다 작으면 최소 단위).
+// 개월수(월 정액·성과 수수료)와 SKU 연동 항목은 개수가 아니라 계약 기간·SKU 수를 따라요.
+export function offeredQuantity(rule, item, tierQty) {
+  if (!(tierQty > 1) || rule.skuLinked || item.billing === 'MONTHLY' || item.billing === 'PERFORMANCE') return rule.defaultQty;
+  return snapQuantity(rule, tierQty);
 }
 export function snapQuantity(rule, value) {
   const n = Number(value);
@@ -278,7 +283,7 @@ function makeLine(catalog, state, item, {pricing, tierQty, owner, ownerTier, edi
   const rule = quantityRule(item, state);
   const locked = !isEditableTier(ownerTier);
   const override = locked ? undefined : edits.qty?.[item.id];
-  const defaultQty = rule.defaultQty * (tierQty > 1 ? tierQty : 1);
+  const defaultQty = offeredQuantity(rule, item, tierQty);
   const qty = override === undefined ? defaultQty : snapQuantity(rule, override);
   // 혜택으로 이미 0원이 된 항목은 더 깎을 금액이 없으니 수량 할인 배지·안내도 붙이지 않아요.
   const {hit, next} = !netUnit ? {hit: null, next: null} : volumeFor(catalog, item.id, qty);

@@ -478,6 +478,32 @@ test('수량 할인: 닿은 가장 높은 구간 하나만, 줄 전체 수량에
   assert.equal(lineOf(core.buildQuote(catalog, state), 'S-SD-EDIT').volumeRate, 0, '규칙이 없으면 할인도 없어요');
 });
 
+test('TIER 칸의 숫자는 티어가 제안하는 개수: 2 이상이면 그 개수가 기본 수량이 되고, 개월·SKU 항목은 따르지 않는다', () => {
+  const counts = {'S-SD-EDIT': [60, 40, 20, 0, 0], 'S-SD-COST': [3, 0, 0, 0, 0], 'P-AMZ-OPS': [3, 1, 1, 0, 0], 'S-AMZ-THUMB': [4, 0, 1, 1, 0]};
+  const cat = {...catalog, assignments: catalog.assignments.map(a => (counts[a.itemId] ? {...a, quantities: counts[a.itemId]} : a))};
+  const master = Object.fromEntries(core.buildQuote(cat, pick(withPlatforms('AMZ'), 'AMZ', PATHS.Master)).lines.map(l => [l.itemId, l]));
+  assert.equal(master['S-SD-EDIT'].qty, 60, '단위당: 최소 단위 20 칸에 맞는 60 그대로');
+  assert.equal(master['S-SD-EDIT'].defaultQty, 60); assert.equal(master['S-SD-EDIT'].overridden, false);
+  assert.equal(master['S-SD-COST'].qty, 3, '실비 항목도 개수 그대로');
+  assert.equal(master['P-AMZ-OPS'].qty, 6, '월 정액은 개수가 아니라 계약 개월수');
+  assert.equal(master['S-AMZ-THUMB'].qty, 3, 'SKU 연동은 개수가 아니라 SKU 개수 (기본 SKU 3)');
+  // Pro: 40, Starter: 20 (고정 티어는 그 개수로 잠겨요)
+  const pro = lineOf(core.buildQuote(cat, proState()), 'S-SD-EDIT');
+  assert.equal(pro.qty, 40); assert.equal(pro.locked, false);
+  const starter = lineOf(core.buildQuote(cat, pick(withPlatforms('AMZ'), 'AMZ', PATHS.Starter2)), 'S-SD-EDIT');
+  assert.equal(starter.qty, 20); assert.equal(starter.locked, true);
+  // 1 = 기본 수량(최소 단위), 최소 단위 사이 값은 가까운 칸으로, 최소 단위보다 작으면 최소 단위로
+  const one = lineOf(core.buildQuote(catalog, proState()), 'S-SD-EDIT');
+  assert.equal(one.qty, 20, '기존처럼 1 = 기본 수량');
+  const odd = {...catalog, assignments: catalog.assignments.map(a => (a.itemId === 'S-SD-EDIT' ? {...a, quantities: [1, 30, 1, 0, 0]} : a))};
+  assert.equal(lineOf(core.buildQuote(odd, proState()), 'S-SD-EDIT').qty, 40, '30은 20칸에 맞춰 40');
+  // 직접 바꾼 수량은 개수 기본값 위에서 '기본 수량으로' 되돌릴 수 있어요
+  const edited = core.setQuantity(proState(), 'COMMON', 'S-SD-EDIT', 80);
+  const back = lineOf(core.buildQuote(cat, edited), 'S-SD-EDIT');
+  assert.deepEqual([back.qty, back.defaultQty, back.overridden], [80, 40, true]);
+  assert.equal(lineOf(core.buildQuote(cat, core.resetQuantity(edited, 'COMMON', 'S-SD-EDIT')), 'S-SD-EDIT').qty, 40);
+});
+
 test('다음 할인 구간 안내: 몇 개 더 담으면 얼마가 할인되는지 계산한다 (서비스·패키지 모두)', () => {
   const rules = withRules(['S-SD-EDIT', 40, 5], ['S-SD-EDIT', 100, 10]);
   let state = core.setQuantity(proState(), 'COMMON', 'S-SD-EDIT', 20);

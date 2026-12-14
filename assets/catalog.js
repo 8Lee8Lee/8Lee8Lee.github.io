@@ -6,6 +6,9 @@ export const SHEETS = [
   {name: '[M]TIER', gid: '1544907718'},
   {name: 'TIER', gid: '2081202777'},
 ];
+// SKU 개수를 따라가는 항목(이름 패턴). 수량이 SKU 수로 정해져서 TIER 칸에 개수를 따로 쓸 수 없어요.
+export const SKU_LINKED = /SKU|ThumbNail\s*디자인|A\+\s*Contents\s*디자인/i;
+export const isSkuLinked = item => item.billing === 'PER_UNIT' && SKU_LINKED.test(`${item.title} ${item.description}`);
 export const DISCOUNT_SHEET = 'DISCOUNT'; // 선택 탭: 수량·기간이 늘수록 더 해 주는 할인 (없어도 견적은 동작해요)
 export const BILLING_LABELS = {ONE_TIME: '일회성', MONTHLY: '월 정액', PER_UNIT: '단위당', PERFORMANCE: '성과 수수료', AT_COST: '실비', CUSTOM: '별도 협의'};
 const text = value => String(value ?? '').trim();
@@ -226,7 +229,13 @@ export function buildCatalog(source, updatedAt = new Date().toISOString()) {
       if (pricing.price !== item.price || pricing.priceText !== item.priceText) throw Error(`${item.title}: [M]PACKAGE 와 TIER 의 패키지 단가가 서로 달라요`);
       Object.assign(item, pricing);
     }
-    assignments.push({itemId: id, ...pricing, quantities: tiers.map(tier => quantity(tr.get(row, tier.name), tier.name))});
+    // TIER 칸의 숫자 = 그 티어가 제안하는 개수 (0·빈칸 = 없음, 1 = 기본 수량, 2 이상 = 그 개수). 개월수·SKU 수를 따르는 항목은 0 또는 1만 쓸 수 있어요.
+    const quantities = tiers.map(tier => quantity(tr.get(row, tier.name), tier.name));
+    if (quantities.some(q => q > 1)) {
+      if (item.billing === 'MONTHLY' || item.billing === 'PERFORMANCE') throw Error(`${item.title}: 월 정액·성과 수수료 항목은 TIER에 0 또는 1만 쓸 수 있어요 (수량은 계약 기간을 따라요)`);
+      if (isSkuLinked(item)) throw Error(`${item.title}: SKU 연동 항목은 TIER에 0 또는 1만 쓸 수 있어요 (수량은 SKU 개수를 따라요)`);
+    }
+    assignments.push({itemId: id, ...pricing, quantities});
   }
   if (packages.some(p => !assignments.some(a => a.itemId === p.id))) throw Error('TIER에서 활성 패키지 행이 누락되었습니다');
   const volumeRules = parseVolumeRules(source[DISCOUNT_SHEET], all);

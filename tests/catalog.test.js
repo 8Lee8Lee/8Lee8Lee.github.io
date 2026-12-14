@@ -78,9 +78,27 @@ test('tier inheritance follows packages, without adding duplicate direct quantit
 
 test('relationship quantities are preserved, not silently reduced to binary', () => {
   const src = fixture(); src.PACKAGE[1][13] = 2; src.TIER[1][12] = -4000000; src.TIER[1][14] = 3;
+  for (const t of [src['[M]PACKAGE'][1], src.PACKAGE[1], src.TIER[1]]) t[8] = 'ONE_TIME'; // 개수를 쓸 수 있는 일회성 패키지
   const c = buildCatalog(src);
   assert.equal(c.packages[0].netPrice, 6000000);
   assert.equal(tierMembership(c, S1, T1).via[0].quantity, 6);
+});
+
+test('TIER 칸의 숫자는 그 티어가 제안하는 개수다. 월 정액·성과 수수료·SKU 연동 항목은 0 또는 1만 쓸 수 있다', () => {
+  // 일회성·단위당 항목은 개수를 그대로 받는다
+  let src = fixture(); src.TIER[2][14] = 40; // 서비스 A (일회성) 를 Master 티어에 40개
+  assert.equal(buildCatalog(src).assignments.find(a => a.itemId === S1).quantities[0], 40);
+  // 월 정액 패키지·성과 수수료 항목은 개수가 아니라 계약 기간을 따르므로 2 이상이면 막는다
+  src = fixture(); src.TIER[1][14] = 3;
+  assert.throws(() => buildCatalog(src), /월 정액·성과 수수료 항목은 TIER에 0 또는 1만/);
+  src = fixture(); src.TIER[3][14] = 2; // 성공 수수료 (PERFORMANCE)
+  assert.throws(() => buildCatalog(src), /월 정액·성과 수수료 항목은 TIER에 0 또는 1만/);
+  // SKU 연동 항목
+  src = fixture(); src.SERVICE[1][6] = 'ThumbNail 디자인'; src.PACKAGE[1][6] = 'ThumbNail 디자인'; src.TIER[2][6] = 'ThumbNail 디자인';
+  for (const t of [src.SERVICE[1], src.PACKAGE[1], src.TIER[2]]) t[8] = 'PER_UNIT';
+  src.TIER[2][14] = 5;
+  assert.throws(() => buildCatalog(src), /SKU 연동 항목은 TIER에 0 또는 1만/);
+  src.TIER[2][14] = 1; assert.ok(buildCatalog(src));
 });
 
 test('the same number in different categories is allowed when codes differ', () => {
