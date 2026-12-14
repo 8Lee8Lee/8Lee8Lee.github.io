@@ -13,7 +13,8 @@ export const COMMON_CATEGORIES = ['ST', 'CT', 'SD', 'ETC']; // 어느 플랫폼�
 export const TIER_ORDER = ['Beginner', 'Starter', 'Pro', 'Master']; // 낮은 단계 → 높은 단계. Option 은 티어가 아니라 제외.
 export const FIXED_TIERS = ['Beginner', 'Starter']; // 구성 고정 (수정·추가 불가)
 export const VAT_RATE = 0.1;
-export const LIMITS = {sku: {min: 1, max: 999}, months: {min: 1, max: 36}};
+// 계약 기간은 6개월 단위(6·12·18…)로만 움직여요. 월 정액·성과 수수료 줄의 개월수도 같은 단위예요.
+export const LIMITS = {sku: {min: 1, max: 999}, months: {min: 6, max: 36, step: 6}};
 export const DEFAULTS = {sku: 3, months: 6};
 
 // 견적 계산에서는 모르는 분류를 '기타'로 묶어요 (catalog.js 의 categoryCode 기본값).
@@ -178,7 +179,11 @@ export function clampInt(value, {min, max}) {
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min;
 }
 export const setSku = (state, value) => ({...state, sku: clampInt(value, LIMITS.sku)});
-export const setMonths = (state, value) => ({...state, months: clampInt(value, LIMITS.months)});
+export function snapMonths(value) {
+  const {min, max, step} = LIMITS.months, n = Number(value);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n / step) * step)) : min;
+}
+export const setMonths = (state, value) => ({...state, months: snapMonths(value)});
 
 function editsOf(state, owner) { return {removed: [], added: [], qty: {}, ...(state.edits?.[owner] || {})}; }
 function withEdits(state, owner, change) {
@@ -212,7 +217,7 @@ export function quantityRule(item, state) {
   const base = {billing: item.billing, unit: '', min: 1, step: 1};
   if (item.billing === 'MONTHLY' || item.billing === 'PERFORMANCE') {
     // 월 항목은 “계약 개월수”를 따릅니다. 최소 단위가 적힌 월 항목(예: 30)은 월 최소 제공량 안내로만 쓰고 개월수와는 섞지 않습니다.
-    return {...base, unit: '개월', defaultQty: state.months, monthlyMinimum: item.billing === 'MONTHLY' && minimum > 1 ? minimum : null};
+    return {...base, unit: '개월', min: LIMITS.months.step, step: LIMITS.months.step, defaultQty: state.months, monthlyMinimum: item.billing === 'MONTHLY' && minimum > 1 ? minimum : null};
   }
   if (item.billing === 'PER_UNIT') {
     const unit = minimum || 1;
@@ -308,6 +313,7 @@ function makeLine(catalog, state, item, {pricing, tierQty, owner, ownerTier, edi
     volumeRate: hit?.rate ?? 0, volumeFrom: hit?.from ?? null, volumeNote: hit?.note ?? '',
     volumeNext: next ? {from: next.from, rate: next.rate, note: next.note || ''} : null,
     volumeNudge: numeric && !locked ? volumeNudge(rule, netUnit, qty, next) : null,
+    volumeTop: numeric && !!hit && !next, // 가장 높은 수량 할인 구간에 닿았어요 (왕관 안내)
   };
 }
 
@@ -373,7 +379,9 @@ export function buildQuote(catalog, state) {
     title: section.title,
     groups: section.categories.map(category => {
       const groupLines = lines.filter(l => l.category === category);
-      return {category, label: CATEGORY_LABELS[category], lines: groupLines, subtotal: groupLines.reduce((sum, l) => sum + (typeof l.amount === 'number' ? l.amount : 0), 0)};
+      const total = field => groupLines.reduce((sum, l) => sum + (typeof l.amount === 'number' ? l[field] : 0), 0);
+      // subtotal = 할인이 적용된 소계, listSubtotal = 정가 소계 (견적 확인 화면은 정가, 견적 세부내용은 적용 금액)
+      return {category, label: CATEGORY_LABELS[category], lines: groupLines, subtotal: total('amount'), listSubtotal: total('listAmount')};
     }).filter(group => group.lines.length),
   })).filter(section => section.groups.length);
   const supply = lines.reduce((sum, l) => sum + (typeof l.amount === 'number' ? l.amount : 0), 0);

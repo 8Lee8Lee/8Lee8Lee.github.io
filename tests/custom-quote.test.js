@@ -153,12 +153,12 @@ test('quantities follow 계약 기간, SKU and 최소 단위', () => {
 test('Pro and Master allow per-service quantity (snapped to 최소 단위), removing and adding; Starter and Beginner are fixed', () => {
   let state = pick(withPlatforms('AMZ'), 'AMZ', PATHS.Pro);
   state = core.setQuantity(state, 'AMZ', 'S-SD-EDIT', 45); // 20 단위로 맞춰져 40
-  state = core.setQuantity(state, 'AMZ', 'P-AMZ-OPS', 3);
+  state = core.setQuantity(state, 'AMZ', 'P-AMZ-OPS', 12);
   state = core.removeLine(state, 'AMZ', 'S-AMZ-FEE');
   state = core.addLine(state, 'AMZ', 'S-AMZ-ADD');
   let quote = core.buildQuote(catalog, state);
   const lines = Object.fromEntries(quote.lines.map(l => [l.itemId, l]));
-  assert.equal(lines['P-AMZ-OPS'].qty, 3);
+  assert.equal(lines['P-AMZ-OPS'].qty, 12);
   assert.equal(lines['P-AMZ-OPS'].overridden, true);
   assert.equal(lines['S-SD-EDIT'].owner, 'COMMON');
   assert.equal(lines['S-SD-EDIT'].qty, 20, '공통 항목은 COMMON 소유라 AMZ 쪽 수정과 분리됨');
@@ -178,12 +178,12 @@ test('Pro and Master allow per-service quantity (snapped to 최소 단위), remo
   assert.ok(quote.lines.some(l => l.itemId === 'S-AMZ-FEE') && !quote.lines.some(l => l.itemId === 'S-AMZ-ADD'));
   assert.deepEqual(core.addableItems(catalog, edited, quote), []);
   // 고정 티어에서도 상단 SKU·개월 입력은 반영됨
-  assert.equal(core.buildQuote(catalog, core.setMonths(edited, 10)).lines.find(l => l.itemId === 'P-AMZ-OPS').qty, 10);
+  assert.equal(core.buildQuote(catalog, core.setMonths(edited, 12)).lines.find(l => l.itemId === 'P-AMZ-OPS').qty, 12);
 });
 
 test('edits made at one tier are discarded when the platform\'s tier changes', () => {
   let state = pick(withPlatforms('AMZ'), 'AMZ', PATHS.Pro);
-  state = core.removeLine(core.setQuantity(state, 'AMZ', 'P-AMZ-OPS', 3), 'AMZ', 'S-AMZ-FEE');
+  state = core.removeLine(core.setQuantity(state, 'AMZ', 'P-AMZ-OPS', 12), 'AMZ', 'S-AMZ-FEE');
   state = core.setAnswer(state, 'AMZ', 'q5', true); // Pro → Master
   assert.equal(state.edits.AMZ, undefined);
   assert.equal(core.buildQuote(catalog, state).lines.find(l => l.itemId === 'P-AMZ-OPS').qty, 6);
@@ -258,7 +258,7 @@ test('zip is a valid store-only archive with correct CRCs', () => {
 test('quote workbook follows the Master template: fixed header block, variable body, totals below', () => {
   let state = pick(withPlatforms('AMZ', 'SHP'), 'AMZ', PATHS.Pro);
   state = core.setMonths(pick(state, 'SHP', PATHS.Master), 6);
-  state = core.setQuantity(state, 'AMZ', 'P-AMZ-OPS', 3);
+  state = core.setQuantity(state, 'AMZ', 'P-AMZ-OPS', 12);
   const quote = core.buildQuote(catalog, state);
   const files = readZip(buildQuoteXlsx(quote, {date: new Date(2026, 11, 10), customer: '테스트 브랜드'}));
   assert.deepEqual(Object.keys(files).sort(), ['[Content_Types].xml', '_rels/.rels', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml', 'xl/workbook.xml', 'xl/worksheets/sheet1.xml']);
@@ -276,11 +276,11 @@ test('quote workbook follows the Master template: fixed header block, variable b
   assert.match(cell(sheet, `L${totalRow}`), new RegExp(`<f>SUM\\(L${supplyRow}:L${vatRow}\\)</f>`));
   assert.match(cell(sheet, `J${vatRow}`), /<v>0\.1<\/v>/);
   assert.match(sheet, /월 항목의 기간은 견적 상단의 계약 개월수와 연동/);
-  // 개월수에 맞춘 줄은 C12 와 연결되고, 직접 바꾼 줄(3)은 숫자로 남음
+  // 개월수에 맞춘 줄은 C12 와 연결되고, 직접 바꾼 줄(12)은 숫자로 남음
   assert.match(sheet, /<f>\$C\$12<\/f>/);
   const packRow = quote.lines.findIndex(l => l.itemId === 'P-AMZ-OPS');
   assert.ok(packRow >= 0);
-  assert.match(sheet, /<c r="H\d+"[^>]*><v>3<\/v><\/c>/);
+  assert.match(sheet, /<c r="H\d+"[^>]*><v>12<\/v><\/c>/);
   // 고른 줄 수만큼 번호가 붙고, 본문은 15행 이후에서 시작
   const itemRows = [...sheet.matchAll(/<c r="B(\d+)" s="\d+"><v>(\d+)<\/v><\/c>/g)];
   assert.equal(itemRows.length, quote.lines.length);
@@ -502,6 +502,39 @@ test('TIER 칸의 숫자는 티어가 제안하는 개수: 2 이상이면 그 �
   const back = lineOf(core.buildQuote(cat, edited), 'S-SD-EDIT');
   assert.deepEqual([back.qty, back.defaultQty, back.overridden], [80, 40, true]);
   assert.equal(lineOf(core.buildQuote(cat, core.resetQuantity(edited, 'COMMON', 'S-SD-EDIT')), 'S-SD-EDIT').qty, 40);
+});
+
+test('계약 기간은 6개월 단위로만 움직이고, 월 정액 줄의 개월수도 같은 단위다', () => {
+  assert.deepEqual([5, 6, 7, 8, 9, 10, 17, 18, 40, 'x', ''].map(v => core.setMonths(core.newState(), v).months), [6, 6, 6, 6, 12, 12, 18, 18, 36, 6, 6]);
+  assert.deepEqual([core.LIMITS.months.min, core.LIMITS.months.max, core.LIMITS.months.step], [6, 36, 6]);
+  let state = core.setMonths(proState(), 12);
+  const pkgLine = () => lineOf(core.buildQuote(catalog, state), 'P-AMZ-OPS');
+  assert.deepEqual([pkgLine().qty, pkgLine().min, pkgLine().step, pkgLine().unit], [12, 6, 6, '개월']);
+  for (const [typed, snapped] of [[7, 6], [9, 12], [2, 6], [30, 30], [31, 30], [14, 12]]) {
+    state = core.setQuantity(state, 'AMZ', 'P-AMZ-OPS', typed);
+    assert.equal(pkgLine().qty, snapped, `${typed}개월 → ${snapped}개월`);
+  }
+  // 개월 기준 할인 구간도 6의 배수로 안내해요 (10개월 이상 → 12개월)
+  const rules = withRules(['P-AMZ-OPS', 10, 10]);
+  assert.deepEqual(lineOf(core.buildQuote(rules, proState()), 'P-AMZ-OPS').volumeNudge.target, 12);
+});
+
+test('가장 높은 수량 할인 구간에 닿으면 volumeTop 이 켜지고 견적 확인용 정가 소계가 따로 계산된다', () => {
+  const rules = withRules(['S-SD-EDIT', 40, 5], ['S-SD-EDIT', 100, 10]);
+  const at = qty => lineOf(core.buildQuote(rules, core.setQuantity(proState(), 'COMMON', 'S-SD-EDIT', qty)), 'S-SD-EDIT');
+  assert.deepEqual([20, 40, 80, 100, 120].map(q => at(q).volumeTop), [false, false, false, true, true], '5%만 받는 40·80은 아직 최고가 아니에요');
+  assert.equal(lineOf(core.buildQuote(catalog, proState()), 'S-SD-EDIT').volumeTop, false, '규칙이 없으면 없어요');
+  // 구간이 하나뿐이면 그 구간이 곧 최고 할인
+  assert.equal(lineOf(core.buildQuote(withRules(['S-SD-EDIT', 40, 5]), core.setQuantity(proState(), 'COMMON', 'S-SD-EDIT', 40)), 'S-SD-EDIT').volumeTop, true);
+  // 정가 소계 = 줄별 정가 금액의 합, 적용 소계 = 줄별 금액의 합
+  const quote = core.buildQuote(rules, core.setQuantity(proState(), 'COMMON', 'S-SD-EDIT', 100));
+  const groups = quote.sections.flatMap(sec => sec.groups);
+  for (const g of groups) {
+    assert.equal(g.listSubtotal, g.lines.reduce((sum, l) => sum + (typeof l.amount === 'number' ? l.listAmount : 0), 0));
+    assert.equal(g.subtotal, g.lines.reduce((sum, l) => sum + (typeof l.amount === 'number' ? l.amount : 0), 0));
+  }
+  assert.ok(groups.some(g => g.listSubtotal > g.subtotal), '할인이 들어간 묶음은 정가 소계가 더 커요');
+  assert.equal(groups.reduce((sum, g) => sum + g.listSubtotal, 0), quote.listTotals.supply, '정가 소계의 합 = 요약 박스 정가');
 });
 
 test('다음 할인 구간 안내: 몇 개 더 담으면 얼마가 할인되는지 계산한다 (서비스·패키지 모두)', () => {

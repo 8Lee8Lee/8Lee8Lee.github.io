@@ -136,9 +136,15 @@ function nudgeText(line) {
   return `<strong>${n.add.toLocaleString('en-US')}${h(line.unit)}</strong> ${verb} ${n.rate}% 수량 할인이 적용돼 <strong class="cq-nudge-save">${won(n.saving)}</strong>이 할인돼요`;
 }
 
+// 가장 높은 수량 할인 구간에 닿았을 때: “👑 최고 할인을 받고 있어요! (수량 할인 10%)”
+const topText = line => `<span aria-hidden="true">👑</span> <strong>최고 할인</strong>을 받고 있어요! <span class="cq-top-rate">(수량 할인 ${line.volumeRate}%)</span>`;
+
+// 견적 확인 화면의 단가·금액은 정가 기준이에요 (할인은 ‘견적 세부내용 보기’에서 모두 보여 줘요).
 function lineRow(line) {
-  const price = typeof line.unitPrice === 'number' ? `${won(line.unitPrice)}${line.billing === 'MONTHLY' ? ' / 월' : ''}` : line.priceText || '단가 확정';
+  const priced = typeof line.unitPrice === 'number';
+  const price = priced ? `${won(line.listPrice ?? line.unitPrice)}${line.billing === 'MONTHLY' ? ' / 월' : ''}` : line.priceText || '단가 확정';
   const isNumber = typeof line.amount === 'number';
+  const shownAmount = isNumber ? line.listAmount : line.amount;
   const attrs = `data-line="${line.owner}:${h(line.itemId)}"`;
   const notes = [line.type === 'PACKAGE' ? '패키지' : '단일 서비스', line.billingLabel];
   if (line.skuLinked) notes.push(`SKU ${state.sku}개 기준`);
@@ -151,12 +157,12 @@ function lineRow(line) {
   const action = line.locked
     ? `<span class="s-fixed">${ICON.lock}고정</span>`
     : `<button type="button" class="s-button s-button-outline s-button-s" data-remove="${line.owner}:${h(line.itemId)}" data-key="remove-${h(line.itemId)}" aria-label="${h(line.title)} 빼기">빼기</button>`;
-  return `<tr><th scope="row">${h(line.title)}<span class="s-meta">${h(notes.filter(Boolean).join(' · '))}${line.added ? badge('추가', 'info') : ''}${line.volumeRate ? badge(`수량 할인 ${line.volumeRate}%`, 'positive') : ''}</span>${line.volumeNudge ? `<span class="cq-nudge">${nudgeText(line)}</span>` : ''}</th><td data-label="수량">${quantity}</td><td class="num" data-label="단가">${h(price)}</td><td class="num" data-label="금액">${isNumber ? `<strong>${won(line.amount)}</strong>` : `<span class="s-amount-text">${h(line.amount)}</span>`}</td><td class="s-act">${action}</td></tr>`;
+  return `<tr><th scope="row">${h(line.title)}<span class="s-meta">${h(notes.filter(Boolean).join(' · '))}${line.added ? badge('추가', 'info') : ''}</span>${line.volumeNudge ? `<span class="cq-nudge">${nudgeText(line)}</span>` : ''}${line.volumeTop ? `<span class="cq-nudge cq-top">${topText(line)}</span>` : ''}</th><td data-label="수량">${quantity}</td><td class="num" data-label="단가">${h(price)}</td><td class="num" data-label="금액">${isNumber ? `<strong>${won(shownAmount)}</strong>` : `<span class="s-amount-text">${h(line.amount)}</span>`}</td><td class="s-act">${action}</td></tr>`;
 }
 
 function groupMarkup(group, index, sectionIndex) {
   const gid = `g-${sectionIndex}-${index}`;
-  return `<div class="cq-group"><div class="cq-group-head"><h4 id="${gid}">${h(group.label)}</h4><span>소계 ${won(group.subtotal)}</span></div><div class="s-table-wrap"><table class="s-table" aria-labelledby="${gid}"><thead><tr><th scope="col">서비스</th><th scope="col">수량</th><th scope="col" class="num">단가</th><th scope="col" class="num">금액</th><th scope="col"><span class="s-vh">작업</span></th></tr></thead><tbody>${group.lines.map(lineRow).join('')}</tbody></table></div></div>`;
+  return `<div class="cq-group"><div class="cq-group-head"><h4 id="${gid}">${h(group.label)}</h4><span>소계 ${won(group.listSubtotal)}</span></div><div class="s-table-wrap"><table class="s-table" aria-labelledby="${gid}"><thead><tr><th scope="col">서비스</th><th scope="col">수량</th><th scope="col" class="num">단가</th><th scope="col" class="num">금액</th><th scope="col"><span class="s-vh">작업</span></th></tr></thead><tbody>${group.lines.map(lineRow).join('')}</tbody></table></div></div>`;
 }
 
 // ───────── 서비스 더 담기 (Pro·Master) ─────────
@@ -234,7 +240,7 @@ function quoteMarkup() {
       <section class="s-surface cq-controls" aria-labelledby="basis-h">
         <h3 id="basis-h">견적 기준</h3>
         ${numberField({id: 'cq-sku', key: 'sku', value: state.sku, min: core.LIMITS.sku.min, max: core.LIMITS.sku.max, step: 1, unit: '개', label: 'SKU 개수', attrs: 'data-top="sku"', help: 'SKU 기준 항목이 이 숫자를 따라요.'})}
-        ${numberField({id: 'cq-months', key: 'months', value: state.months, min: core.LIMITS.months.min, max: core.LIMITS.months.max, step: 1, unit: '개월', label: '계약 기간', attrs: 'data-top="months"', help: '월 정액 항목이 이 숫자를 따라요.'})}
+        ${numberField({id: 'cq-months', key: 'months', value: state.months, min: core.LIMITS.months.min, max: core.LIMITS.months.max, step: core.LIMITS.months.step, unit: '개월', label: '계약 기간', attrs: 'data-top="months"', help: '6개월 단위(6·12·18…)로 바뀌고, 월 정액 항목이 이 숫자를 따라요.'})}
         <div class="s-field s-field-wide"><label class="s-label" for="cq-customer">받는 분 <small>(선택)</small></label><div class="s-textfield"><input id="cq-customer" type="text" maxlength="60" placeholder="회사 또는 브랜드 이름" value="${h(state.customer)}" autocomplete="organization" aria-describedby="cq-customer-help"></div><p class="s-help" id="cq-customer-help">엑셀 견적서의 “수신” 칸에 들어가요.</p></div>
       </section>
       <div class="cq-tier-row"><div><p class="cq-tier-label" id="tier-l">채널별 단계</p><ul class="cq-tier-list" aria-labelledby="tier-l">${tierItems}</ul></div><button type="button" class="s-link" data-go="diagnose" data-key="edit-answers">진단 답변 수정</button></div>
@@ -339,7 +345,7 @@ function sheetLine(l, no, group, first) {
   const cuts = [];
   if (l.benefitAmount < 0) cuts.push(`${l.type === 'PACKAGE' ? '패키지 혜택' : '혜택 할인'} ${cut(l.benefitAmount)}`);
   if (l.volumeAmount < 0) cuts.push(`수량 할인 ${l.volumeRate}% (${l.volumeFrom.toLocaleString('en-US')}${l.unit} 이상) ${cut(l.volumeAmount)}`);
-  const cutNote = cuts.map(t => `<small class="cq-dcut">${h(t)}</small>`).join('');
+  const cutNote = cuts.map(t => `<small class="cq-dcut">${h(t)}</small>`).join('') + (l.volumeTop ? `<small class="cq-dtop"><span aria-hidden="true">👑</span> 최고 할인 적용 중</small>` : '');
   const includes = l.includes?.length
     ? `<div class="cq-dinc"><span class="cq-dinc-h">포함된 서비스 ${l.includes.length}개</span><ul>${l.includes.map(k => `<li>${h(k.title)}${k.quantity > 1 ? ` <b>× ${k.quantity.toLocaleString('en-US')}</b>` : ''}</li>`).join('')}</ul></div>` : '';
   const groupRow = first ? `<tr class="cq-dgroup"><th scope="rowgroup" colspan="8">${h(group.label)}</th></tr>` : '';
