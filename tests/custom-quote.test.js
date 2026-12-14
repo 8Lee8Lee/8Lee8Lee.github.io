@@ -478,6 +478,22 @@ test('수량 할인: 닿은 가장 높은 구간 하나만, 줄 전체 수량에
   assert.equal(lineOf(core.buildQuote(catalog, state), 'S-SD-EDIT').volumeRate, 0, '규칙이 없으면 할인도 없어요');
 });
 
+test('패키지 줄에는 들어 있는 서비스(이름·수량)가 붙고, 정가 합계는 적용 합계와 따로 계산된다', () => {
+  const quote = core.buildQuote(catalog, proState());
+  const line = lineOf(quote, 'P-AMZ-OPS'), thumb = catalog.services.find(s => s.id === 'S-AMZ-THUMB');
+  assert.deepEqual(line.includes, [{title: thumb.title, quantity: 2}], '시트 PACKAGE 탭의 구성 서비스 이름 × 수량');
+  assert.ok(quote.lines.filter(l => l.type !== 'PACKAGE').every(l => Array.isArray(l.includes) && l.includes.length === 0), '단일 서비스에는 목록이 없어요');
+  const list = quote.lines.reduce((sum, l) => sum + (l.listAmount || 0), 0);
+  assert.equal(quote.listTotals.supply, list);
+  assert.equal(quote.listTotals.vat, Math.round(list * 0.1));
+  assert.equal(quote.listTotals.total, list + quote.listTotals.vat);
+  assert.ok(quote.discount.total < 0 && quote.listTotals.supply > quote.totals.supply, '혜택이 있으면 정가가 더 커요');
+  assert.equal(quote.listTotals.supply + quote.discount.total, quote.totals.supply, '정가 + 할인 = 적용 공급가액');
+  const flat = {...catalog, assignments: catalog.assignments.map(a => ({...a, benefitApplied: false, discount: 0, netPrice: a.price}))};
+  const plain = core.buildQuote(flat, proState());
+  assert.equal(plain.discount.total, 0); assert.deepEqual(plain.listTotals, {supply: plain.totals.supply, vat: plain.totals.vat, total: plain.totals.total}, '할인이 없으면 정가 = 적용 금액');
+});
+
 test('혜택으로 이미 0원인 항목에는 수량 할인 배지·다음 구간 안내를 붙이지 않는다', () => {
   const free = {...withRules(['S-SD-EDIT', 40, 5], ['S-SD-EDIT', 100, 10]),
     assignments: catalog.assignments.map(a => (a.itemId === 'S-SD-EDIT' ? {...a, benefitApplied: true, discount: -a.price, netPrice: 0} : a))};

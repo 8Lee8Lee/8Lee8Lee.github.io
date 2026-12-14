@@ -258,6 +258,10 @@ export function volumeFor(catalog, itemId, qty) {
   return {hit, next};
 }
 
+function packageIncludes(catalog, item) {
+  return (item.components || []).flatMap(k => { const service = catalog.services.find(s => s.id === k.serviceId); return service ? [{title: service.title, quantity: k.quantity}] : []; });
+}
+
 function makeLine(catalog, state, item, {pricing, tierQty, owner, ownerTier, edits, added}) {
   const netUnit = typeof pricing.netPrice === 'number' ? pricing.netPrice : null; // 혜택 할인 뒤 단가
   const priceText = netUnit === null ? (pricing.priceText || item.priceText || '') : '';
@@ -282,6 +286,8 @@ function makeLine(catalog, state, item, {pricing, tierQty, owner, ownerTier, edi
     qty, defaultQty, overridden: override !== undefined && qty !== defaultQty,
     unit: rule.unit, min: rule.min, step: rule.step, skuLinked: !!rule.skuLinked, monthlyMinimum: rule.monthlyMinimum ?? null,
     amount,
+    // 패키지에 들어 있는 서비스 (시트 PACKAGE 탭의 구성). 이름×수량으로 견적 세부내용 창에 보여 줘요.
+    includes: item.type === 'PACKAGE' ? packageIncludes(catalog, item) : [],
     // 견적 세부내용: 정가 → 혜택 할인 → 수량 할인 → 적용 금액 (정가 = 적용 금액 − 두 할인)
     benefitAmount, volumeAmount, listAmount: numeric ? amount - benefitAmount - volumeAmount : null,
     volumeRate: hit?.rate ?? 0, volumeFrom: hit?.from ?? null, volumeNote: hit?.note ?? '',
@@ -367,6 +373,8 @@ export function buildQuote(catalog, state) {
     sku: state.sku, months: state.months, customer: state.customer || '',
     tiers, diagnosed, sections, lines, removed, empty, discount,
     totals: {supply, vat, total: supply + vat, vatRate: VAT_RATE, hasSettlement: lines.some(l => typeof l.amount === 'string' && l.amount !== '-')},
+    // 할인 전(정가) 합계. 견적 요약 박스는 이 값을, 견적 세부내용 창은 totals(혜택 적용)를 보여 줘요.
+    listTotals: {supply: discount.list, vat: Math.round(discount.list * VAT_RATE), total: discount.list + Math.round(discount.list * VAT_RATE)},
   };
 }
 

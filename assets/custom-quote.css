@@ -367,7 +367,27 @@
 .cq-dp, .cq-da { text-align: right; white-space: nowrap; }
 .cq-dlist { display: block; font-size: var(--fs-75); font-weight: 400; color: var(--gray-700); }
 .cq-dlist s { text-decoration: line-through; }
-.cq-dcut { display: block; margin-top: 2px; font-size: var(--fs-75); font-weight: 700; color: var(--green-900); white-space: normal; word-break: keep-all; line-height: 1.4; }
+/* 정가 → 혜택 적용 한눈에: 최종 견적 바로 아래 (할인은 빨간색 + ‘−’ 기호 + 글자로도 알려요) */
+.cq-dsave { margin-top: var(--sp-3); padding: var(--sp-3) var(--sp-4); border: 2px solid var(--red-900); border-radius: var(--r-field); background: var(--red-100); }
+.cq-dsave-row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); font-variant-numeric: tabular-nums; }
+.cq-dsave-row small { font-size: var(--fs-75); color: var(--gray-700); }
+.cq-dsave-row s { color: var(--gray-700); text-decoration-thickness: 2px; }
+.cq-dsave-row.is-after { margin-top: var(--sp-1); font-weight: 800; color: var(--gray-900); }
+.cq-dsave-row.is-after strong { font-size: var(--fs-300); font-weight: 800; }
+.cq-dsave-cut { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); margin: var(--sp-2) 0 0; padding-top: var(--sp-2); border-top: 1px solid var(--red-900); color: var(--red-1000); font-weight: 700; }
+.cq-dsave-cut strong { font-size: var(--fs-300); font-weight: 800; font-variant-numeric: tabular-nums; }
+/* 패키지 줄 아래: 들어 있는 서비스 */
+.cq-dname { display: block; }
+.cq-dinc { margin-top: var(--sp-1); font-size: var(--fs-75); font-weight: 400; line-height: 1.45; color: var(--gray-700); }
+.cq-dinc-h { display: block; font-weight: 700; color: var(--gray-800); }
+.cq-dinc ul { margin: 2px 0 0; padding: 0; list-style: none; }
+.cq-dinc li { position: relative; padding-left: 12px; overflow-wrap: anywhere; word-break: keep-all; }
+.cq-dinc li::before { content: '·'; position: absolute; left: 2px; font-weight: 800; }
+.cq-dinc b { font-weight: 700; color: var(--gray-900); white-space: nowrap; }
+/* 견적 요약: 정가 기준 표시 */
+.cq-basis-tag { display: inline-block; margin-left: var(--sp-2); padding: 1px var(--sp-2); border: 1px solid var(--gray-400); border-radius: var(--r-field); background: var(--gray-75); color: var(--gray-800); font-size: var(--fs-75); font-weight: 700; vertical-align: middle; }
+.cq-basis strong { color: var(--gray-900); }
+.cq-dcut { display: block; margin-top: 2px; font-size: var(--fs-75); font-weight: 700; color: var(--red-1000); white-space: normal; word-break: keep-all; line-height: 1.4; }
 .cq-dtable .cq-dsub > * { background: var(--gray-75); border-top: 1px solid var(--sheet-orange); border-bottom: 1px solid var(--sheet-orange); }
 .cq-dtable .cq-dsub th { text-align: right; font-weight: 400; }
 .cq-dtable .cq-dsub td { font-weight: 800; color: var(--gray-900); }
@@ -376,7 +396,7 @@
 .cq-dtotals > div { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px solid var(--gray-200); font-variant-numeric: tabular-nums; }
 .cq-dtotals dt small { color: var(--gray-700); font-size: var(--fs-75); }
 .cq-dtotals dd { margin: 0; }
-.cq-dtotals .is-cut dd { color: var(--green-900); font-weight: 800; }
+.cq-dtotals .is-cut dt, .cq-dtotals .is-cut dd { color: var(--red-1000); font-weight: 800; }
 .cq-dtotals .is-sub { font-weight: 800; color: var(--gray-900); }
 .cq-dtotals .is-total { border-bottom: 0; padding-block: var(--sp-3); font-size: var(--fs-300); font-weight: 800; color: var(--gray-900); }
 .cq-dmore { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-field); background: var(--blue-100); border: 1px solid var(--blue-200); }
@@ -456,6 +476,7 @@
   .cq-dtable tr.cq-dline { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--sp-1) var(--sp-2); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--gray-200); }
   .cq-dtable tr.cq-dline > .cq-dno { grid-column: 1; grid-row: 1; text-align: left; color: var(--gray-700); }
   .cq-dtable tr.cq-dline > th { grid-column: 2; grid-row: 1; font-weight: 700; }
+  .cq-dtable tr.cq-dline > th .cq-dinc { margin-bottom: var(--sp-2); }
   .cq-dtable tr.cq-dline > td.cq-dq, .cq-dtable tr.cq-dline > td.cq-dp, .cq-dtable tr.cq-dline > td.cq-da { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--sp-3); text-align: right; }
   .cq-dtable td[data-label]::before { content: attr(data-label); color: var(--gray-700); font-weight: 400; text-align: left; white-space: nowrap; }
   .cq-dtable td.cq-dno::before { content: none; }
@@ -477,7 +498,7 @@
 }
 /* Windows 고대비 모드 */
 @media (forced-colors: active) {
-  .s-button, .s-choice, .s-numberfield, .s-textfield, .s-alert, .s-accordion, .s-surface, .s-table-wrap, .s-chip, .cq-compare, .cq-tier, .cq-modal, .cq-dsec, .cq-dinfo dl, .cq-dnotes, .cq-dtotals { border: 2px solid CanvasText; }
+  .s-button, .s-choice, .s-numberfield, .s-textfield, .s-alert, .s-accordion, .s-surface, .s-table-wrap, .s-chip, .cq-compare, .cq-tier, .cq-modal, .cq-dsec, .cq-dinfo dl, .cq-dnotes, .cq-dtotals, .cq-dsave { border: 2px solid CanvasText; }
   .cq-sign { border: 1px solid CanvasText; forced-color-adjust: none; }
   .s-button:disabled { border-color: GrayText; color: GrayText; }
   .s-checkbox, .s-radio-mark { border-color: CanvasText; forced-color-adjust: none; }

@@ -208,7 +208,7 @@ function quoteMarkup() {
   const upgraded = state.platforms.filter(id => quote.diagnosed[id] && quote.tiers[id] !== quote.diagnosed[id]);
   const lockedPlatforms = Object.entries(quote.tiers).filter(([id, tier]) => !core.isEditableTier(tier) && !quote.empty.some(e => e.owner === id)).map(([id]) => (id === 'COMMON' ? '공통 항목' : labelOf(id)));
   const tierItems = [...state.platforms.filter(id => quote.tiers[id]).map(id => `<li>${h(labelOf(id))} ${badge(quote.tiers[id])}${upgraded.includes(id) ? `<small class="cq-tier-note">진단 ${h(quote.diagnosed[id])}</small>` : ''}</li>`), quote.tiers.COMMON ? `<li>공통 항목 ${badge(quote.tiers.COMMON)}</li>` : ''].join('');
-  const hasLines = quote.lines.length > 0;
+  const hasLines = quote.lines.length > 0, hasCut = quote.discount.total < 0;
   const sections = quote.sections.map((section, i) => `<section class="cq-section" aria-label="${h(section.title)}"><h3>${h(section.title)}</h3>${section.groups.map((group, j) => groupMarkup(group, j, i)).join('')}</section>`).join('');
   const empty = hasLines ? '' : `<div class="cq-empty"><h3>이 단계로 담을 서비스가 아직 없어요</h3><p>고른 채널에 포함된 서비스가 없어요. 전체 견적에서 서비스를 살펴보거나, 다른 채널을 더해 보세요.</p><div class="s-actions"><a class="s-button s-button-secondary s-button-l" href="estimate.html">전체 견적 보기</a></div></div>`;
   const upgradeAlert = upgraded.length ? alertBox({title: '다음 단계로 바꿔 본 견적이에요', text: `${upgraded.map(id => `${topicOf(id)} 진단 결과(${quote.diagnosed[id]})보다 높은 ${quote.tiers[id]} 단계`).join(', ')}로 담았어요. 엑셀 견적서에도 이 구성으로 나와요.`, actions: upgraded.map(id => `<button type="button" class="s-button s-button-outline s-button-s" data-revert="${id}" data-key="revert-${id}">${h(labelOf(id))} ${h(quote.diagnosed[id])}로 되돌리기</button>`).join(' ')}) : '';
@@ -237,8 +237,9 @@ function quoteMarkup() {
       ${alerts}${sections}${empty}${removed}${addPanel}${morePanel}
     </div>
     <aside class="s-surface cq-summary" aria-labelledby="sum-h">
-      <h3 id="sum-h">견적 요약</h3>
-      <dl><div><dt>선택한 항목</dt><dd>${quote.lines.length}개</dd></div><div><dt>공급가액 <small>(VAT 별도)</small></dt><dd>${won(quote.totals.supply)}</dd></div><div><dt>부가세 <small>10%</small></dt><dd>${won(quote.totals.vat)}</dd></div><div class="is-total"><dt>총액 <small>(VAT 포함)</small></dt><dd>${won(quote.totals.total)}</dd></div></dl>
+      <h3 id="sum-h">견적 요약${hasCut ? ' <span class="cq-basis-tag">정가 기준</span>' : ''}</h3>
+      <dl><div><dt>선택한 항목</dt><dd>${quote.lines.length}개</dd></div><div><dt>공급가액 <small>(VAT 별도)</small></dt><dd>${won(quote.listTotals.supply)}</dd></div><div><dt>부가세 <small>10%</small></dt><dd>${won(quote.listTotals.vat)}</dd></div><div class="is-total"><dt>총액 <small>(VAT 포함)</small></dt><dd>${won(quote.listTotals.total)}</dd></div></dl>
+      ${hasCut ? `<p class="s-help cq-basis">할인 전 <strong>정가</strong> 금액이에요. 혜택·수량 할인이 들어간 항목이 ${quote.discount.lines.length}개 있어요. ‘견적 세부내용 보기’에서 할인이 적용된 금액을 확인하세요.</p>` : ''}
       ${quote.totals.hasSettlement ? '<p class="s-help">실비·성과 수수료처럼 “별도 정산”인 항목은 합계에 들어 있지 않아요.</p>' : ''}
       <div class="cq-summary-actions"><button type="button" class="s-button s-button-accent s-button-l" data-action="details" data-key="details" aria-haspopup="dialog"${hasLines ? '' : ' disabled'}>견적 세부내용 보기</button><button type="button" class="s-button s-button-outline" data-action="restart" data-key="restart">처음부터 다시</button></div>
       ${hasLines ? '<p class="s-help">엑셀 견적서는 ‘견적 세부내용’ 창에서 내려받을 수 있어요.</p>' : ''}
@@ -299,7 +300,7 @@ function tierCard(p, o) {
     ${lead ? `<p class="cq-tier-lead">${h(lead)}</p>` : ''}
     <p class="cq-tier-copy">${h(o.copy)}</p>
     ${stat}
-    <div class="cq-tier-stat"><span>견적 전체 공급가액 <small>(VAT 별도)</small></span><strong>${won(o.supply)}</strong><span class="cq-tier-delta">${h(delta)}</span></div>
+    <div class="cq-tier-stat"><span>혜택 적용 공급가액 <small>(VAT 별도)</small></span><strong>${won(o.supply)}</strong><span class="cq-tier-delta">${h(delta)}</span></div>
     <ul class="cq-tier-can">${can}</ul>
     ${changeBlock(o)}
     ${services}
@@ -333,9 +334,11 @@ function sheetLine(l, no, group, first) {
   if (l.benefitAmount < 0) cuts.push(`${l.type === 'PACKAGE' ? '패키지 혜택' : '혜택 할인'} ${cut(l.benefitAmount)}`);
   if (l.volumeAmount < 0) cuts.push(`수량 할인 ${l.volumeRate}% (${l.volumeFrom.toLocaleString('en-US')}${l.unit} 이상) ${cut(l.volumeAmount)}`);
   const cutNote = cuts.map(t => `<small class="cq-dcut">${h(t)}</small>`).join('');
+  const includes = l.includes?.length
+    ? `<div class="cq-dinc"><span class="cq-dinc-h">포함된 서비스 ${l.includes.length}개</span><ul>${l.includes.map(k => `<li>${h(k.title)}${k.quantity > 1 ? ` <b>× ${k.quantity.toLocaleString('en-US')}</b>` : ''}</li>`).join('')}</ul></div>` : '';
   const groupRow = first ? `<tr class="cq-dgroup"><th scope="rowgroup" colspan="8">${h(group.label)}</th></tr>` : '';
   const category = first ? `<td class="cq-dcat" rowspan="${group.lines.length}">${h(group.label)}</td>` : '';
-  return `${groupRow}<tr class="cq-dline"><td class="cq-dno" data-label="번호">${no}</td>${category}<th scope="row">${h(l.title)}</th><td class="cq-dq" data-label="수량/개월수">${l.qty.toLocaleString('en-US')}${h(l.unit)}</td><td class="cq-dsym" aria-hidden="true">×</td><td class="cq-dp" data-label="단가">${price}${listNote}</td><td class="cq-dsym" aria-hidden="true">=</td><td class="cq-da" data-label="금액">${amount}${cutNote}</td></tr>`;
+  return `${groupRow}<tr class="cq-dline"><td class="cq-dno" data-label="번호">${no}</td>${category}<th scope="row"><span class="cq-dname">${h(l.title)}</span>${includes}</th><td class="cq-dq" data-label="수량/개월수">${l.qty.toLocaleString('en-US')}${h(l.unit)}</td><td class="cq-dsym" aria-hidden="true">×</td><td class="cq-dp" data-label="단가">${price}${listNote}</td><td class="cq-dsym" aria-hidden="true">=</td><td class="cq-da" data-label="금액">${amount}${cutNote}</td></tr>`;
 }
 function detailMarkup(quote) {
   const d = quote.discount, t = quote.totals;
@@ -346,6 +349,10 @@ function detailMarkup(quote) {
   }).join('');
   const info = `<div class="cq-dinfo"><dl aria-label="견적 정보">${infoRows([['수신', state.customer], ['견적명', quote.title], ['견적 날짜', dateText()], ['유효 기간', VALIDITY]])}</dl><dl aria-label="공급자">${infoRows([['사업자등록번호', COMPANY.registration], ['상호명', COMPANY.name], ['대표자', COMPANY.ceo], ['담당자 이메일', COMPANY.email]])}</dl></div>`;
   const band = `<dl class="cq-dband"><div><dt>최종 견적</dt><dd>${Math.round(t.supply).toLocaleString('en-US')}원 (VAT 미포함)</dd></div><div><dt>계약 기간</dt><dd>${quote.months}개월</dd></div></dl>`;
+  const pct = d.list > 0 ? Math.round(-d.total / d.list * 100) : 0;
+  const save = d.total < 0
+    ? `<div class="cq-dsave" role="group" aria-label="혜택 적용 결과"><div class="cq-dsave-row"><span>정가 <small>(VAT 별도)</small></span><s>${won(d.list)}</s></div><div class="cq-dsave-row is-after"><span>혜택 적용 <small>(VAT 별도)</small></span><strong>${won(t.supply)}</strong></div><p class="cq-dsave-cut"><span>혜택·수량 할인</span> <strong>${cut(d.total)}</strong>${pct > 0 ? ` <span>정가보다 ${pct}% 낮아요</span>` : ''}</p></div>`
+    : '';
   const discountRows = d.total < 0
     ? `<div><dt>정가 합계</dt><dd>${won(d.list)}</dd></div>${d.benefit < 0 ? `<div class="is-cut"><dt>혜택 할인</dt><dd>${cut(d.benefit)}</dd></div>` : ''}${d.volume < 0 ? `<div class="is-cut"><dt>수량 할인</dt><dd>${cut(d.volume)}</dd></div>` : ''}`
     : '';
@@ -353,10 +360,10 @@ function detailMarkup(quote) {
   const nudges = quote.lines.filter(l => l.volumeNext && typeof l.amount === 'number');
   const more = nudges.length ? `<section class="cq-dmore" aria-labelledby="dm-h"><h3 id="dm-h">수량·기간을 늘리면 더 할인돼요</h3><ul>${nudges.map(l => `<li>${h(l.title)}: ${l.volumeNext.from.toLocaleString('en-US')}${h(l.unit)} 이상이면 ${l.volumeNext.rate}% 할인 <span class="cq-hint">(지금 ${l.qty.toLocaleString('en-US')}${h(l.unit)})</span></li>`).join('')}</ul></section>` : '';
   const notes = `<section class="cq-dnotes" aria-labelledby="dn-h"><h3 id="dn-h">비고 및 특이사항</h3><div>${quoteNotes(quote).map(n => `<p>${h(n)}</p>`).join('')}</div></section>`;
-  const lead = d.total < 0 ? '엑셀 견적서와 같은 구성이에요. 할인된 항목에는 정가와 빠진 금액을 작게 덧붙였어요.' : '엑셀 견적서와 같은 구성이에요.';
+  const lead = [d.total < 0 ? '정가에서 혜택 할인이 빠진 최종 금액이에요. 빨간 글씨가 할인된 금액이고, 할인된 항목에는 정가와 빠진 금액을 작게 덧붙였어요.' : '엑셀 견적서와 같은 구성이에요.', quote.lines.some(l => l.includes?.length) ? '패키지 아래에는 들어 있는 서비스를 적었어요.' : ''].filter(Boolean).join(' ');
   return `<div class="cq-modal-panel"><header class="cq-modal-head"><div><p class="cq-eyebrow">견적 세부내용</p><h2 id="modal-h" tabindex="-1">견적서</h2></div><button type="button" class="s-icon-button" data-close aria-label="닫기">${ICON.close}</button></header>
     <p class="cq-modal-lead">${lead}</p>
-    ${info}${band}${sections}${totals}${more}${notes}
+    ${info}${band}${save}${sections}${totals}${more}${notes}
     <div class="cq-detail-actions"><p class="cq-detail-status" id="dl-status" role="status"></p><button type="button" class="s-button s-button-outline s-button-l" data-close>닫기</button><button type="button" class="s-button s-button-accent s-button-l" data-action="download" data-key="dl-download">엑셀 내려받기</button></div></div>`;
 }
 
