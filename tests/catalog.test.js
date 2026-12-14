@@ -97,9 +97,26 @@ test('a TIER row whose TYPE does not match the code owner fails', () => {
   assert.throws(() => buildCatalog(src), /TYPE과 코드/);
 });
 
-test('stale formula results fail rather than presenting a misleading discount', () => {
-  const src = fixture(); src.TIER[1][12] = 0;
-  assert.throws(() => buildCatalog(src), /수식 갱신/);
+test('패키지 혜택은 TIER 패키지 행의 값을 그대로 쓰고, 구성 서비스 혜택의 합과 달라도 된다 (기본 포함 항목)', () => {
+  const src = fixture(); // 구성 서비스 혜택 합 = −2,000,000
+  const same = buildCatalog(src).packages[0];
+  assert.deepEqual([same.discount, same.netPrice], [-2000000, 8000000]);
+  const flat = fixture(); flat.TIER[1][12] = -400000; // 기본 포함 항목이 있어도 패키지 혜택은 40만원만
+  const pack = buildCatalog(flat).packages[0];
+  assert.deepEqual([pack.discount, pack.netPrice], [-400000, 9600000]);
+  assert.equal(buildCatalog(flat).assignments.find(a => a.itemId === P1).discount, -400000);
+  assert.equal(pack.components.length, 1, '포함된 서비스 목록은 그대로');
+  const none = fixture(); none.TIER[1][12] = 0; none.TIER[1][11] = 0; // 혜택 없음도 허용
+  assert.equal(buildCatalog(none).packages[0].discount, 0);
+});
+
+test('패키지 단가가 [M]PACKAGE 와 TIER 에서 다르거나, 혜택이 잘못된 값이면 실패한다', () => {
+  let src = fixture(); src.TIER[1][10] = 9000000;
+  assert.throws(() => buildCatalog(src), /패키지 단가가 서로 달라요/);
+  src = fixture(); src.TIER[1][12] = 400000; // 양수
+  assert.throws(() => buildCatalog(src), /0 이하/);
+  src = fixture(); src.TIER[1][12] = -20000000; // 단가보다 큼
+  assert.throws(() => buildCatalog(src), /단가보다 큽니다/);
 });
 
 test('duplicate or blank codes, missing headers and invalid relationships fail closed', () => {

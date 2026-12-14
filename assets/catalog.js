@@ -221,9 +221,9 @@ export function buildCatalog(source, updatedAt = new Date().toISOString()) {
     if (item.title !== text(tr.get(row, '항목명'))) throw Error('TIER 항목명과 원본이 일치하지 않습니다');
     const pricing = priceFields(tr, row);
     if (type === 'PACKAGE') {
-      const componentDiscount = item.components.reduce((sum, c) => sum + c.discount * c.quantity, 0);
-      // TIER contains the rolled-up package benefit already. Apply it only once.
-      if (pricing.price !== item.price || pricing.priceText !== item.priceText || pricing.discount !== componentDiscount) throw Error(`${item.title}: 패키지 가격·혜택 수식 갱신을 확인하세요`);
+      // 패키지 혜택은 TIER 패키지 행의 값 하나가 기준이에요(한 번만 적용). 구성 서비스의 혜택을 더한 값과 같을 필요는 없어요.
+      // 예) 기본 포함(무가 시딩 40건 등)은 패키지 가격에 들어 있어서 그 혜택을 따로 더하지 않아요. 가격은 [M]PACKAGE 와 TIER 가 같아야 해요.
+      if (pricing.price !== item.price || pricing.priceText !== item.priceText) throw Error(`${item.title}: [M]PACKAGE 와 TIER 의 패키지 단가가 서로 달라요`);
       Object.assign(item, pricing);
     }
     assignments.push({itemId: id, ...pricing, quantities: tiers.map(tier => quantity(tr.get(row, tier.name), tier.name))});
