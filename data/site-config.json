@@ -116,8 +116,12 @@
       "url": "#tier-section"
     },
     {
-      "label": "How to work",
+      "label": "진행 방식",
       "url": "#how-to-work"
+    },
+    {
+      "label": "견적 안내",
+      "url": "estimate.html"
     }
   ]
 }

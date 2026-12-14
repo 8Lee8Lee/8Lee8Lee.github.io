@@ -124,8 +124,23 @@ export function commonTier(state) {
 }
 export const nextTierOf = tier => { const i = rank(tier); return i >= 0 && i < TIER_ORDER.length - 1 ? TIER_ORDER[i + 1] : null; };
 
-// 답변 정리: 길(경로) 위에 있는 답변만 남기고, 티어가 바뀐 곳의 수정 내역은 지웁니다.
-function settle(state) {
+// 진단 답변을 기준으로 다음 단계의 준비 사항을 안내합니다. 미리보기 단계는 실제 진단 결과를 바꾸지 않습니다.
+export function nextTierActions(state, platformId) {
+  if (!state.platforms.includes(platformId)) return null;
+  const answers = state.answers[platformId] || {};
+  const current = walk(platformId, answers, state.platforms).tier;
+  const next = nextTierOf(current);
+  if (!current) return null;
+  if (!next) return {current, next: null, steps: []};
+  const ids = next === 'Starter'
+    ? ['q1', ...(answers.q2 === true ? [] : ['q3'])]
+    : next === 'Pro' ? ['q1', 'q2', 'q4'] : ['q1', 'q2', 'q4', 'q5'];
+  const steps = ids.filter(id => answers[id] !== true).map(id => question(platformId, id));
+  return {current, next, steps};
+}
+
+// 답변 정리: 경로 위의 답변만 남깁니다. 재진단은 수정 내역을 지우고, 단계 변경은 추가·수량 선택을 유지합니다.
+function settle(state, {preserveSelections = false} = {}) {
   const platforms = PLATFORMS.map(p => p.id).filter(id => state.platforms.includes(id));
   const answers = {};
   for (const id of platforms) {
@@ -142,8 +157,13 @@ function settle(state) {
   if (common) tiers.COMMON = common;
   const edits = {};
   for (const [owner, value] of Object.entries(state.edits || {})) {
-    // 직접 고친 내용은 그 채널의 단계가 그대로일 때만 유지해요. 'EXTRA'(다른 채널 서비스 더 담기)는 Pro·Master 채널이 하나라도 있으면 유지.
+    // 단계가 그대로면 모든 수정 내역을 유지해요. 'EXTRA'(다른 채널 서비스 더 담기)는 Pro·Master 채널이 하나라도 있으면 유지.
     if (owner === 'EXTRA' ? Object.values(tiers).some(isEditableTier) : tiers[owner] && tiers[owner] === state.tiers?.[owner]) edits[owner] = value;
+    else if (preserveSelections && tiers[owner] && isEditableTier(tiers[owner])) {
+      // 다음 단계에서는 새 기본 구성을 쓰되, 직접 담은 서비스와 지정한 수량은 유지해요.
+      // 수량은 기본 서비스에도 지정할 수 있으므로 added 항목으로 제한하지 않습니다.
+      edits[owner] = {added: [...(value.added || [])], removed: [], qty: {...value.qty}};
+    }
   }
   return {...next, tiers, edits};
 }
@@ -152,12 +172,13 @@ function settle(state) {
 export function setUpgrade(state, platformId, tier) {
   if (!state.platforms.includes(platformId) || !TIER_ORDER.includes(tier)) return state;
   const diagnosed = walk(platformId, state.answers[platformId], state.platforms).tier;
-  if (!diagnosed || rank(tier) <= rank(diagnosed)) return clearUpgrade(state, platformId);
-  return settle({...state, upgrades: {...state.upgrades, [platformId]: tier}});
+  if (!diagnosed || !isEditableTier(diagnosed)) return state;
+  if (rank(tier) <= rank(diagnosed)) return clearUpgrade(state, platformId);
+  return settle({...state, upgrades: {...state.upgrades, [platformId]: tier}}, {preserveSelections: true});
 }
 export function clearUpgrade(state, platformId) {
   const upgrades = {...state.upgrades}; delete upgrades[platformId];
-  return settle({...state, upgrades});
+  return settle({...state, upgrades}, {preserveSelections: true});
 }
 
 export function togglePlatform(state, id) {
@@ -191,15 +212,19 @@ function withEdits(state, owner, change) {
   return {...state, edits: {...state.edits, [owner]: {...current, ...change(current)}}};
 }
 // owner 'EXTRA' = 고른 채널의 기본 구성에 없는 서비스를 따로 더 담은 곳 (다른 채널 서비스 포함). 빼면 그냥 사라져요.
-export const removeLine = (state, owner, itemId) => withEdits(state, owner, e => {
-  if (owner !== 'EXTRA') return {removed: [...new Set([...e.removed, itemId])], added: e.added.filter(id => id !== itemId)};
-  const qty = {...e.qty}; delete qty[itemId];
-  return {added: e.added.filter(id => id !== itemId), qty};
-});
+export const removeLine = (state, owner, itemId) => {
+  const edits = Object.fromEntries(Object.entries(state.edits || {}).map(([key, value]) => {
+    if (!value.added?.includes(itemId)) return [key, value];
+    const qty = {...value.qty}; delete qty[itemId];
+    return [key, {...value, added: value.added.filter(id => id !== itemId), qty}];
+  }));
+  return withEdits({...state, edits}, owner, e => owner === 'EXTRA' ? {} : {removed: [...new Set([...e.removed, itemId])]});
+};
 export const restoreLine = (state, owner, itemId) => withEdits(state, owner, e => ({removed: e.removed.filter(id => id !== itemId)}));
 export const addLine = (state, owner, itemId) => withEdits(state, owner, e => ({added: [...new Set([...e.added, itemId])], removed: e.removed.filter(id => id !== itemId)}));
-export const setQuantity = (state, owner, itemId, value) => withEdits(state, owner, e => ({qty: {...e.qty, [itemId]: Number(value)}}));
-export const resetQuantity = (state, owner, itemId) => withEdits(state, owner, e => { const qty = {...e.qty}; delete qty[itemId]; return {qty}; });
+const addedOwner = (state, id) => Object.entries(state.edits || {}).find(([, edit]) => edit.added?.includes(id))?.[0];
+export const setQuantity = (state, owner, itemId, value) => withEdits(state, addedOwner(state, itemId) || owner, e => ({qty: {...e.qty, [itemId]: Number(value)}}));
+export const resetQuantity = (state, owner, itemId) => withEdits(state, addedOwner(state, itemId) || owner, e => { const qty = {...e.qty}; delete qty[itemId]; return {qty}; });
 
 // ───────── 3. 견적 계산 ─────────
 // SKU 숫자를 따라 움직이는 항목. TODO: SERVICE 시트에 'SKU 연동(0/1)' 열을 두면 이 패턴 대신 시트 값을 쓰면 됩니다.
@@ -347,13 +372,19 @@ export function buildQuote(catalog, state) {
   const owners = ownersOf(state);
   const allItems = new Map([...catalog.packages, ...catalog.services].map(i => [i.id, i]));
   const lines = [], removed = [], empty = [];
+  // 직접 추가한 항목이 새 티어의 기본 구성과 겹치면 한 줄만 표시하고, 직접 정한 수량을 유지해요.
+  const addedQty = {};
+  for (const edit of Object.values(state.edits || {})) {
+    for (const id of edit.added || []) if (Object.hasOwn(edit.qty || {}, id)) addedQty[id] = edit.qty[id];
+  }
   for (const owner of owners) {
     const edits = isEditableTier(owner.tier) ? editsOf(state, owner.id) : editsOf({}, owner.id);
     const base = assignedItems(catalog, owner.tier).filter(({item}) => owner.categories.includes(categoryCode(item.category)));
     if (!base.length && owner.id !== 'COMMON') empty.push({owner: owner.id, label: owner.label, tier: owner.tier});
     for (const entry of base) {
       if (edits.removed.includes(entry.item.id)) { removed.push({owner: owner.id, itemId: entry.item.id, title: entry.item.title}); continue; }
-      lines.push(makeLine(catalog, state, entry.item, {...entry, owner: owner.id, ownerTier: owner.tier, edits}));
+      const baseEdits = Object.hasOwn(addedQty, entry.item.id) ? {...edits, qty: {...edits.qty, [entry.item.id]: addedQty[entry.item.id]}} : edits;
+      lines.push(makeLine(catalog, state, entry.item, {...entry, owner: owner.id, ownerTier: owner.tier, edits: baseEdits}));
     }
     for (const id of edits.added) {
       const item = allItems.get(id);
@@ -461,25 +492,25 @@ export function countByPlatform(list, query = '') {
 
 // ───────── 5. 모든 단계 비교 ─────────
 // 채널마다 Beginner → Master 모든 단계를 같은 기준으로 견주어요 (실제 시트 값으로 계산, 지어낸 숫자 없음).
-// 비교는 직접 고친 내용 없이 기본 구성·기본 수량 기준이에요 (단계를 올리면 그 채널에서 고친 내용은 기본값으로 돌아가요).
+// 적용 가능한 다음 단계는 직접 담은 서비스와 지정한 수량을 유지한 실제 견적 금액으로 비교해요.
 // 진단 결과보다 높은 단계만 견적에 적용할 수 있고, 낮은 단계는 참고용으로만 보여 줘요 (진단 답변과 어긋나기 때문).
 export function tierComparison(catalog, state, current = buildQuote(catalog, state)) {
-  const base = {...state, edits: {}};
-  const baseQuote = buildQuote(catalog, base);
+  const baseQuote = current;
   const ownLines = (quote, id) => quote.lines.filter(l => l.owner === id);
   const items = new Map([...catalog.packages, ...catalog.services].map(i => [i.id, i]));
   return state.platforms.filter(id => current.tiers[id]).map(id => {
     const now = current.tiers[id], diagnosed = current.diagnosed[id] || now;
     const nowLines = new Map(baseQuote.lines.map(l => [l.itemId, l]));
     const options = TIER_ORDER.map(tier => {
-      const quote = tier === now ? baseQuote : buildQuote(catalog, {...base, previewTiers: {...state.previewTiers, [id]: tier}});
+      const preview = rank(tier) > rank(diagnosed) && isEditableTier(diagnosed) ? setUpgrade(state, id, tier) : {...state, previewTiers: {...state.previewTiers, [id]: tier}};
+      const quote = tier === now ? baseQuote : buildQuote(catalog, preview);
       const lines = ownLines(quote, id);
       // 더해지고 빠지는 서비스는 공통 항목(전략·콘텐츠·시딩 등)까지 합쳐 견적 전체 기준으로 비교해요.
       const added = quote.lines.filter(l => !nowLines.has(l.itemId)), dropped = [...nowLines.values()].filter(l => !quote.lines.some(m => m.itemId === l.itemId));
       const toRow = l => ({itemId: l.itemId, owner: l.owner, title: l.title, type: l.type, categoryLabel: l.categoryLabel, billingLabel: l.billingLabel, description: items.get(l.itemId)?.description || '', qty: l.qty, unit: l.unit, unitPrice: l.unitPrice, amount: l.amount, priceText: l.priceText});
       return {
         tier, isNow: tier === now, isDiagnosed: tier === diagnosed,
-        canApply: rank(tier) > rank(diagnosed) && tier !== now, // 진단 결과보다 높은 단계만 적용 가능
+        canApply: isEditableTier(diagnosed) && rank(tier) > rank(diagnosed) && tier !== now, // 진단 결과보다 높은 단계만 적용 가능
         editable: isEditableTier(tier),
         count: lines.length, lines: lines.map(toRow),
         platformSupply: lines.reduce((sum, l) => sum + (typeof l.amount === 'number' ? l.amount : 0), 0),

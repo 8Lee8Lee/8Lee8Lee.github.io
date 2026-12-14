@@ -11,19 +11,6 @@ const logoList = document.getElementById('partner-logo-list');
 const tierTrack = document.getElementById('tier-track');
 const tierPrev = document.getElementById('tier-prev');
 const tierNext = document.getElementById('tier-next');
-const toast = document.getElementById('home-toast');
-let toastTimer;
-
-function showToast(message) {
-  if (!toast) return;
-  clearTimeout(toastTimer);
-  toast.textContent = message;
-  toast.hidden = false;
-  toastTimer = setTimeout(() => {
-    toast.hidden = true;
-  }, 3200);
-}
-
 function resolveHomeUrl(rawUrl, manifest) {
   if (typeof rawUrl !== 'string') return '';
   const trimmed = rawUrl.trim();
@@ -153,6 +140,13 @@ function renderLogos(logos, manifest) {
       img.alt = item.name ? `${item.name} 로고` : '협업 채널 로고';
       img.loading = 'lazy';
       img.referrerPolicy = 'no-referrer';
+      img.addEventListener('error', () => {
+        if (!item.name) { box.remove(); return; }
+        const fallback = document.createElement('span');
+        fallback.className = 'logo-band-fallback';
+        fallback.textContent = item.name;
+        box.replaceChildren(fallback);
+      }, {once: true});
       box.append(img);
     } else if (item.name) {
       const text = document.createElement('span');
@@ -225,7 +219,10 @@ function renderTiers(cards, manifest, tiers = DEFAULT_TIERS) {
     const summary = document.createElement('p');
     summary.textContent = tierText(tier.name, tier.description);
 
-    body.append(pill, title, summary);
+    const more = document.createElement('span');
+    more.className = 'tier-card-more';
+    more.textContent = '구성 살펴보기 →';
+    body.append(pill, title, summary, more);
     link.append(media, body);
     tierTrack.append(link);
   });
@@ -249,21 +246,7 @@ function setupTierNav() {
   tierNext?.addEventListener('click', () => tierTrack.scrollBy({left: stepAmount(), behavior: 'smooth'}));
 }
 
-function setupContactForm() {
-  const form = document.getElementById('contact-form');
-  const statusEl = document.getElementById('contact-status');
-  if (!form || !statusEl) return;
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    if (!form.reportValidity()) return;
-    statusEl.hidden = false;
-    statusEl.textContent = '구글 시트 문의 저장 기능은 다음 단계에서 연동될 예정입니다.';
-    showToast('문의 접수 연동은 다음 단계에서 연결합니다.');
-  });
-}
-
 async function initHome() {
-  setupContactForm();
   const [homeRes, manifestRes] = await Promise.allSettled([
     fetch(new URL('data/home-config.json', baseUrl), {cache: 'no-cache'}).then(r => (r.ok ? r.json() : null)),
     fetch(new URL('data/asset-manifest.json', baseUrl), {cache: 'no-cache'}).then(r => (r.ok ? r.json() : {})),
