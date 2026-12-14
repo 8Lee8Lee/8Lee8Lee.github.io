@@ -139,7 +139,7 @@ function nudgeText(line) {
 // 가장 높은 수량 할인 구간에 닿았을 때: “👑 최고 할인을 받고 있어요! (수량 할인 10%)”
 const topText = line => `<span aria-hidden="true">👑</span> <strong>최고 할인</strong>을 받고 있어요! <span class="cq-top-rate">(수량 할인 ${line.volumeRate}%)</span>`;
 
-// 견적 확인 화면의 단가·금액은 정가 기준이에요 (할인은 ‘견적 세부내용 보기’에서 모두 보여 줘요).
+// 견적 확인 화면의 단가·금액은 정가 기준이고, 수량 할인으로 빠지는 금액만 금액 아래에 덧붙여요 (혜택 할인 등은 ‘견적 세부내용 보기’에서 보여 줘요).
 function lineRow(line) {
   const priced = typeof line.unitPrice === 'number';
   const price = priced ? `${won(line.listPrice ?? line.unitPrice)}${line.billing === 'MONTHLY' ? ' / 월' : ''}` : line.priceText || '단가 확정';
@@ -157,7 +157,7 @@ function lineRow(line) {
   const action = line.locked
     ? `<span class="s-fixed">${ICON.lock}고정</span>`
     : `<button type="button" class="s-button s-button-outline s-button-s" data-remove="${line.owner}:${h(line.itemId)}" data-key="remove-${h(line.itemId)}" aria-label="${h(line.title)} 빼기">빼기</button>`;
-  return `<tr><th scope="row">${h(line.title)}<span class="s-meta">${h(notes.filter(Boolean).join(' · '))}${line.added ? badge('추가', 'info') : ''}</span>${line.volumeNudge ? `<span class="cq-nudge">${nudgeText(line)}</span>` : ''}${line.volumeTop ? `<span class="cq-nudge cq-top">${topText(line)}</span>` : ''}</th><td data-label="수량">${quantity}</td><td class="num" data-label="단가">${h(price)}</td><td class="num" data-label="금액">${isNumber ? `<strong>${won(shownAmount)}</strong>` : `<span class="s-amount-text">${h(line.amount)}</span>`}</td><td class="s-act">${action}</td></tr>`;
+  return `<tr><th scope="row">${h(line.title)}<span class="s-meta">${h(notes.filter(Boolean).join(' · '))}${line.added ? badge('추가', 'info') : ''}</span>${line.volumeNudge ? `<span class="cq-nudge">${nudgeText(line)}</span>` : ''}${line.volumeTop ? `<span class="cq-nudge cq-top">${topText(line)}</span>` : ''}</th><td data-label="수량">${quantity}</td><td class="num" data-label="단가">${h(price)}</td><td class="num" data-label="금액">${isNumber ? `<strong>${won(shownAmount)}</strong>${line.volumeAmount < 0 ? `<small class="cq-vcut"><span>수량 할인 ${line.volumeRate}%</span> <b>${cut(line.volumeAmount)}</b></small>` : ''}` : `<span class="s-amount-text">${h(line.amount)}</span>`}</td><td class="s-act">${action}</td></tr>`;
 }
 
 function groupMarkup(group, index, sectionIndex) {
@@ -343,9 +343,10 @@ function sheetLine(l, no, group, first) {
   const listNote = numeric && discounted ? `<small class="cq-dlist">정가 <s>${won(l.listAmount / l.qty)}</s></small>` : '';
   const amount = typeof l.amount === 'number' ? won(l.amount) : h(l.amount);
   const cuts = [];
-  if (l.benefitAmount < 0) cuts.push(`${l.type === 'PACKAGE' ? '패키지 혜택' : '혜택 할인'} ${cut(l.benefitAmount)}`);
-  if (l.volumeAmount < 0) cuts.push(`수량 할인 ${l.volumeRate}% (${l.volumeFrom.toLocaleString('en-US')}${l.unit} 이상) ${cut(l.volumeAmount)}`);
-  const cutNote = cuts.map(t => `<small class="cq-dcut">${h(t)}</small>`).join('') + (l.volumeTop ? `<small class="cq-dtop"><span aria-hidden="true">👑</span> 최고 할인 적용 중</small>` : '');
+  if (l.benefitAmount < 0) cuts.push([l.type === 'PACKAGE' ? '패키지 혜택' : '혜택 할인', cut(l.benefitAmount)]);
+  if (l.volumeAmount < 0) cuts.push([`수량 할인 ${l.volumeRate}%`, cut(l.volumeAmount)]);
+  // 이름과 금액을 따로 묶어 두면 줄이 길 때 “수량 할인 10%” / “−₩1,000,000” 처럼 깔끔하게 나뉘어요.
+  const cutNote = cuts.map(([name, value]) => `<small class="cq-dcut"><span>${h(name)}</span> <span>${h(value)}</span></small>`).join('');
   const includes = l.includes?.length
     ? `<div class="cq-dinc"><span class="cq-dinc-h">포함된 서비스 ${l.includes.length}개</span><ul>${l.includes.map(k => `<li>${h(k.title)}${k.quantity > 1 ? ` <b>× ${k.quantity.toLocaleString('en-US')}</b>` : ''}</li>`).join('')}</ul></div>` : '';
   const groupRow = first ? `<tr class="cq-dgroup"><th scope="rowgroup" colspan="8">${h(group.label)}</th></tr>` : '';

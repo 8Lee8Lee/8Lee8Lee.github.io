@@ -205,7 +205,9 @@
 .cq-nudge-save { color: var(--red-1000); font-weight: 800; }
 .s-table .cq-nudge.cq-top { background: #fff6dc; color: #5a4100; border: 1px solid #f0cf73; font-weight: 500; }
 .cq-top-rate { color: #7a5800; }
-.cq-dtop { display: block; margin-top: var(--sp-1); color: #7a5800; font-weight: 800; }
+.s-table .cq-vcut { display: block; margin-top: 2px; font-size: var(--fs-75); font-weight: 400; color: var(--red-1000); line-height: 1.4; white-space: normal; }
+.s-table .cq-vcut span, .s-table .cq-vcut b { display: inline-block; white-space: nowrap; }
+.s-table .cq-vcut b { font-weight: 800; }
 .s-table .s-amount-text { color: var(--gray-700); font-weight: 400; }
 .s-table .s-act { text-align: right; white-space: nowrap; }
 .s-fixed { display: inline-flex; align-items: center; gap: var(--sp-1); font-size: var(--fs-75); color: var(--gray-700); }
@@ -393,6 +395,7 @@
 .cq-basis-tag { display: inline-block; margin-left: var(--sp-2); padding: 1px var(--sp-2); border: 1px solid var(--gray-400); border-radius: var(--r-field); background: var(--gray-75); color: var(--gray-800); font-size: var(--fs-75); font-weight: 700; vertical-align: middle; }
 .cq-basis strong { color: var(--gray-900); }
 .cq-dcut { display: block; margin-top: 2px; font-size: var(--fs-75); font-weight: 700; color: var(--red-1000); white-space: normal; word-break: keep-all; line-height: 1.4; }
+.cq-dcut span { display: inline-block; white-space: nowrap; }
 .cq-dtable .cq-dsub > * { background: var(--gray-75); border-top: 1px solid var(--sheet-orange); border-bottom: 1px solid var(--sheet-orange); }
 .cq-dtable .cq-dsub th { text-align: right; font-weight: 400; }
 .cq-dtable .cq-dsub td { font-weight: 800; color: var(--gray-900); }
