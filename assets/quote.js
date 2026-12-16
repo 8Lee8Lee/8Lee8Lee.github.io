@@ -64,7 +64,7 @@ function componentsMarkup(item) {
   if (item.type !== 'PACKAGE') return '';
   return `<div class="package-contents"><strong>패키지 구성</strong>${item.components.length ? `<ul>${item.components.map(c => {
     const service = catalog.services.find(s => s.id === c.serviceId);
-    return `<li><span>${h(service.title)}${c.quantity > 1 ? ` <b>× ${c.quantity}</b>` : ''}</span>${c.discount < 0 ? `<small>${h(won(-c.discount))} 혜택${c.quantity > 1 ? ' / 단위' : ''}</small>` : ''}</li>`;
+    return `<li><span>${h(service.title)}${c.quantity > 1 ? ` <b>× ${c.quantity}</b>` : ''}</span>${c.discount < 0 ? `<small>${h(won(-c.discount))} 혜택${c.quantity > 1 ? ' / 개' : ''}</small>` : ''}</li>`;
   }).join('')}</ul>` : '<p class="card-unit-note">구성 세부 항목은 별도 문의해 주세요.</p>'}</div>`;
 }
 

@@ -7,7 +7,7 @@ export const SHEETS = [
   {name: 'TIER', gid: '2081202777'},
 ];
 // SKU 개수를 따라가는 항목(이름 패턴). 수량이 SKU 수로 정해져서 TIER 칸에 개수를 따로 쓸 수 없어요.
-export const SKU_LINKED = /SKU|ThumbNail\s*디자인|A\+\s*Contents\s*디자인/i;
+export const SKU_LINKED = /SKU|ThumbNail\s*디자인|A\+\s*Contents\s*디자인|PSD/i; // PSD 원본 제공도 SKU 개수를 따라요
 export const isSkuLinked = item => item.billing === 'PER_UNIT' && SKU_LINKED.test(`${item.title} ${item.description}`);
 export const DISCOUNT_SHEET = 'DISCOUNT'; // 선택 탭: 수량·기간이 늘수록 더 해 주는 할인 (없어도 견적은 동작해요)
 export const BILLING_LABELS = {ONE_TIME: '일회성', MONTHLY: '월 정액', PER_UNIT: '단위당', PERFORMANCE: '성과 수수료', AT_COST: '실비', CUSTOM: '별도 협의'};
@@ -304,7 +304,7 @@ export function priceSummary(item) {
   if (item.billing === 'AT_COST') return {text: item.priceText || '실비 별도', unit: '', note: '실제 발생 비용 기준', kind: 'text'};
   if (item.billing === 'CUSTOM') return {text: item.priceText || '별도 협의', unit: '', note: '진행 조건에 따라 협의', kind: 'text'};
   if (item.netPrice === null) return {text: item.priceText || '별도 문의', unit: '', note: BILLING_LABELS[item.billing], kind: 'text'};
-  const unit = item.billing === 'MONTHLY' ? '/ 월' : item.billing === 'PER_UNIT' ? '/ 단위' : '';
+  const unit = item.billing === 'MONTHLY' ? '/ 월' : item.billing === 'PER_UNIT' ? '/ 개' : '';
   return {text: item.netPrice === 0 ? (item.discount < 0 ? '혜택 제공' : '0원') : won(item.netPrice), unit, note: item.discount < 0 ? `${won(-item.discount)} 혜택 할인 적용` : BILLING_LABELS[item.billing], kind: 'price'};
 }
 

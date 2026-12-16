@@ -33,70 +33,28 @@ const catalog = {
     assign('S-INC', [1, 0, 0, 0, 0], byId['S-INC']),
   ],
 };
-const pick = (state, platform, answers) => Object.entries(answers).reduce((s, [q, v]) => core.setAnswer(s, platform, q, v), state);
+const pick = (state, platform, tier) => core.pickTier(state, platform, tier);
 const withPlatforms = (...ids) => ids.reduce((s, id) => core.togglePlatform(s, id), core.newState());
-const PATHS = {
-  Beginner1: {q1: false}, Beginner2: {q1: true, q2: false, q3: false}, Starter1: {q1: true, q2: false, q3: true},
-  Starter2: {q1: true, q2: true, q4: false}, Pro: {q1: true, q2: true, q4: true, q5: false}, Master: {q1: true, q2: true, q4: true, q5: true},
-};
 
 test('the fixture catalog is valid', () => { assert.equal(validateCatalog(catalog), catalog); });
 
-test('tier diagnosis follows the agreed question paths', () => {
-  const tiers = Object.fromEntries(Object.entries(PATHS).map(([name, answers]) => [name, core.walk('TT', answers, ['TT']).tier]));
-  assert.deepEqual(tiers, {Beginner1: 'Beginner', Beginner2: 'Beginner', Starter1: 'Starter', Starter2: 'Starter', Pro: 'Pro', Master: 'Master'});
-});
-
-test('unanswered questions are asked one at a time and never offer a "모르겠어요" path', () => {
-  assert.deepEqual(core.walk('AMZ', {}, ['AMZ']), {asked: ['q1'], next: 'q1', tier: null});
-  assert.equal(core.walk('AMZ', {q1: true}, ['AMZ']).next, 'q2');
-  assert.equal(core.walk('AMZ', {q1: true, q2: true}, ['AMZ']).next, 'q4');
-  assert.equal(core.walk('AMZ', {q1: true, q2: true, q4: true, q5: true}, ['AMZ']).next, null);
-  assert.equal(core.walk('AMZ', {q1: 'maybe'}, ['AMZ']).next, 'q1'); // 불리언이 아니면 답이 아님
-  assert.ok(core.PLATFORMS.every(p => ['q1', 'q2', 'q3', 'q4', 'q5'].every(q => core.question(p.id, q).text)));
-});
-
-test('Q3-1 (landing page) is asked only for Amazon when Meta is also selected', () => {
-  const answers = {q1: true, q2: false, q3: true};
-  assert.equal(core.walk('AMZ', answers, ['AMZ']).tier, 'Starter');
-  assert.equal(core.walk('AMZ', answers, ['AMZ', 'META']).next, 'q31');
-  assert.equal(core.walk('AMZ', {...answers, q31: false}, ['AMZ', 'META']).tier, 'Starter');
-  assert.equal(core.walk('META', answers, ['AMZ', 'META']).tier, 'Starter');
-  let state = pick(withPlatforms('AMZ', 'META'), 'AMZ', {...answers, q31: false});
-  assert.equal(state.answers.AMZ.q31, false);
-  state = core.togglePlatform(state, 'META'); // Meta 를 빼면 q31 은 길에서 사라지고 답도 지워집니다
-  assert.equal(state.answers.AMZ.q31, undefined);
-  assert.equal(core.diagnosis(state).AMZ.tier, 'Starter');
-});
-
-test('changing an earlier answer clears the dependent later answers and re-diagnoses', () => {
-  let state = pick(withPlatforms('AMZ'), 'AMZ', PATHS.Master);
-  assert.equal(core.diagnosis(state).AMZ.tier, 'Master');
-  state = core.setAnswer(state, 'AMZ', 'q2', false); // 판매 중 → 판매 안 함: q4·q5 답은 사라지고 q3 부터 다시
-  assert.deepEqual(state.answers.AMZ, {q1: true, q2: false});
-  assert.equal(core.diagnosis(state).AMZ.next, 'q3');
-  assert.equal(core.diagnosis(state).AMZ.tier, null);
-  state = core.setAnswer(state, 'AMZ', 'q1', false);
-  assert.deepEqual(state.answers.AMZ, {q1: false});
-  assert.equal(core.diagnosis(state).AMZ.tier, 'Beginner');
-});
-
-test('only selected platforms are diagnosed, and each gets its own tier', () => {
+test('채널마다 구성을 고른다: 고른 채널만, 각자의 단계로', () => {
   let state = withPlatforms('TT', 'AMZ'); // 선택 순서와 상관없이 Amazon → Meta → Shopify → TikTok 순서
   assert.deepEqual(state.platforms, ['AMZ', 'TT']);
   assert.equal(core.allDecided(state), false);
-  state = pick(pick(state, 'AMZ', PATHS.Pro), 'TT', PATHS.Beginner1);
+  state = pick(pick(state, 'AMZ', 'Pro'), 'TT', 'Beginner');
   assert.equal(core.allDecided(state), true);
-  assert.deepEqual(Object.fromEntries(Object.entries(core.diagnosis(state)).map(([id, d]) => [id, d.tier])), {AMZ: 'Pro', TT: 'Beginner'});
+  assert.deepEqual({AMZ: core.pickedTier(state, 'AMZ'), TT: core.pickedTier(state, 'TT')}, {AMZ: 'Pro', TT: 'Beginner'});
   assert.equal(core.commonTier(state), 'Pro');
-  assert.equal(core.diagnosis(state).META, undefined);
+  assert.equal(core.pickTier(state, 'META', 'Pro'), state, '고르지 않은 채널은 그대로');
+  assert.equal(core.pickTier(state, 'AMZ', 'Option'), state, '없는 단계는 그대로');
   state = core.togglePlatform(state, 'TT');
   assert.deepEqual(state.platforms, ['AMZ']);
-  assert.equal(state.answers.TT, undefined);
+  assert.equal(state.picks.TT, undefined);
+  assert.equal(core.allDecided(core.clearPick(state, 'AMZ')), false);
 });
-
 test('quote lines come from each platform\'s own tier; shared items follow the highest tier; Option is ignored', () => {
-  const state = pick(pick(withPlatforms('AMZ', 'META'), 'AMZ', PATHS.Starter2), 'META', PATHS.Pro);
+  const state = pick(pick(withPlatforms('AMZ', 'META'), 'AMZ', 'Starter'), 'META', 'Pro');
   const quote = core.buildQuote(catalog, state);
   assert.deepEqual(quote.tiers, {AMZ: 'Starter', META: 'Pro', COMMON: 'Pro'});
   const owners = Object.fromEntries(quote.lines.map(l => [l.itemId, l.owner]));
@@ -105,7 +63,7 @@ test('quote lines come from each platform\'s own tier; shared items follow the h
 });
 
 test('a platform whose tier has no matching items is reported instead of silently dropped', () => {
-  const state = pick(withPlatforms('META'), 'META', PATHS.Beginner1);
+  const state = pick(withPlatforms('META'), 'META', 'Beginner');
   const quote = core.buildQuote(catalog, state);
   assert.deepEqual(quote.empty, [{owner: 'META', label: 'Meta', tier: 'Beginner'}]);
   assert.equal(quote.lines.length, 0);
@@ -123,7 +81,7 @@ test('descriptions, package components and benefit notes never reach the quote o
   const described = {...catalog,
     services: catalog.services.map(sv => ({...sv, description: `설명문-${sv.id}\n둘째 줄`})),
     packages: [{...pkg, description: '패키지 설명문'}]};
-  const state = pick(withPlatforms('AMZ'), 'AMZ', PATHS.Pro);
+  const state = pick(withPlatforms('AMZ'), 'AMZ', 'Pro');
   const quote = core.buildQuote(described, state);
   assert.ok(quote.lines.length > 0);
   assert.ok(quote.lines.every(l => l.details === undefined));
@@ -133,8 +91,8 @@ test('descriptions, package components and benefit notes never reach the quote o
 });
 
 test('quantities follow 계약 기간, SKU and 최소 단위', () => {
-  let state = pick(withPlatforms('AMZ', 'TT'), 'AMZ', PATHS.Master);
-  state = pick(state, 'TT', PATHS.Master);
+  let state = pick(withPlatforms('AMZ', 'TT'), 'AMZ', 'Master');
+  state = pick(state, 'TT', 'Master');
   state = core.setMonths(core.setSku(state, 5), 12);
   const lines = Object.fromEntries(core.buildQuote(catalog, state).lines.map(l => [l.itemId, l]));
   assert.equal(lines['P-AMZ-OPS'].qty, 12); // 월 정액 = 개월수
@@ -146,12 +104,12 @@ test('quantities follow 계약 기간, SKU and 최소 단위', () => {
   assert.equal(lines['S-TT-SNS'].qty, 12); // 월 항목은 최소 단위(30)가 있어도 개월수를 따름
   assert.equal(lines['S-TT-SNS'].monthlyMinimum, 30);
   assert.equal(lines['S-SD-COST'].qty, 1);
-  assert.equal(core.setSku(state, 0).sku, 1); // 범위 보정
+  assert.equal(core.setSku(state, 0).sku, 3); // 범위 보정 (SKU 는 3개부터)
   assert.equal(core.setMonths(state, 999).months, 36);
 });
 
 test('Pro and Master allow per-service quantity (snapped to 최소 단위), removing and adding; Starter and Beginner are fixed', () => {
-  let state = pick(withPlatforms('AMZ'), 'AMZ', PATHS.Pro);
+  let state = pick(withPlatforms('AMZ'), 'AMZ', 'Pro');
   state = core.setQuantity(state, 'AMZ', 'S-SD-EDIT', 45); // 20 단위로 맞춰져 40
   state = core.setQuantity(state, 'AMZ', 'P-AMZ-OPS', 12);
   state = core.removeLine(state, 'AMZ', 'S-AMZ-FEE');
@@ -170,29 +128,39 @@ test('Pro and Master allow per-service quantity (snapped to 최소 단위), remo
   state = core.resetQuantity(state, 'COMMON', 'S-SD-EDIT');
   assert.equal(core.buildQuote(catalog, state).lines.find(l => l.itemId === 'S-SD-EDIT').qty, 20);
 
-  const fixed = pick(withPlatforms('AMZ'), 'AMZ', PATHS.Starter2);
+  const fixed = pick(withPlatforms('AMZ'), 'AMZ', 'Starter');
   let edited = core.removeLine(core.addLine(core.setQuantity(fixed, 'AMZ', 'P-AMZ-OPS', 9), 'AMZ', 'S-AMZ-ADD'), 'AMZ', 'S-AMZ-FEE');
   quote = core.buildQuote(catalog, edited);
-  assert.ok(quote.lines.every(l => l.locked));
+  assert.ok(quote.lines.every(l => l.fixed), '고정 단계: 기본 서비스는 빼기·수량 변경 없음 (채널 몫으로 담은 건 무시돼요)');
+  assert.ok(quote.lines.every(l => l.locked === (l.category !== 'SD')), '수량은 시딩(SD)만 바꿀 수 있어요');
   assert.equal(quote.lines.find(l => l.itemId === 'P-AMZ-OPS').qty, 6);
   assert.ok(quote.lines.some(l => l.itemId === 'S-AMZ-FEE') && !quote.lines.some(l => l.itemId === 'S-AMZ-ADD'));
-  assert.deepEqual(core.addableItems(catalog, edited, quote), []);
+  // 고정 단계도 다른 서비스는 더 담을 수 있어요: 공통 보관함(EXTRA)에 담기고, 담은 줄은 바꾸고 뺄 수 있어요.
+  const addable = core.addableItems(catalog, edited, quote);
+  assert.ok(addable.length > 0 && addable.every(a => a.owner === 'EXTRA'));
+  const extra = addable.find(a => a.itemId === 'S-AMZ-ADD');
+  let grown = core.addLine(edited, extra.owner, extra.itemId);
+  const added = core.buildQuote(catalog, grown).lines.find(l => l.itemId === 'S-AMZ-ADD');
+  assert.ok(added && added.added && !added.fixed && !added.locked, '직접 담은 줄은 고정이 아니에요');
+  assert.equal(core.buildQuote(catalog, grown).tiers.AMZ, 'Starter');
+  grown = core.removeLine(grown, 'EXTRA', 'S-AMZ-ADD');
+  assert.ok(!core.buildQuote(catalog, grown).lines.some(l => l.itemId === 'S-AMZ-ADD'));
   // 고정 티어에서도 상단 SKU·개월 입력은 반영됨
   assert.equal(core.buildQuote(catalog, core.setMonths(edited, 12)).lines.find(l => l.itemId === 'P-AMZ-OPS').qty, 12);
 });
 
 test('edits made at one tier are discarded when the platform\'s tier changes', () => {
-  let state = pick(withPlatforms('AMZ'), 'AMZ', PATHS.Pro);
+  let state = pick(withPlatforms('AMZ'), 'AMZ', 'Pro');
   state = core.removeLine(core.setQuantity(state, 'AMZ', 'P-AMZ-OPS', 12), 'AMZ', 'S-AMZ-FEE');
-  state = core.setAnswer(state, 'AMZ', 'q5', true); // Pro → Master
+  state = pick(state, 'AMZ', 'Master'); // Pro → Master
   assert.equal(state.edits.AMZ, undefined);
   assert.equal(core.buildQuote(catalog, state).lines.find(l => l.itemId === 'P-AMZ-OPS').qty, 6);
   const withEdit = core.setQuantity(state, 'AMZ', 'P-AMZ-OPS', 4);
-  assert.equal(core.setAnswer(withEdit, 'AMZ', 'q1', true).edits.AMZ.qty['P-AMZ-OPS'], 4, '같은 티어로 다시 답하면 유지');
+  assert.equal(pick(withEdit, 'AMZ', 'Master').edits.AMZ.qty['P-AMZ-OPS'], 4, '같은 단계로 다시 고르면 유지');
 });
 
 test('totals: 공급가액 counts numbers only, text prices are 별도 정산/포함, VAT is 10%', () => {
-  const state = core.setMonths(pick(withPlatforms('AMZ'), 'AMZ', PATHS.Master), 6);
+  const state = core.setMonths(pick(withPlatforms('AMZ'), 'AMZ', 'Master'), 6);
   const quote = core.buildQuote(catalog, state);
   const lines = Object.fromEntries(quote.lines.map(l => [l.itemId, l]));
   assert.equal(lines['S-AMZ-FEE'].amount, '별도 정산');
@@ -212,8 +180,8 @@ test('totals: 공급가액 counts numbers only, text prices are 별도 정산/�
 });
 
 test('Shopify items go to their own section of the quote sheet', () => {
-  const state = pick(withPlatforms('AMZ', 'SHP'), 'AMZ', PATHS.Pro);
-  const quote = core.buildQuote(catalog, pick(state, 'SHP', PATHS.Pro));
+  const state = pick(withPlatforms('AMZ', 'SHP'), 'AMZ', 'Pro');
+  const quote = core.buildQuote(catalog, pick(state, 'SHP', 'Pro'));
   assert.deepEqual(quote.sections.map(s => s.title), ['글로벌 마케팅', '자사 웹사이트 (Shopify)']);
   assert.deepEqual(quote.sections[1].groups.map(g => g.category), ['SHP']);
 });
@@ -256,8 +224,8 @@ test('zip is a valid store-only archive with correct CRCs', () => {
 });
 
 test('quote workbook follows the Master template: fixed header block, variable body, totals below', () => {
-  let state = pick(withPlatforms('AMZ', 'SHP'), 'AMZ', PATHS.Pro);
-  state = core.setMonths(pick(state, 'SHP', PATHS.Master), 6);
+  let state = pick(withPlatforms('AMZ', 'SHP'), 'AMZ', 'Pro');
+  state = core.setMonths(pick(state, 'SHP', 'Master'), 6);
   state = core.setQuantity(state, 'AMZ', 'P-AMZ-OPS', 12);
   const quote = core.buildQuote(catalog, state);
   const files = readZip(buildQuoteXlsx(quote, {date: new Date(2026, 11, 10), customer: '테스트 브랜드'}));
@@ -296,23 +264,23 @@ test('quote workbook follows the Master template: fixed header block, variable b
 });
 
 test('the sheet grows with the number of selected services (header rows stay fixed)', () => {
-  const small = core.buildQuote(catalog, pick(withPlatforms('AMZ'), 'AMZ', PATHS.Starter1));
-  const big = core.buildQuote(catalog, pick(pick(withPlatforms('AMZ', 'META'), 'AMZ', PATHS.Master), 'META', PATHS.Master));
+  const small = core.buildQuote(catalog, pick(withPlatforms('AMZ'), 'AMZ', 'Starter'));
+  const big = core.buildQuote(catalog, pick(pick(withPlatforms('AMZ', 'META'), 'AMZ', 'Master'), 'META', 'Master'));
   const a = buildQuoteSheet(small).layout, b = buildQuoteSheet(big).layout;
   assert.ok(b.supplyRow > a.supplyRow);
   assert.ok(a.supplyRow > 15);
 });
 
 test('an empty quote still produces a valid sheet', () => {
-  const quote = core.buildQuote(catalog, pick(withPlatforms('META'), 'META', PATHS.Beginner1));
+  const quote = core.buildQuote(catalog, pick(withPlatforms('META'), 'META', 'Beginner'));
   const files = readZip(buildQuoteXlsx(quote));
   assert.match(files['xl/worksheets/sheet1.xml'], /<f>0<\/f>/);
 });
 
 test('real snapshot: every platform at every tier builds a consistent quote and workbook', () => {
   const snapshot = JSON.parse(fs.readFileSync(new URL('../data/catalog.json', import.meta.url), 'utf8'));
-  for (const [name, answers] of Object.entries(PATHS)) {
-    const state = core.setMonths(core.setSku(['AMZ', 'META', 'SHP', 'TT'].reduce((s, id) => pick(core.togglePlatform(s, id), id, answers), core.newState()), 4), 8);
+  for (const name of core.TIER_ORDER) {
+    const state = core.setMonths(core.setSku(['AMZ', 'META', 'SHP', 'TT'].reduce((s, id) => pick(core.togglePlatform(s, id), id, name), core.newState()), 4), 8);
     const quote = core.buildQuote(snapshot, state);
     const sum = quote.lines.reduce((total, l) => total + (typeof l.amount === 'number' ? l.amount : 0), 0);
     assert.equal(quote.totals.supply, sum, name);
@@ -324,11 +292,11 @@ test('real snapshot: every platform at every tier builds a consistent quote and 
 // ───────── 서비스 더 담기 · 다음 단계 보기 ─────────
 const mixed = () => {
   let s = withPlatforms('AMZ', 'META', 'TT');
-  s = pick(s, 'AMZ', PATHS.Pro); s = pick(s, 'META', PATHS.Starter1); s = pick(s, 'TT', PATHS.Beginner1);
+  s = pick(s, 'AMZ', 'Pro'); s = pick(s, 'META', 'Starter'); s = pick(s, 'TT', 'Beginner');
   return s;
 };
 
-test('Pro·Master 가 하나라도 있으면 모든 서비스를 더 담을 수 있고, Beginner·Starter 만 있으면 못 담는다', () => {
+test('어느 단계든 견적에 없는 서비스를 더 담을 수 있다 (Beginner·Starter 는 공통 보관함에)', () => {
   const state = mixed();
   const quote = core.buildQuote(catalog, state);
   const list = core.addableItems(catalog, state, quote);
@@ -336,8 +304,9 @@ test('Pro·Master 가 하나라도 있으면 모든 서비스를 더 담을 수 
   assert.ok(list.length > 0 && list.every(a => !quoted.has(a.itemId)), '이미 담긴 서비스는 목록에 없어요');
   const platforms = new Set(list.map(a => a.platform));
   assert.ok(['META', 'TT', 'SHP'].every(p => platforms.has(p)), '선택하지 않은 채널(Shopify)과 낮은 단계 채널(Meta·TikTok)의 서비스도 담을 수 있어요');
-  const lowOnly = pick(pick(withPlatforms('META', 'TT'), 'META', PATHS.Starter1), 'TT', PATHS.Beginner1);
-  assert.deepEqual(core.addableItems(catalog, lowOnly), []);
+  const lowOnly = pick(pick(withPlatforms('META', 'TT'), 'META', 'Starter'), 'TT', 'Beginner');
+  const low = core.addableItems(catalog, lowOnly);
+  assert.ok(low.length > 0 && low.every(a => a.owner === 'EXTRA'));
   assert.equal(core.buildQuote(catalog, lowOnly).tiers.META, 'Starter');
 });
 
@@ -400,7 +369,7 @@ test('고정 단계는 변경할 수 없고 Pro에서는 Master를 비교하고 
 });
 
 test('모두 Master 여도 모든 단계를 볼 수 있지만 적용할 수 있는 단계는 없다', () => {
-  const state = pick(withPlatforms('AMZ'), 'AMZ', PATHS.Master);
+  const state = pick(withPlatforms('AMZ'), 'AMZ', 'Master');
   const amz = core.tierComparison(catalog, state).find(p => p.owner === 'AMZ');
   assert.equal(amz.options.length, 4);
   assert.ok(amz.options.every(o => !o.canApply));
@@ -408,7 +377,7 @@ test('모두 Master 여도 모든 단계를 볼 수 있지만 적용할 수 있�
 });
 
 test('다음 단계로 바꾸면 삭제한 기본 서비스는 새 단계 구성으로 돌아온다', () => {
-  let state = pick(withPlatforms('AMZ'), 'AMZ', PATHS.Pro);
+  let state = pick(withPlatforms('AMZ'), 'AMZ', 'Pro');
   const first = core.buildQuote(catalog, state).lines.find(l => l.owner === 'AMZ' && !l.locked);
   state = core.removeLine(state, 'AMZ', first.itemId);
   assert.equal(core.tierComparison(catalog, state).find(p => p.owner === 'AMZ').hasEdits, true);
@@ -442,7 +411,7 @@ test('최소 단위가 있는 단위당 항목은 20 → 40 → 60 으로 움직
 
 // ───────── 수량 할인 + 견적 세부내용 ─────────
 const withRules = (...rules) => ({...catalog, volumeRules: rules.map(([code, from, rate, note = '']) => ({code, from, rate, note}))});
-const proState = () => pick(withPlatforms('AMZ'), 'AMZ', PATHS.Pro);
+const proState = () => pick(withPlatforms('AMZ'), 'AMZ', 'Pro');
 const lineOf = (quote, id) => quote.lines.find(l => l.itemId === id);
 
 test('수량 할인: 닿은 가장 높은 구간 하나만, 줄 전체 수량에 적용된다', () => {
@@ -465,7 +434,7 @@ test('수량 할인: 닿은 가장 높은 구간 하나만, 줄 전체 수량에
 test('TIER 칸의 숫자는 티어가 제안하는 개수: 2 이상이면 그 개수가 기본 수량이 되고, 개월·SKU 항목은 따르지 않는다', () => {
   const counts = {'S-SD-EDIT': [60, 40, 20, 0, 0], 'S-SD-COST': [3, 0, 0, 0, 0], 'P-AMZ-OPS': [3, 1, 1, 0, 0], 'S-AMZ-THUMB': [4, 0, 1, 1, 0]};
   const cat = {...catalog, assignments: catalog.assignments.map(a => (counts[a.itemId] ? {...a, quantities: counts[a.itemId]} : a))};
-  const master = Object.fromEntries(core.buildQuote(cat, pick(withPlatforms('AMZ'), 'AMZ', PATHS.Master)).lines.map(l => [l.itemId, l]));
+  const master = Object.fromEntries(core.buildQuote(cat, pick(withPlatforms('AMZ'), 'AMZ', 'Master')).lines.map(l => [l.itemId, l]));
   assert.equal(master['S-SD-EDIT'].qty, 60, '단위당: 최소 단위 20 칸에 맞는 60 그대로');
   assert.equal(master['S-SD-EDIT'].defaultQty, 60); assert.equal(master['S-SD-EDIT'].overridden, false);
   assert.equal(master['S-SD-COST'].qty, 3, '실비 항목도 개수 그대로');
@@ -474,8 +443,8 @@ test('TIER 칸의 숫자는 티어가 제안하는 개수: 2 이상이면 그 �
   // Pro: 40, Starter: 20 (고정 티어는 그 개수로 잠겨요)
   const pro = lineOf(core.buildQuote(cat, proState()), 'S-SD-EDIT');
   assert.equal(pro.qty, 40); assert.equal(pro.locked, false);
-  const starter = lineOf(core.buildQuote(cat, pick(withPlatforms('AMZ'), 'AMZ', PATHS.Starter2)), 'S-SD-EDIT');
-  assert.equal(starter.qty, 20); assert.equal(starter.locked, true);
+  const starter = lineOf(core.buildQuote(cat, pick(withPlatforms('AMZ'), 'AMZ', 'Starter')), 'S-SD-EDIT');
+  assert.equal(starter.qty, 20); assert.equal(starter.locked, false, '시딩은 고정 단계에서도 수량을 바꿀 수 있어요'); assert.equal(starter.fixed, true);
   // 1 = 기본 수량(최소 단위), 최소 단위 사이 값은 가까운 칸으로, 최소 단위보다 작으면 최소 단위로
   const one = lineOf(core.buildQuote(catalog, proState()), 'S-SD-EDIT');
   assert.equal(one.qty, 20, '기존처럼 1 = 기본 수량');
@@ -542,7 +511,7 @@ test('다음 할인 구간 안내: 몇 개 더 담으면 얼마가 할인되는�
   assert.ok(pkg.volumeNudge.saving > 0);
 
   // 늘릴 수 없는 고정 줄·금액이 정해지지 않은 줄에는 안내하지 않아요 (다음 구간 정보는 그대로 있어요)
-  const fixed = pick(withPlatforms('AMZ'), 'AMZ', PATHS.Starter2);
+  const fixed = pick(withPlatforms('AMZ'), 'AMZ', 'Starter');
   const locked = lineOf(core.buildQuote(withRules(['P-AMZ-OPS', 12, 10]), fixed), 'P-AMZ-OPS');
   assert.ok(locked.locked && locked.volumeNext); assert.equal(locked.volumeNudge, null);
   assert.equal(lineOf(core.buildQuote(withRules(['S-AMZ-FEE', 12, 10]), proState()), 'S-AMZ-FEE').volumeNudge, null);
@@ -642,7 +611,7 @@ test('견적 세부내용: 정가 → 혜택 할인 → 수량 할인 → 적용
   const benefit = {...services.find(s => s.id === 'S-META-OPS'), benefitApplied: true, discount: -500000, netPrice: 1500000};
   const cat = {...withRules(['S-SD-EDIT', 40, 5], ['S-META-OPS', 6, 10]), services: services.map(s => (s.id === 'S-META-OPS' ? benefit : s)),
     assignments: catalog.assignments.map(a => (a.itemId === 'S-META-OPS' ? {...a, discount: -500000, netPrice: 1500000, benefitApplied: true} : a))};
-  let state = pick(pick(withPlatforms('AMZ', 'META'), 'AMZ', PATHS.Pro), 'META', PATHS.Pro);
+  let state = pick(pick(withPlatforms('AMZ', 'META'), 'AMZ', 'Pro'), 'META', 'Pro');
   state = core.setQuantity(state, 'COMMON', 'S-SD-EDIT', 40);
   const quote = core.buildQuote(cat, state);
   const meta = lineOf(quote, 'S-META-OPS'), edit = lineOf(quote, 'S-SD-EDIT');
@@ -671,28 +640,8 @@ test('엑셀: 수량 할인이 들어간 단가로 나가서 “수량 × 단가
   assert.doesNotMatch(sheet, /대량 할인 메모|수량 할인|혜택/, '견적서에는 할인 설명을 넣지 않아요');
 });
 
-test('다음 단계 준비사항은 진단 경로와 실제 답변을 따른다', () => {
-  const state = answers => ({...core.newState(), platforms: ['AMZ', 'META'], answers: {AMZ: answers}});
-  const check = (answers, current, next, ids) => {
-    const plan = core.nextTierActions(state(answers), 'AMZ');
-    assert.equal(plan.current, current);
-    assert.equal(plan.next, next);
-    assert.deepEqual(plan.steps.map(step => step.id), ids);
-  };
-  check({q1: false}, 'Beginner', 'Starter', ['q1', 'q3']);
-  check({q1: true, q2: false, q3: false}, 'Beginner', 'Starter', ['q3']);
-  check({q1: true, q2: false, q3: true, q31: false}, 'Starter', 'Pro', ['q2', 'q4']);
-  check({q1: true, q2: true, q4: false}, 'Starter', 'Pro', ['q4']);
-  check({q1: true, q2: true, q4: true, q5: false}, 'Pro', 'Master', ['q5']);
-  check({q1: true, q2: true, q4: true, q5: true}, 'Master', null, []);
-  assert.equal(core.nextTierActions(state({}), 'AMZ'), null);
-  const preview = {...state({q1: false}), upgrades: {AMZ: 'Master'}};
-  assert.equal(core.nextTierActions(preview, 'AMZ').next, 'Starter');
-});
-
-
 test('다음 단계는 수동 추가 및 수량을 유지하고 새 기본 구성과 겹치면 한 번만 담는다', () => {
-  let state = pick(withPlatforms('AMZ'), 'AMZ', PATHS.Pro);
+  let state = pick(withPlatforms('AMZ'), 'AMZ', 'Pro');
   state = core.addLine(state, 'AMZ', 'S-AMZ-THUMB');
   state = core.setQuantity(state, 'AMZ', 'S-AMZ-THUMB', 4);
   state = core.addLine(state, 'EXTRA', 'S-TT-SNS');
@@ -718,7 +667,7 @@ test('다음 단계는 수동 추가 및 수량을 유지하고 새 기본 구�
 });
 
 test('기본 서비스에 직접 지정한 수량은 단계 비교·변경·복귀와 견적서에서 유지한다', () => {
-  let state = pick(pick(withPlatforms('AMZ', 'META'), 'AMZ', PATHS.Pro), 'META', PATHS.Pro);
+  let state = pick(pick(withPlatforms('AMZ', 'META'), 'AMZ', 'Pro'), 'META', 'Pro');
   state = core.setQuantity(state, 'COMMON', 'S-SD-EDIT', 100);
   state = core.setQuantity(state, 'AMZ', 'P-AMZ-OPS', 18);
   state = core.setQuantity(state, 'META', 'S-META-OPS', 12);
@@ -754,4 +703,61 @@ test('직접 정하지 않은 수량은 새 단계 기본값을 따르고 수량
   assert.equal(lineOf(core.buildQuote(cat, edited), 'S-SD-EDIT').qty, 100);
   const reset = core.resetQuantity(edited, 'COMMON', 'S-SD-EDIT');
   assert.equal(lineOf(core.buildQuote(cat, reset), 'S-SD-EDIT').qty, 60);
+});
+
+test('Amazon 은 Beginner·Starter 를 카드에서 바로 고른다', () => {
+  const state = core.togglePlatform(core.newState(), 'AMZ');
+  for (const tier of ['Beginner', 'Starter']) {
+    const picked = core.pickTier(state, 'AMZ', tier);
+    assert.equal(core.allDecided(picked), true);
+    assert.equal(core.buildQuote(catalog, picked).tiers.AMZ, tier);
+  }
+});
+test('고정 단계(Starter)에서도 시딩 수량은 바꿀 수 있고, 다른 항목 수량·빼기는 막혀 있다', () => {
+  let state = pick(withPlatforms('AMZ'), 'AMZ', 'Starter');
+  const seed = core.buildQuote(catalog, state).lines.find(l => l.category === 'SD' && l.step > 1);
+  assert.ok(seed, '시딩 줄이 있어야 해요');
+  state = core.setQuantity(state, seed.owner, seed.itemId, seed.qty + seed.step * 2);
+  assert.equal(core.buildQuote(catalog, state).lines.find(l => l.itemId === seed.itemId).qty, seed.qty + seed.step * 2);
+  const other = core.buildQuote(catalog, state).lines.find(l => l.category !== 'SD' && l.billing === 'PER_UNIT');
+  if (other) {
+    const before = other.qty;
+    state = core.setQuantity(state, other.owner, other.itemId, before + 5);
+    assert.equal(core.buildQuote(catalog, state).lines.find(l => l.itemId === other.itemId).qty, before, '시딩이 아닌 항목은 그대로');
+  }
+});
+
+test('PSD 원본 제공도 SKU 개수를 따른다', async () => {
+  const {isSkuLinked} = await import('../assets/catalog.js');
+  assert.equal(isSkuLinked({billing: 'PER_UNIT', title: 'Amazon PSD 원본 제공', description: ''}), true);
+  assert.equal(isSkuLinked({billing: 'PER_UNIT', title: '무가 시딩', description: ''}), false);
+});
+
+
+test('패키지만 고른 채널: 단계 구성·공통 항목 없이 직접 담은 패키지만 들어간다', () => {
+  let state = core.pickPackage(withPlatforms('SHP'), 'SHP');
+  assert.equal(core.allDecided(state), true);
+  assert.deepEqual(core.buildQuote(catalog, state).lines, [], '고르기만 하면 아무것도 없음');
+  const add = core.addableItems(catalog, state).find(a => a.itemId === 'S-SHP-PLAN');
+  assert.equal(add.owner, 'EXTRA');
+  state = core.addLine(state, add.owner, add.itemId);
+  const quote = core.buildQuote(catalog, state);
+  assert.deepEqual(quote.lines.map(l => l.itemId), ['S-SHP-PLAN']);
+  assert.deepEqual(quote.tiers, {}, '단계가 없어요');
+  assert.ok(!quote.lines[0].fixed, '직접 담은 줄은 바꾸고 뺄 수 있어요');
+  // 단계를 고른 채널과 섞이면: 그 채널 구성 + 공통 항목은 그 채널 단계를 따르고, 패키지는 그대로
+  let mixed = core.pickTier(core.togglePlatform(state, 'AMZ'), 'AMZ', 'Beginner');
+  const m = core.buildQuote(catalog, mixed);
+  assert.equal(m.tiers.AMZ, 'Beginner');
+  assert.ok(m.lines.some(l => l.itemId === 'S-AMZ-THUMB'));
+  assert.ok(m.lines.some(l => l.itemId === 'S-SHP-PLAN' && l.owner === 'EXTRA'));
+  assert.equal(m.tiers.SHP, undefined);
+});
+test('네 채널을 모두 고르면 Pro·Master 를 제안 견적안으로 바로 고를 수 있다', () => {
+  let state = withPlatforms('AMZ', 'SHP', 'META', 'TT');
+  for (const tier of ['Pro', 'Master']) {
+    let picked = state; for (const id of state.platforms) picked = core.pickTier(picked, id, tier);
+    assert.equal(core.allDecided(picked), true);
+    for (const id of state.platforms) assert.equal(core.buildQuote(catalog, picked).tiers[id], tier);
+  }
 });
