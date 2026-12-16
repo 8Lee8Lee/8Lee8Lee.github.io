@@ -40,7 +40,9 @@ function renderHero(slides, manifest) {
   };
 
   heroTrack.replaceChildren();
-  normalized.forEach((slide, index) => {
+  // index.html 에 견적 배너(<template data-hero-slide>)가 있으면 그 배너들만 첫 화면에 보여 줘요 (메인 배너는 쓰지 않아요).
+  const bannerTemplates = document.querySelectorAll('template[data-hero-slide]');
+  (bannerTemplates.length ? [] : normalized).forEach((slide, index) => {
     const article = document.createElement('article');
     const desktopSrc = resolveHomeUrl(slide.url || '', manifest);
     const mobileSrc = resolveHomeUrl(slide.mobileUrl || '', manifest);
@@ -90,39 +92,67 @@ function renderHero(slides, manifest) {
     heroTrack.append(article);
   });
 
+  // 견적 배너 두 장(맞춤 견적 · 전체 견적)을 첫 화면 슬라이드로 넣어요 (index.html 의 <template data-hero-slide>).
+  bannerTemplates.forEach(template => {
+    const slide = template.content.firstElementChild?.cloneNode(true);
+    if (slide) heroTrack.append(slide);
+  });
+  const allSlides = [...heroTrack.children];
+  const total = allSlides.length;
+  allSlides.forEach((slide, index) => slide.setAttribute('aria-label', `${index + 1} / ${total}`));
+  const hero = heroTrack.closest('.home-hero');
+
   if (heroControls && heroDots && heroCounter) {
-    heroControls.hidden = normalized.length <= 1;
+    heroControls.hidden = total <= 1;
     heroDots.replaceChildren();
-    normalized.forEach((_, index) => {
+    const goTo = index => heroTrack.scrollTo({left: heroTrack.clientWidth * index, behavior: 'smooth'});
+    const currentIndex = () => Math.min(total - 1, Math.max(0, Math.round(heroTrack.scrollLeft / Math.max(heroTrack.clientWidth, 1))));
+    // 10초마다 다음 배너로 (마지막 다음은 처음으로, 계속 반복). 마우스를 올리거나 키보드로 안에 있으면 멈춰요.
+    const AUTO_MS = 10000;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let timer = 0, paused = false, shown = -1;
+    const schedule = () => {
+      clearTimeout(timer);
+      if (total <= 1 || calm || paused || document.hidden) return;
+      timer = setTimeout(() => goTo(currentIndex() >= total - 1 ? 0 : currentIndex() + 1), AUTO_MS);
+    };
+    allSlides.forEach((_, index) => {
       const dot = document.createElement('button');
       dot.type = 'button';
       dot.className = `hero-dot ${index === 0 ? 'active' : ''}`;
       dot.setAttribute('aria-label', `${index + 1}번째 배너 보기`);
-      dot.addEventListener('click', () => {
-        heroTrack.scrollTo({left: heroTrack.clientWidth * index, behavior: 'smooth'});
-      });
+      dot.addEventListener('click', () => goTo(index));
       heroDots.append(dot);
     });
     const syncHeroState = () => {
-      const width = Math.max(heroTrack.clientWidth, 1);
-      const current = Math.min(normalized.length - 1, Math.max(0, Math.round(heroTrack.scrollLeft / width)));
-      heroCounter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(normalized.length).padStart(2, '0')}`;
+      const current = currentIndex();
+      heroCounter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
       heroDots.querySelectorAll('.hero-dot').forEach((d, idx) => d.classList.toggle('active', idx === current));
+      if (current !== shown) {
+        shown = current;
+        hero?.setAttribute('data-tone', allSlides[current]?.dataset.tone || 'light'); // 어두운 배너면 화살표·점을 흰색으로
+        allSlides.forEach((slide, idx) => slide.classList.toggle('is-current', idx === current));
+        hero?.style.setProperty('--hero-auto', `${AUTO_MS}ms`);
+        heroDots.classList.remove('is-timing'); void heroDots.offsetWidth; heroDots.classList.add('is-timing'); // 점 안 막대가 10초 동안 차올라요
+        schedule();
+      }
     };
     syncHeroState();
     heroTrack.addEventListener('scroll', syncHeroState, {passive: true});
     document.getElementById('hero-prev')?.addEventListener('click', () => {
-      const width = Math.max(heroTrack.clientWidth, 1);
-      const current = Math.round(heroTrack.scrollLeft / width);
-      const nextIndex = current <= 0 ? normalized.length - 1 : current - 1;
-      heroTrack.scrollTo({left: width * nextIndex, behavior: 'smooth'});
+      const current = currentIndex();
+      goTo(current <= 0 ? total - 1 : current - 1);
     });
     document.getElementById('hero-next')?.addEventListener('click', () => {
-      const width = Math.max(heroTrack.clientWidth, 1);
-      const current = Math.round(heroTrack.scrollLeft / width);
-      const nextIndex = current >= normalized.length - 1 ? 0 : current + 1;
-      heroTrack.scrollTo({left: width * nextIndex, behavior: 'smooth'});
+      const current = currentIndex();
+      goTo(current >= total - 1 ? 0 : current + 1);
     });
+    const pause = on => { paused = on; hero?.classList.toggle('is-paused', on); schedule(); };
+    hero?.addEventListener('pointerenter', () => pause(true));
+    hero?.addEventListener('pointerleave', () => pause(false));
+    hero?.addEventListener('focusin', () => pause(true));
+    hero?.addEventListener('focusout', event => { if (!hero.contains(event.relatedTarget)) pause(false); });
+    document.addEventListener('visibilitychange', schedule);
   }
 }
 

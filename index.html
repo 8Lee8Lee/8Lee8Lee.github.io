@@ -11,6 +11,9 @@
   <link rel="stylesheet" href="assets/design-tokens.css">
   <link rel="stylesheet" href="assets/design-system.css">
   <link rel="stylesheet" href="assets/home.css">
+  <link rel="stylesheet" href="assets/brand.css">
+  <script src="assets/motion.js" defer></script>
+  <script src="assets/home-banners.js" defer></script>
   <script type="module" src="assets/site-config.js"></script>
   <script src="assets/main.js" defer></script>
   <script type="module" src="assets/home.js"></script>
@@ -29,6 +32,7 @@
         <a href="#how-to-work">진행 방식</a>
         <a href="estimate.html">견적 안내</a>
       </nav>
+      <div class="jm-header-cta"><a class="jm-pill is-light" href="estimate.html">전체 견적</a><a class="jm-pill is-dark" href="custom-quote.html">맞춤 견적 받기</a></div>
       <button class="menu-toggle" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mobile-nav">
         <span></span><span></span>
       </button>
@@ -42,7 +46,8 @@
 
   <main id="main">
     <section class="home-hero" aria-label="메인 배너">
-      <div id="hero-track" class="hero-track">
+      <div class="jm-hero-art" aria-hidden="true"><span class="jm-spot"></span></div>
+            <div id="hero-track" class="hero-track">
         <article class="hero-slide is-solid">
           <div class="wrap hero-slide-content">
             <p class="home-eyebrow">NORTH AMERICA GROWTH PARTNER</p>
@@ -57,6 +62,32 @@
           </div>
         </article>
       </div>
+      <template data-hero-slide>
+        <article class="hero-slide jm-slide is-custom" data-tone="light">
+          <div class="wrap jm-slide-inner">
+            <div class="jm-slide-text">
+              <span class="jm-banner-tag">맞춤 견적</span>
+              <h1>채널만 고르면<br>견적서까지 바로.</h1>
+              <p>시작할 채널을 고르고 채널마다 구성을 고르면,<br>우리 브랜드에 맞는 견적이 완성돼요.</p>
+              <a class="jm-banner-cta" href="custom-quote.html">맞춤 견적 받기</a>
+            </div>
+            <div class="jm-orbit" aria-hidden="true"><svg class="jm-orbit-rings" viewBox="0 0 600 520" preserveAspectRatio="none"><ellipse cx="300" cy="270" rx="262" ry="96"/><ellipse class="is-2" cx="300" cy="270" rx="200" ry="70"/></svg><span class="jm-orbit-glow"></span><span class="jm-logo" data-logo="amazon" style="--i:0"><b>Amazon</b><i class="jm-logo-check">✓</i></span><span class="jm-logo" data-logo="shopify" style="--i:1"><b>Shopify</b><i class="jm-logo-check">✓</i></span><span class="jm-logo" data-logo="meta" style="--i:2"><b>Meta</b><i class="jm-logo-check">✓</i></span><span class="jm-logo" data-logo="tiktok" style="--i:3"><b>TikTok Shop</b><i class="jm-logo-check">✓</i></span></div>
+          </div>
+        </article>
+      </template>
+      <template data-hero-slide>
+        <article class="hero-slide jm-slide is-all" data-tone="dark">
+          <div class="wrap jm-slide-inner">
+            <div class="jm-slide-text">
+              <span class="jm-banner-tag">전체 견적</span>
+              <h2>모든 서비스 가격을<br>한눈에.</h2>
+              <p>단일 서비스부터 패키지, 티어 구성까지.<br>필요한 서비스를 직접 살펴보세요.</p>
+              <a class="jm-banner-cta" href="estimate.html">전체 견적 보기</a>
+            </div>
+            <div class="jm-map-wrap" aria-hidden="true"><canvas class="jm-usmap" width="720" height="470"></canvas><span class="jm-globe-chip is-a"><i></i>단일 서비스</span><span class="jm-globe-chip is-b"><i></i>패키지</span><span class="jm-globe-chip is-c"><i></i>티어 구성</span><span class="jm-globe-route"><b>KR</b><em></em><b>US</b></span></div>
+          </div>
+        </article>
+      </template>
       <div id="hero-controls" class="hero-controls" hidden>
         <div class="wrap hero-controls-inner">
           <div id="hero-dots" class="hero-dots" role="tablist" aria-label="배너 페이지"></div>
@@ -72,6 +103,7 @@
         <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 5.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>
     </section>
+
 
     <section class="logo-band" aria-label="주요 협업 플랫폼">
       <div class="wrap logo-band-inner">

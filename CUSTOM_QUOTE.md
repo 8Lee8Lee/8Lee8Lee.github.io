@@ -125,7 +125,11 @@
 * `[M]PACKAGE` 의 “아마존 계정 개설 및 초기 세팅”, “TikTok 광고 운영 대행”은 `PACKAGE` 시트에 구성 서비스가 없습니다. (견적서에는 구성을 적지 않으므로 견적에는 영향이 없어요.)
 * 서비스 가격은 아직 예시 값이라, 실제 가격이 들어오면 금액이 그대로 바뀝니다.
 
-## 화면 디자인 (Adobe Spectrum)
+## 화면 디자인
+
+맨 위에 `assets/brand.css`(모양)와 `assets/motion.js`(움직임)가 더해져요. 아래 Spectrum 규칙 위에 색·모서리·글꼴 값만 덮어써서(`.custom-quote-page` 의 `--accent`, `--gray-*`, `--r-field`, `--font-s`), 흰 바탕·따뜻한 회색 카드·검정 알약 버튼으로 보여요. 움직임은 단계·채널이 바뀔 때 화면이 밀려 들어오고, 금액이 바뀌면 숫자가 굴러가며, 카드에 마우스를 올리면 살짝 기울어요. 계산·버튼 동작은 그대로예요.
+
+### 바탕 규칙 (Adobe Spectrum)
 
 값은 Spectrum 디자인 토큰(opensource.adobe.com/spectrum-design-data)에서 가져왔고, 새 색을 만들지 않았어요. 토큰 목록은 `assets/custom-quote.css` 맨 위에 있습니다.
 

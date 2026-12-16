@@ -11,13 +11,15 @@
   <link rel="stylesheet" href="assets/design-tokens.css">
   <link rel="stylesheet" href="assets/design-system.css">
   <link rel="stylesheet" href="assets/catalog.css">
+  <link rel="stylesheet" href="assets/brand.css">
+  <script src="assets/motion.js" defer></script>
   <script type="module" src="assets/site-config.js"></script>
   <script src="assets/main.js" defer></script>
   <script type="module" src="assets/quote.js"></script>
 </head>
 <body class="quote-page">
   <a class="skip-link" href="#catalog">견적 목록으로 이동</a>
-  <header class="site-header"><div class="header-inner wrap"><a class="brand" href="./" aria-label="정글메이커 홈"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>junglemaker<span class="brand-dot">.</span></span></a><nav class="desktop-nav" aria-label="주 메뉴"><a href="./#tier-section">서비스</a><a href="./#how-to-work">일하는 방식</a><a href="estimate.html" aria-current="page">견적 안내</a></nav><a class="back-home" href="./"><span aria-hidden="true">←</span> 메인으로</a><button class="menu-toggle" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mobile-nav"><span></span><span></span></button></div><nav id="mobile-nav" class="mobile-nav" aria-label="모바일 메뉴" hidden><a href="./#tier-section">서비스</a><a href="./#how-to-work">일하는 방식</a><a href="./">메인으로 ←</a></nav></header>
+  <header class="site-header"><div class="header-inner wrap"><a class="brand" href="./" aria-label="정글메이커 홈"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>junglemaker<span class="brand-dot">.</span></span></a><nav class="desktop-nav" aria-label="주 메뉴"><a href="./#tier-section">서비스</a><a href="./#how-to-work">일하는 방식</a><a href="estimate.html" aria-current="page">견적 안내</a></nav><div class="jm-header-cta"><a class="back-home" href="./"><span aria-hidden="true">←</span> 메인으로</a><a class="jm-pill is-dark" href="custom-quote.html">맞춤 견적 받기</a></div><button class="menu-toggle" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mobile-nav"><span></span><span></span></button></div><nav id="mobile-nav" class="mobile-nav" aria-label="모바일 메뉴" hidden><a href="./#tier-section">서비스</a><a href="./#how-to-work">일하는 방식</a><a href="./">메인으로 ←</a></nav></header>
   <main>
     <section class="quote-hero wrap"><div><p class="eyebrow"><span class="small-star" aria-hidden="true">✳</span> SERVICE & PRICING</p><h1>필요한 서비스,<br><span class="serif-accent">견적부터</span> 살펴보세요.</h1><p>단일 서비스부터 패키지, 티어 구성까지 한눈에.<br>브랜드의 다음 단계에 맞는 서비스를 찾아보세요.</p></div><div class="quote-hero-note"><span class="note-star" aria-hidden="true">✳</span><p>필요한 만큼,<br>우리 브랜드에 맞게.</p><span>EXPLORE YOUR POSSIBILITIES ↗</span></div></section>
     <div class="wrap quote-tools"><div class="view-switch" role="group" aria-label="견적 보기 방식"><button data-view="services" class="active" aria-pressed="true">단일 서비스 <span aria-hidden="true">↗</span></button><button data-view="packages" aria-pressed="false">패키지 <span aria-hidden="true">⊞</span></button><button data-view="tiers" aria-pressed="false">티어별 구성 <span aria-hidden="true">⊞</span></button></div><div class="data-status"><span id="data-status" role="status">가격 정보 불러오는 중</span><button id="refresh-data" aria-label="최신 가격 새로고침" title="최신 가격 새로고침">↻</button></div></div>
