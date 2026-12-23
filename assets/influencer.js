@@ -105,23 +105,18 @@ function setPaused(value) {
 
 function render(items) {
   section.hidden = false;
-  const group = copy => {
-    const list = document.createElement('div');
-    list.className = 'influencer-group';
-    if (copy) list.setAttribute('aria-hidden', 'true');
-    return list;
-  };
-  const first = group(false);
-  first.append(...items.map((post, index) => createCard(post, index, false)));
-  track.append(first);
-  // 링크가 적어도 줄이 끊기지 않게, 한 묶음이 넓은 화면보다 길어질 때까지 채워요.
-  const width = first.scrollWidth;
-  const repeats = Math.min(12, Math.max(1, Math.ceil(Math.max(window.innerWidth, 2560) / Math.max(width, 1))));
-  for (let i = 1; i < repeats; i++) first.append(...items.map((post, index) => createCard(post, index, true)));
-  const second = group(true);
-  for (let i = 0; i < repeats; i++) second.append(...items.map((post, index) => createCard(post, index, true)));
-  track.append(second);
-  track.style.setProperty('--influencer-time', `${Math.round(first.scrollWidth / SPEED)}s`);
+  // 링크가 적어도 줄이 끊기지 않게, 넓은 화면보다 길어질 때까지 같은 순서로 채워요.
+  const first = items.map((post, index) => createCard(post, index, false));
+  track.append(...first);
+  const step = () => first[0].offsetWidth + parseFloat(getComputedStyle(first[0]).marginRight);
+  const enough = Math.ceil(Math.max(window.innerWidth, 2560) / step()) + 2;
+  const repeats = Math.max(1, Math.ceil(enough / items.length));
+  for (let i = 1; i < repeats; i++) track.append(...items.map((post, index) => createCard(post, index, true)));
+  // 카드마다 따로 흘러서 왼쪽 화면 밖으로 나간 카드만 오른쪽 끝으로 돌아가요. (재생 중인 영상이 다시 시작되지 않게)
+  const total = cards.size;
+  [...cards.keys()].forEach((card, index) => card.style.setProperty('--at', (1 - (index + 1) / total).toFixed(5)));
+  track.style.setProperty('--count', total);
+  track.style.setProperty('--influencer-time', `${Math.round(total * step() / SPEED)}s`);
 
   const observer = new IntersectionObserver(entries => {
     entries.forEach(entry => { const state = cards.get(entry.target); if (state) state.visible = entry.isIntersecting; });
