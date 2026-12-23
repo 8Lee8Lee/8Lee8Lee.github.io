@@ -39,35 +39,21 @@
 .landing-feed .influencer-logo { top: calc(8% + 6px); }
 .landing-feed .influencer-stats { bottom: 5%; }
 
-/* 전체 견적 카드 세 장: 넘어오면서 부채처럼 펼쳐져요 */
-.landing-cards { position: relative; width: clamp(290px, 35vw, 520px); height: clamp(320px, 54svh, 480px); }
-.landing-cards span { --k: 0; position: absolute; top: 50%; left: 50%; display: flex; flex-direction: column; gap: 6px; width: 46%; aspect-ratio: 3 / 4.4; padding: 20px; border-radius: 26px; background: #fff; color: var(--jm-ink); box-shadow: 0 24px 60px rgba(5, 3, 40, .35); translate: calc(-50% + var(--k) * var(--p) * 58%) calc(-50% + (1 - var(--p)) * 60% + var(--k) * var(--k) * var(--p) * 6%); rotate: calc(var(--k) * var(--p) * 9deg); }
-.landing-cards span:nth-child(1) { --k: -1; background: #a9a4ff; }
-.landing-cards span:nth-child(2) { --k: 1; align-items: flex-end; background: #ffd43b; text-align: right; }
-.landing-cards span:nth-child(3) { z-index: 1; }
-.landing-cards b { font-size: clamp(17px, 1.9vw, 27px); font-weight: 800; letter-spacing: -.04em; line-height: 1.2; }
-.landing-cards span:nth-child(1) b { max-width: 3.4em; word-break: keep-all; }
-.landing-cards small { max-width: 6.5em; font-size: 13px; line-height: 1.5; word-break: keep-all; }
-.landing-cards span:nth-child(3) small { max-width: none; }
-/* 카드 아래 그림: 한 칸 · 묶음 · 단계 */
-.landing-cards i { display: flex; align-items: flex-end; gap: 5px; width: 62px; margin-top: auto; }
-.landing-cards u { flex: none; width: 28px; height: 28px; border-radius: 8px; background: rgba(17, 17, 17, .86); }
-.landing-cards span:nth-child(2) i { flex-wrap: wrap; }
-.landing-cards span:nth-child(3) i { width: 100%; height: 42%; }
-.landing-cards span:nth-child(3) u { flex: 1; width: auto; height: 100%; border-radius: 7px; background: var(--land); }
-.landing-cards span:nth-child(3) u:nth-child(1) { height: 24%; opacity: .35; }
-.landing-cards span:nth-child(3) u:nth-child(2) { height: 42%; opacity: .5; }
-.landing-cards span:nth-child(3) u:nth-child(3) { height: 60%; opacity: .65; }
-.landing-cards span:nth-child(3) u:nth-child(4) { height: 80%; opacity: .82; }
+/* 전체 견적: 글자만 크게 */
+[data-slide="all"] .landing-title { font-size: clamp(44px, 9.4vw, 156px); }
 
 .landing-foot { flex: none; display: grid; gap: clamp(12px, 2.4svh, 24px); padding-bottom: clamp(18px, 3.4svh, 36px); }
-.landing-tabs { display: flex; gap: 8px; }
-.landing-tabs button { min-height: 40px; padding: 0 18px; border: 0; border-radius: var(--jm-r-pill); background: rgba(255, 255, 255, .14); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: background .25s, color .25s; }
-.landing-tabs button:hover { background: rgba(255, 255, 255, .26); }
-.landing-tabs button[aria-pressed="true"] { background: #fff; color: var(--jm-ink); }
+.landing-tabs { display: flex; }
+.landing-tabs button { position: relative; width: 34px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
+.landing-tabs button:first-child { margin-left: -5px; }
+.landing-tabs button::after { content: ""; position: absolute; top: 50%; left: 50%; width: 8px; height: 8px; border-radius: 8px; background: rgba(255, 255, 255, .4); translate: -50% -50%; transition: width .3s, background .3s; }
+.landing-tabs button:hover::after { background: #fff; }
+.landing-tabs button[aria-pressed="true"]::after { width: 24px; background: #fff; }
 
 /* 스크롤하는 동안 화면에 고정 */
-.landing.is-pinned { height: calc(100svh - 72px + 260svh); }
+.landing.is-pinned { height: calc(100svh - 72px + 190svh); }
+/* 전체 견적이거나 핸드폰에 넣을 영상이 없으면 붙잡아 둘 것이 없어요 */
+.landing.is-pinned:is(.is-second, :has(.landing-phone[hidden])) { height: calc(100svh - 72px); }
 .is-pinned .landing-stage { position: sticky; top: 72px; height: calc(100svh - 72px); min-height: 0; }
 .is-pinned .landing-track { overflow: visible; touch-action: pan-y; }
 .is-pinned .landing-slide { translate: calc(var(--p) * -100%) 0; }
@@ -108,6 +94,9 @@
 .home-page .site-header[data-on] .desktop-nav a::after { background: #fff; }
 .site-header[data-on] .jm-pill.is-light { background: rgba(255, 255, 255, .16); color: #fff; }
 .site-header[data-on] .jm-pill.is-dark { background: #fff; color: var(--jm-ink); box-shadow: none; }
+/* 첫 화면에는 견적 버튼이 따로 있어서 머리말 버튼은 지나간 뒤에 보여요 */
+.jm-header-cta { transition: opacity .3s, visibility .3s; }
+.site-header[data-on="landing"] .jm-header-cta { opacity: 0; visibility: hidden; }
 .site-header[data-on] .menu-toggle span { background: #fff; }
 
 /* 휴대폰: 글 위, 핸드폰 아래 */
@@ -121,12 +110,12 @@
   .landing-feed .influencer-overlay { --pad: 12px; }
   .landing-feed .influencer-avatar { width: 30px; height: 30px; }
   .landing-feed .influencer-stats { gap: 9px; }
-  .landing-cards { justify-self: center; align-self: center; width: 300px; height: min(330px, 42svh); }
-  .landing-cards span { width: auto; height: 78%; padding: 16px; border-radius: 22px; }
-  /* 탭은 점 두 개로 줄여 맨 아래에 둬요 */
+  [data-slide="all"] .landing-grid { align-content: center; grid-template-rows: auto; }
+  [data-slide="all"] .landing-title { font-size: 11.4vw; }
   .landing-foot { gap: 6px; padding-bottom: 6px; }
-  .landing-tabs { order: 2; justify-content: center; gap: 0; }
-  .landing-tabs button, .landing-tabs button[aria-pressed="true"] { position: relative; width: 34px; min-height: 30px; padding: 0; background: none; font-size: 0; }
-  .landing-tabs button::after { content: ""; position: absolute; top: 50%; left: 50%; width: 8px; height: 8px; border-radius: 8px; background: rgba(255, 255, 255, .4); translate: -50% -50%; transition: width .3s, background .3s; }
-  .landing-tabs button[aria-pressed="true"]::after { width: 24px; background: #fff; }
+  .landing-tabs { order: 2; justify-content: center; }
+  .landing-tabs button:first-child { margin-left: 0; }
+}
+@media (min-width: 701px) {
+  .landing:not(.is-pinned) .landing-phone { --h: min(calc(100svh - 250px), 640px); }
 }
