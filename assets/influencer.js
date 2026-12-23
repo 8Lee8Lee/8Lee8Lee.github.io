@@ -27,11 +27,10 @@ function createCard(post, index, copy) {
     const img = document.createElement('img');
     img.className = 'influencer-cover'; img.alt = ''; img.decoding = 'async'; img.draggable = false;
     img.addEventListener('error', () => img.remove(), {once: true});
-    // 가로 영상은 틱톡 플레이어처럼 흐린 배경 위에 전체 장면을 보여 줘요. (영상으로 바뀔 때 화면이 튀지 않게)
-    img.addEventListener('load', () => {
-      if (img.naturalWidth <= img.naturalHeight || post.platform === 'file') return;
-      const back = img.cloneNode(); back.className = 'influencer-cover is-blurred';
-      img.classList.add('is-wide'); img.before(back);
+    // 외부 플레이어 카드는 흐린 커버를 카드 끝까지 깔고, 그 안쪽에 커버와 영상을 놓아요.
+    if (post.platform !== 'file') img.addEventListener('load', () => {
+      const back = img.cloneNode(); back.className = 'influencer-back';
+      img.before(back);
     }, {once: true});
     img.src = new URL(post.cover, baseUrl).href;
     media.append(img);

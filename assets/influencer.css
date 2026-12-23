@@ -10,7 +10,7 @@
 .is-paused .influencer-toggle .icon-play { display: block; }
 
 .influencer-viewport { overflow: hidden; padding-block: 8px; margin-block: -8px; }
-.influencer-section { --card: 288px; --gap: 20px; }
+.influencer-section { --card: 312px; --gap: 20px; --inset: 12px; --player-scale: .8; }
 .influencer-track { position: relative; width: calc(var(--count, 1) * (var(--card) + var(--gap))); height: calc(var(--card) * 16 / 9); }
 @keyframes influencer-roll {
   from { translate: calc((var(--count) - 1) * (var(--card) + var(--gap))) 0; }
@@ -22,28 +22,35 @@
 /* 멈춘 동안에는 손으로 넘겨 볼 수 있어요 */
 .is-paused .influencer-viewport { overflow-x: auto; }
 
-.influencer-card { position: absolute; top: 0; left: 0; width: var(--card); aspect-ratio: 9 / 16; margin-right: var(--gap); animation: influencer-roll var(--influencer-time, 60s) linear calc(var(--at, 0) * var(--influencer-time, 60s) * -1) infinite; will-change: translate; border-radius: 24px; color: #fff; transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+.influencer-card { position: absolute; top: 0; left: 0; width: var(--card); aspect-ratio: 9 / 16; margin-right: var(--gap); animation: influencer-roll var(--influencer-time, 60s) linear calc(var(--at, 0) * var(--influencer-time, 60s) * -1) infinite; will-change: translate; border-radius: 28px; color: #fff; transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
 .influencer-card:hover { transform: translateY(-6px); }
 .influencer-media { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: linear-gradient(160deg, #e0defa, #9991ed); transform: translateZ(0); }
 .influencer-cover, .influencer-player { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
-.influencer-cover.is-wide { object-fit: contain; }
-.influencer-cover.is-blurred { filter: blur(18px) brightness(.72); transform: scale(1.2); }
 /* 영상은 커버 위에 겹쳐 두고 재생이 시작되면 서서히 나타나요. 영상이 늦어도 뒤의 커버가 계속 보여요. */
 .influencer-player { pointer-events: none; opacity: 0; transition: opacity .6s ease; }
 .is-playing .influencer-player { opacity: 1; }
-/* 외부 플레이어는 글자·아이콘 크기를 바꿀 수 없어서, 크게 그린 뒤 줄여 프로필·로고·숫자 둘레에 여백을 만들어요. */
-iframe.influencer-player { --player-scale: .8; width: calc(100% / var(--player-scale)); height: calc(100% / var(--player-scale)); transform: scale(var(--player-scale)); transform-origin: 0 0; }
-.influencer-name { position: absolute; inset: auto 0 0; padding: 44px 14px 14px; border-radius: 0 0 24px 24px; background: linear-gradient(transparent, rgba(0, 0, 0, .55)); font-size: 13px; font-weight: 700; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .6s ease; }
+/* 외부 플레이어는 프로필·로고·숫자의 위치를 바꿀 수 없어서, 크게 그린 뒤 줄이고 카드 안쪽으로 들여 여백을 만들어요.
+   들인 자리는 흐린 커버(.influencer-back)가 채우고, 가장자리는 부드럽게 이어져요. */
+.influencer-back { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(36px) saturate(1.15); transform: scale(1.5); }
+.influencer-card:not([data-platform="file"]) .influencer-media::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(transparent 45%, rgba(0, 0, 0, .45)); }
+.influencer-card:not([data-platform="file"]) :is(.influencer-cover, .influencer-player) {
+  --edge: 8px;
+  inset: var(--inset) auto auto var(--inset); z-index: 2; width: calc(100% - 2 * var(--inset)); height: calc(100% - 2 * var(--inset)); object-fit: contain;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 var(--edge) calc(100% - var(--edge)), transparent), linear-gradient(transparent, #000 var(--edge) calc(100% - var(--edge)), transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.influencer-card:not([data-platform="file"]) .influencer-player { width: calc((100% - 2 * var(--inset)) / var(--player-scale)); height: calc((100% - 2 * var(--inset)) / var(--player-scale)); transform: scale(var(--player-scale)); transform-origin: 0 0; }
+.influencer-card:not([data-platform="file"]).is-playing .influencer-cover { opacity: 0; transition: opacity .4s ease .6s; }
+.influencer-name { position: absolute; z-index: 3; inset: auto 0 0; padding: 44px 14px 14px; border-radius: 0 0 28px 28px; background: linear-gradient(transparent, rgba(0, 0, 0, .55)); font-size: 13px; font-weight: 700; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .6s ease; }
 /* 재생 중에는 플레이어가 계정 이름을 보여 주니 겹치지 않게 숨겨요. */
 .influencer-card.is-playing:not([data-platform="file"]) .influencer-name { opacity: 0; }
 
 @media (max-width: 767px) {
   .influencer-section { padding-block: 48px 44px; }
   .influencer-head { margin-bottom: 22px; }
-  .influencer-section { --card: 216px; --gap: 12px; }
+  .influencer-section { --card: 232px; --gap: 12px; --inset: 8px; --player-scale: .68; }
   .influencer-card { border-radius: 20px; }
   .influencer-name { padding: 32px 10px 10px; border-radius: 0 0 20px 20px; font-size: 12px; }
-  iframe.influencer-player { --player-scale: .68; }
 }
 @media (prefers-reduced-motion: reduce) {
   .influencer-card, .influencer-player { transition: none; }
