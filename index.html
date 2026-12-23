@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="assets/design-system.css">
   <link rel="stylesheet" href="assets/home.css">
   <link rel="stylesheet" href="assets/influencer.css">
+  <link rel="stylesheet" href="assets/results.css">
   <link rel="stylesheet" href="assets/brand.css">
   <script src="assets/motion.js" defer></script>
   <script src="assets/home-banners.js" defer></script>
@@ -19,6 +20,7 @@
   <script src="assets/main.js" defer></script>
   <script type="module" src="assets/home.js"></script>
   <script type="module" src="assets/influencer.js"></script>
+  <script type="module" src="assets/results.js"></script>
 </head>
 <body class="home-page">
   <a class="skip-link" href="#main">본문으로 이동</a>
@@ -142,51 +144,67 @@
     </section>
 
     <section id="how-to-work" class="results-section" aria-labelledby="results-heading">
-      <div class="wrap results-grid">
-        <div class="results-left">
-          <p class="home-eyebrow">HOW WE WORK</p>
-          <h2 id="results-heading">We get results.</h2>
-          <p class="results-lead">불필요한 테스트 비용을 줄이고, 북미 시장에서 실제 매출 전환으로 이어지는 구조부터 먼저 설계합니다.</p>
-          <div class="process-summary" aria-label="진행 단계 요약">
-            <p>브랜드에 맞춰 함께하는 성장 과정</p>
-            <ol>
-              <li><span>01</span><strong>시장 진단</strong><small>시장과 수익성 검토</small></li>
-              <li><span>02</span><strong>채널 구축</strong><small>판매 기반과 콘텐츠 준비</small></li>
-              <li><span>03</span><strong>운영 · 성장</strong><small>데이터 기반 개선</small></li>
-            </ol>
+      <div class="results-stage">
+        <div class="wrap results-head">
+          <div>
+            <p class="home-eyebrow">HOW WE WORK</p>
+            <h2 id="results-heading">We get results.</h2>
+          </div>
+          <div class="results-nav" hidden>
+            <button type="button" data-go="-1" aria-label="이전 장면"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5.500 8 12l6.500 6.500"/></svg></button>
+            <span class="results-progress" aria-hidden="true"><i></i></span>
+            <button type="button" data-go="1" aria-label="다음 장면"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 5.500 16 12l-6.500 6.500"/></svg></button>
           </div>
         </div>
-
-        <div class="results-list">
-          <article class="results-item">
-            <span class="results-index">01</span>
-            <div>
-              <h3>시장·수익성 사전 진단</h3>
-              <p>북미 시장조사, 규제·카테고리 승인 여부, 제품 USP와 판매가 마진 구조를 먼저 검증해 시행착오를 줄입니다.</p>
+        <ul class="results-track" tabindex="0" aria-label="일하는 방식">
+          <li class="results-slide" data-slide="partner">
+            <div class="results-copy">
+              <h3>시장 진단부터 운영까지, 한 팀이 함께합니다</h3>
+              <p>미국 법인·정산·3PL 물류 연동부터 Amazon, Shopify, TikTok Shop 스토어 개설과 최적화까지 한 번에 연결합니다.</p>
             </div>
-          </article>
-          <article class="results-item">
-            <span class="results-index">02</span>
-            <div>
-              <h3>법인·물류·채널 원스톱 구축</h3>
-              <p>미국 법인·정산·3PL 물류 연동부터 Amazon, Shopify, TikTok Shop 스토어 개설과 최적화를 한 번에 연결합니다.</p>
+            <div class="results-scene">
+              <div class="results-photo"><img src="assets/results/partner.jpg" alt="스튜디오에서 제품 상자를 여는 팀" width="840" height="1120" loading="lazy" decoding="async"></div>
+              <ul class="rw rw-steps"><li>법인 · 정산</li><li>물류 연동</li><li>스토어 개설</li></ul>
+              <div class="rw rw-line"><i></i><svg viewBox="0 0 130 56"><path pathLength="1" d="M3 32 C14 40 20 52 30 48 S46 22 60 22 S84 4 96 8 S116 30 126 46"/></svg></div>
             </div>
-          </article>
-          <article class="results-item">
-            <span class="results-index">03</span>
-            <div>
-              <h3>현지 콘텐츠 &amp; 시딩 엔진</h3>
-              <p>원어민 카피, Premium A+ 페이지, 제품 촬영, UGC 및 북미 인플루언서 시딩으로 전환율을 끌어올립니다.</p>
+          </li>
+          <li class="results-slide" data-slide="data">
+            <div class="results-copy">
+              <h3>데이터로 먼저 검증합니다</h3>
+              <p>북미 시장조사, 규제·카테고리 승인 여부, 제품 USP와 판매가 마진 구조를 먼저 확인해 시행착오를 줄입니다.</p>
             </div>
-          </article>
-          <article class="results-item">
-            <span class="results-index">04</span>
-            <div>
-              <h3>데이터 트래킹 &amp; 퍼포먼스 확장</h3>
+            <div class="results-scene">
+              <div class="results-photo"><img src="assets/results/data.jpg" alt="책상 위에서 화장품을 비교하는 손" width="840" height="1120" loading="lazy" decoding="async"></div>
+              <div class="rw rw-dots"><b>시장 검증</b><span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+              <div class="rw rw-pair"><i></i><i></i></div>
+            </div>
+          </li>
+          <li class="results-slide" data-slide="media">
+            <div class="results-copy">
+              <h3>성과가 보이는 광고부터 확장합니다</h3>
               <p>GA4·Pixel·CAPI 퍼널 데이터를 바탕으로 Meta, TikTok, Amazon PPC 예산을 성과 중심으로 확장합니다.</p>
             </div>
-          </article>
-        </div>
+            <div class="results-scene">
+              <div class="results-photo"><img src="assets/results/media.jpg" alt="휴대폰을 보며 거리를 걷는 사람" width="840" height="1120" loading="lazy" decoding="async"></div>
+              <div class="rw rw-bars"><b>+</b><span><i></i><i></i><i></i></span></div>
+              <div class="rw rw-target"><i></i></div>
+              <div class="rw rw-save"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5Z"/></svg></div>
+            </div>
+          </li>
+          <li class="results-slide" data-slide="feed">
+            <div class="results-copy">
+              <h3>피드에서 통하는 콘텐츠를 만듭니다</h3>
+              <p>원어민 카피와 Premium A+ 페이지, 제품 촬영, UGC, 북미 인플루언서 시딩으로 전환율을 끌어올립니다.</p>
+            </div>
+            <div class="results-scene">
+              <div class="results-photo"><img src="assets/results/feed.jpg" alt="주방에서 제품 영상을 찍는 크리에이터" width="840" height="1120" loading="lazy" decoding="async"></div>
+              <div class="rw rw-wave"><b></b><span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+              <div class="rw rw-heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5.5 15.8 2.5 12.400 2.500 8.600A5.100 5.100 0 0 1 12 6a5.100 5.100 0 0 1 9.500 2.600C21.500 12.400 18.500 15.800 12 21Z"/></svg></div>
+              <div class="rw rw-heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5.5 15.8 2.5 12.400 2.500 8.600A5.100 5.100 0 0 1 12 6a5.100 5.100 0 0 1 9.500 2.600C21.500 12.400 18.500 15.800 12 21Z"/></svg></div>
+              <div class="rw rw-heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5.5 15.8 2.5 12.400 2.500 8.600A5.100 5.100 0 0 1 12 6a5.100 5.100 0 0 1 9.500 2.600C21.500 12.400 18.500 15.800 12 21Z"/></svg></div>
+            </div>
+          </li>
+        </ul>
       </div>
     </section>
 

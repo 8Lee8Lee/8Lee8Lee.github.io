@@ -15,7 +15,7 @@
   addEventListener('scroll', onScroll, {passive: true}); onScroll();
 
   // ── 카드 기울기 + 빛 ──
-  const TILT = '.tier-card, .price-card, .quote-hero-note, .contact-card, .process-summary, .cq-ch-card, .cq-plan-card, .cq-vs-card';
+  const TILT = '.tier-card, .price-card, .quote-hero-note, .contact-card, .cq-ch-card, .cq-plan-card, .cq-vs-card';
   const MAX = 6;
   let active = null, frame = 0, last = null;
   function apply() {
