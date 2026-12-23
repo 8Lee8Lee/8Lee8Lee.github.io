@@ -124,6 +124,8 @@ function startPlayer(card, state) {
     // 첫 장면이 실제로 그려진 다음에 영상을 드러내야 빈 화면이 보이지 않아요.
     if (player.requestVideoFrameCallback) player.requestVideoFrameCallback(reveal);
     else player.addEventListener('playing', reveal, {once: true});
+    // 같은 영상이 나란히 보일 때는 서로 다른 장면에서 시작해요.
+    if (state.offset) player.addEventListener('loadedmetadata', () => { if (Number.isFinite(player.duration)) player.currentTime = player.duration * state.offset; }, {once: true});
     player.src = new URL(post.video || post.url, baseUrl).href;
   } else {
     player = document.createElement('iframe');
@@ -179,6 +181,7 @@ function render(items) {
   // 카드마다 따로 흘러서 왼쪽 화면 밖으로 나간 카드만 오른쪽 끝으로 돌아가요. (재생 중인 영상이 다시 시작되지 않게)
   const total = cards.size;
   [...cards.keys()].forEach((card, index) => card.style.setProperty('--at', (1 - (index + 1) / total).toFixed(5)));
+  [...cards.values()].forEach((state, index) => { state.offset = Math.floor(index / items.length) * .382 % 1; });
   track.style.setProperty('--count', total);
   track.style.setProperty('--influencer-time', `${Math.round(total * step() / SPEED)}s`);
 

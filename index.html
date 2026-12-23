@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="assets/influencer.css">
   <link rel="stylesheet" href="assets/results.css">
   <link rel="stylesheet" href="assets/brand.css">
+  <link rel="stylesheet" href="assets/landing.css">
   <script src="assets/motion.js" defer></script>
   <script src="assets/home-banners.js" defer></script>
   <script type="module" src="assets/site-config.js"></script>
@@ -21,6 +22,7 @@
   <script type="module" src="assets/home.js"></script>
   <script type="module" src="assets/influencer.js"></script>
   <script type="module" src="assets/results.js"></script>
+  <script type="module" src="assets/landing.js"></script>
 </head>
 <body class="home-page">
   <a class="skip-link" href="#main">본문으로 이동</a>
@@ -49,80 +51,35 @@
   </header>
 
   <main id="main">
-    <section class="home-hero" aria-label="메인 배너">
-      <div class="jm-hero-art" aria-hidden="true"><span class="jm-spot"></span></div>
-            <div id="hero-track" class="hero-track">
-        <article class="hero-slide is-solid">
-          <div class="wrap hero-slide-content">
-            <p class="home-eyebrow">NORTH AMERICA GROWTH PARTNER</p>
-            <h1>브랜드의 다음 무대,
-북미 시장에서.</h1>
-            <p>진출 전략부터 아마존·Shopify·TikTok Shop 운영, 콘텐츠와 광고까지.
-우리 브랜드 단계에 맞는 실행 범위와 견적을 먼저 확인해 보세요.</p>
-            <div class="hero-cta-row">
-              <a class="hero-cta-button is-secondary" href="custom-quote.html">맞춤 견적 받기 <span aria-hidden="true">↗</span></a>
-              <a class="hero-cta-button is-secondary" href="estimate.html">전체 견적 보기 <span aria-hidden="true">→</span></a>
-            </div>
-          </div>
-        </article>
-      </div>
-      <template data-hero-slide>
-        <article class="hero-slide jm-slide is-custom" data-tone="light">
-          <div class="wrap jm-slide-inner">
-            <div class="jm-slide-text">
-              <span class="jm-banner-tag">맞춤 견적</span>
-              <h1>채널만 고르면<br>견적서까지 바로.</h1>
-              <p>시작할 채널을 고르고 채널마다 구성을 고르면,<br>우리 브랜드에 맞는 견적이 완성돼요.</p>
-              <a class="jm-banner-cta" href="custom-quote.html">맞춤 견적 받기</a>
-            </div>
-            <div class="jm-orbit" aria-hidden="true"><svg class="jm-orbit-rings" viewBox="0 0 600 520" preserveAspectRatio="none"><ellipse cx="300" cy="270" rx="262" ry="96"/><ellipse class="is-2" cx="300" cy="270" rx="200" ry="70"/></svg><span class="jm-orbit-glow"></span><span class="jm-logo" data-logo="amazon" style="--i:0"><b>Amazon</b><i class="jm-logo-check">✓</i></span><span class="jm-logo" data-logo="shopify" style="--i:1"><b>Shopify</b><i class="jm-logo-check">✓</i></span><span class="jm-logo" data-logo="meta" style="--i:2"><b>Meta</b><i class="jm-logo-check">✓</i></span><span class="jm-logo" data-logo="tiktok" style="--i:3"><b>TikTok Shop</b><i class="jm-logo-check">✓</i></span></div>
-          </div>
-        </article>
-      </template>
-      <template data-hero-slide>
-        <article class="hero-slide jm-slide is-all" data-tone="dark">
-          <div class="wrap jm-slide-inner">
-            <div class="jm-slide-text">
-              <span class="jm-banner-tag">전체 견적</span>
-              <h2>모든 서비스 가격을<br>한눈에.</h2>
-              <p>단일 서비스부터 패키지, 티어 구성까지.<br>필요한 서비스를 직접 살펴보세요.</p>
-              <a class="jm-banner-cta" href="estimate.html">전체 견적 보기</a>
-            </div>
-            <div class="jm-map-wrap" aria-hidden="true"><canvas class="jm-usmap" width="720" height="470"></canvas><span class="jm-globe-chip is-a"><i></i>단일 서비스</span><span class="jm-globe-chip is-b"><i></i>패키지</span><span class="jm-globe-chip is-c"><i></i>티어 구성</span><span class="jm-globe-route"><b>KR</b><em></em><b>US</b></span></div>
-          </div>
-        </article>
-      </template>
-      <div id="hero-controls" class="hero-controls" hidden>
-        <div class="wrap hero-controls-inner">
-          <div id="hero-dots" class="hero-dots" role="tablist" aria-label="배너 페이지"></div>
-          <div class="hero-arrows">
-            <span id="hero-counter" class="hero-counter">01 / 01</span>
-            <button id="hero-prev" class="circle-nav-btn" type="button" aria-label="이전 배너">‹</button>
-            <button id="hero-next" class="circle-nav-btn" type="button" aria-label="다음 배너">›</button>
+    <!-- 첫 화면: 꽉 찬 색 배경에 큰 제목 → 흐르는 채널 로고 → 화면 끝까지 이어지는 영상 줄 -->
+    <section class="landing" aria-labelledby="landing-heading" data-header="brand">
+      <div class="wrap landing-top">
+        <h1 id="landing-heading" class="landing-title">
+          <span class="landing-line"><span>브랜드의 다음 무대,</span></span>
+          <span class="landing-line"><span><em>북미</em> 시장에서.</span></span>
+        </h1>
+        <div class="landing-side">
+          <p>진출 전략부터 아마존·Shopify·TikTok Shop 운영, 콘텐츠와 광고까지. 우리 브랜드 단계에 맞는 실행 범위와 견적을 먼저 확인해 보세요.</p>
+          <div class="landing-cta">
+            <a class="is-main" href="custom-quote.html">맞춤 견적 받기</a>
+            <a href="estimate.html">전체 견적 보기</a>
           </div>
         </div>
       </div>
-      <a class="hero-scroll" href="#tier-section" aria-label="아래로 내려서 티어별 추천 보기">
-        <span class="hero-scroll-text" aria-hidden="true">SCROLL</span>
-        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 5.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </a>
-    </section>
-
-
-    <section class="logo-band" aria-label="주요 협업 플랫폼">
-      <div class="wrap logo-band-inner">
-        <p class="logo-band-caption">NORTH AMERICA CORE CHANNELS</p>
-        <div id="partner-logo-list" class="logo-band-list" aria-label="플랫폼 로고 목록"></div>
+      <div class="landing-logos" role="group" aria-label="주요 협업 플랫폼">
+        <div class="landing-logos-track"><div id="partner-logo-list" class="landing-logo-set"></div></div>
       </div>
     </section>
 
     <!-- 구글 시트 'Influencer' 의 링크로 채워요. 보여 줄 영상이 없으면 숨겨져 있어요. -->
-    <section id="influencer-section" class="influencer-section" aria-labelledby="influencer-heading" hidden>
-      <div class="wrap influencer-head">
-        <p class="home-eyebrow">INFLUENCER SEEDING</p>
-        <h2 id="influencer-heading">인플루언서 시딩, 영상으로 보세요.</h2>
-      </div>
+    <section id="influencer-section" class="influencer-section is-strip" data-header="brand" aria-labelledby="influencer-heading" hidden>
+      <h2 id="influencer-heading" class="landing-hidden">인플루언서 시딩 영상</h2>
       <div class="influencer-viewport"><div id="influencer-track" class="influencer-track"></div></div>
+    </section>
+
+    <!-- 스크롤하면 단어가 차례로 밝아져요 -->
+    <section class="statement" data-header="dark">
+      <div class="wrap"><p class="statement-text">북미 인플루언서의 영상으로 브랜드를 알리고, 아마존과 틱톡샵 매출로 이어지게 합니다.</p></div>
     </section>
 
     <section id="tier-section" class="tier-section" aria-labelledby="tier-heading">
@@ -205,6 +162,47 @@
             </div>
           </li>
         </ul>
+      </div>
+    </section>
+
+    <section class="home-hero" aria-label="견적 안내">
+      <div class="jm-hero-art" aria-hidden="true"><span class="jm-spot"></span></div>
+      <div id="hero-track" class="hero-track"></div>
+      <template data-hero-slide>
+        <article class="hero-slide jm-slide is-custom" data-tone="light">
+          <div class="wrap jm-slide-inner">
+            <div class="jm-slide-text">
+              <span class="jm-banner-tag">맞춤 견적</span>
+              <h2>채널만 고르면<br>견적서까지 바로.</h2>
+              <p>시작할 채널을 고르고 채널마다 구성을 고르면,<br>우리 브랜드에 맞는 견적이 완성돼요.</p>
+              <a class="jm-banner-cta" href="custom-quote.html">맞춤 견적 받기</a>
+            </div>
+            <div class="jm-orbit" aria-hidden="true"><svg class="jm-orbit-rings" viewBox="0 0 600 520" preserveAspectRatio="none"><ellipse cx="300" cy="270" rx="262" ry="96"/><ellipse class="is-2" cx="300" cy="270" rx="200" ry="70"/></svg><span class="jm-orbit-glow"></span><span class="jm-logo" data-logo="amazon" style="--i:0"><b>Amazon</b><i class="jm-logo-check">✓</i></span><span class="jm-logo" data-logo="shopify" style="--i:1"><b>Shopify</b><i class="jm-logo-check">✓</i></span><span class="jm-logo" data-logo="meta" style="--i:2"><b>Meta</b><i class="jm-logo-check">✓</i></span><span class="jm-logo" data-logo="tiktok" style="--i:3"><b>TikTok Shop</b><i class="jm-logo-check">✓</i></span></div>
+          </div>
+        </article>
+      </template>
+      <template data-hero-slide>
+        <article class="hero-slide jm-slide is-all" data-tone="dark">
+          <div class="wrap jm-slide-inner">
+            <div class="jm-slide-text">
+              <span class="jm-banner-tag">전체 견적</span>
+              <h2>모든 서비스 가격을<br>한눈에.</h2>
+              <p>단일 서비스부터 패키지, 티어 구성까지.<br>필요한 서비스를 직접 살펴보세요.</p>
+              <a class="jm-banner-cta" href="estimate.html">전체 견적 보기</a>
+            </div>
+            <div class="jm-map-wrap" aria-hidden="true"><canvas class="jm-usmap" width="720" height="470"></canvas><span class="jm-globe-chip is-a"><i></i>단일 서비스</span><span class="jm-globe-chip is-b"><i></i>패키지</span><span class="jm-globe-chip is-c"><i></i>티어 구성</span><span class="jm-globe-route"><b>KR</b><em></em><b>US</b></span></div>
+          </div>
+        </article>
+      </template>
+      <div id="hero-controls" class="hero-controls" hidden>
+        <div class="wrap hero-controls-inner">
+          <div id="hero-dots" class="hero-dots" role="tablist" aria-label="배너 페이지"></div>
+          <div class="hero-arrows">
+            <span id="hero-counter" class="hero-counter">01 / 01</span>
+            <button id="hero-prev" class="circle-nav-btn" type="button" aria-label="이전 배너">‹</button>
+            <button id="hero-next" class="circle-nav-btn" type="button" aria-label="다음 배너">›</button>
+          </div>
+        </div>
       </div>
     </section>
 
