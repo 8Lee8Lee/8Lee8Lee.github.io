@@ -4,13 +4,11 @@ import {cleanItems, playerUrl, isPlayingMessage, shortCount, countStart} from '.
 const baseUrl = new URL('../', import.meta.url);
 const section = document.getElementById('influencer-section');
 const track = document.getElementById('influencer-track');
-const toggle = document.getElementById('influencer-toggle');
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 const small = window.matchMedia('(max-width: 767px)');
 const PLATFORM_NAMES = {tiktok: 'TikTok', youtube: 'YouTube', instagram: 'Instagram', file: '영상'};
 const SPEED = 42; // 1초에 움직이는 거리(px)
 const cards = new Map(); // 카드 → {post, visible, player}
-let paused = calm.matches;
 
 const ICONS = {
   tiktok: '<path d="M16.6 2h-3.4v13.7a2.9 2.9 0 1 1-2.9-2.9c.3 0 .6 0 .9.1V9.4a6.4 6.4 0 1 0 5.4 6.3V8.8A8 8 0 0 0 21 10.2V6.8a4.7 4.7 0 0 1-4.4-4.8z"/>',
@@ -155,7 +153,7 @@ function stopPlayer(card, state) {
 
 // 화면에 보이는 카드만 재생해요. 외부 플레이어는 무거워서 동시에 켜는 수를 제한해요.
 function syncPlayers() {
-  const active = !paused && !document.hidden;
+  const active = !calm.matches && !document.hidden;
   let slots = small.matches ? 2 : 6;
   const waiting = [];
   cards.forEach((state, card) => {
@@ -167,14 +165,6 @@ function syncPlayers() {
     if (state.native) startPlayer(card, state);
     else if (slots > 0) { slots--; startPlayer(card, state); }
   }
-}
-
-function setPaused(value) {
-  paused = value;
-  section.classList.toggle('is-paused', paused);
-  toggle.setAttribute('aria-pressed', String(paused));
-  toggle.setAttribute('aria-label', paused ? '영상 다시 움직이기' : '영상 멈추기');
-  syncPlayers();
 }
 
 function render(items) {
@@ -207,12 +197,10 @@ function render(items) {
     });
   });
   document.addEventListener('visibilitychange', syncPlayers);
-  toggle.addEventListener('click', () => setPaused(!paused));
-  setPaused(paused);
 }
 
 async function init() {
-  if (!section || !track || !toggle) return;
+  if (!section || !track) return;
   const response = await fetch(new URL('data/influencer.json', baseUrl), {cache: 'no-cache'});
   if (!response.ok) return;
   const items = cleanItems(await response.json());

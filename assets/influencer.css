@@ -1,13 +1,8 @@
 /* 메인 배너 아래 인플루언서 영상 무한 롤링 */
 .influencer-section { padding-block: 72px 64px; background: #fff; overflow: hidden; }
 .influencer-section[hidden] { display: none; }
-.influencer-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 32px; }
-.influencer-head h2 { font-size: clamp(28px, 3.4vw, 44px); font-weight: 800; line-height: 1.24; letter-spacing: -.03em; word-break: keep-all; }
-.influencer-toggle { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #f7f6f3; color: #111; cursor: pointer; }
-.influencer-toggle:hover { background: #efede8; }
-.influencer-toggle svg { width: 16px; height: 16px; fill: currentColor; }
-.influencer-toggle .icon-play, .is-paused .influencer-toggle .icon-pause { display: none; }
-.is-paused .influencer-toggle .icon-play { display: block; }
+.influencer-head { margin-bottom: 32px; }
+.influencer-head h2 { font-size: clamp(28px, 3.4vw, 44px); font-weight: 800; line-height: 1.24; letter-spacing: -.03em; word-break: keep-all; text-wrap: balance; }
 
 .influencer-viewport { overflow: hidden; padding-block: 8px; margin-block: -8px; }
 .influencer-section { --card: 312px; --gap: 20px; --inset: 12px; --player-scale: .8; }
@@ -17,10 +12,7 @@
   to { translate: calc(-1 * (var(--card) + var(--gap))) 0; }
 }
 .influencer-viewport:has(.influencer-card:hover) .influencer-card,
-.influencer-viewport:has(.influencer-card:focus-visible) .influencer-card,
-.is-paused .influencer-card { animation-play-state: paused; }
-/* 멈춘 동안에는 손으로 넘겨 볼 수 있어요 */
-.is-paused .influencer-viewport { overflow-x: auto; }
+.influencer-viewport:has(.influencer-card:focus-visible) .influencer-card { animation-play-state: paused; }
 
 .influencer-card { position: absolute; top: 0; left: 0; width: var(--card); aspect-ratio: 9 / 16; margin-right: var(--gap); animation: influencer-roll var(--influencer-time, 60s) linear calc(var(--at, 0) * var(--influencer-time, 60s) * -1) infinite; will-change: translate; border-radius: 28px; color: #fff; transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
 .influencer-card:hover { transform: translateY(-6px); }
