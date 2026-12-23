@@ -56,7 +56,17 @@
 .influencer-logo { position: absolute; top: calc(var(--pad) + 6px); right: var(--pad); }
 .influencer-overlay svg { display: block; width: 26px; height: 26px; fill: #fff; }
 .influencer-stats { position: absolute; right: var(--pad); bottom: var(--pad); display: grid; gap: 16px; justify-items: center; }
-.influencer-stat { display: grid; justify-items: center; gap: 4px; font-size: 13px; font-weight: 700; line-height: 1.2; }
+.influencer-stat { --pop: #ff5c7c; position: relative; min-width: 42px; font-variant-numeric: tabular-nums; display: grid; justify-items: center; gap: 4px; font-size: 13px; font-weight: 700; line-height: 1.2; }
+
+/* 숫자가 오를 때: 아이콘이 튀고, 항목별 색으로 물들고, +1 이 떠올라요 */
+.influencer-stat[data-stat="comments"] { --pop: #35c9ff; }
+.influencer-stat[data-stat="shares"] { --pop: #ffd43b; }
+.influencer-stat.is-pop svg { animation: influencer-pop .7s cubic-bezier(.34, 1.56, .64, 1); }
+.influencer-stat.is-pop .influencer-count { animation: influencer-tint .7s ease-out; }
+.influencer-plus { position: absolute; top: -4px; left: 50%; color: var(--pop); font-size: 14px; font-style: normal; font-weight: 800; text-shadow: 0 1px 6px rgba(0, 0, 0, .45); animation: influencer-plus .9s ease-out forwards; }
+@keyframes influencer-pop { 0% { transform: scale(1); } 30% { transform: scale(1.45) rotate(-10deg); fill: var(--pop); } 60% { fill: var(--pop); } 100% { transform: scale(1); } }
+@keyframes influencer-tint { 0%, 55% { color: var(--pop); transform: translateY(-2px); } 100% { color: #fff; transform: none; } }
+@keyframes influencer-plus { 0% { opacity: 0; transform: translate(-50%, 6px) scale(.6); } 25% { opacity: 1; transform: translate(-50%, -8px) scale(1.15); } 100% { opacity: 0; transform: translate(calc(-50% + var(--drift, 0px)), -38px) scale(.9); } }
 
 @media (max-width: 767px) {
   .influencer-section { padding-block: 48px 44px; }

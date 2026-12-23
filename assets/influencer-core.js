@@ -34,9 +34,14 @@ export function cleanItems(data) {
   });
 }
 
-// 4541 → 4,541 · 23100 → 2.3만
+// 4541 → 4,541 · 231300 → 23.1만
 export function shortCount(value) {
-  return value < 10000 ? value.toLocaleString('ko-KR') : `${(Math.floor(value / 1000) / 10).toLocaleString('ko-KR')}만`;
+  return value < 100000 ? value.toLocaleString('ko-KR') : `${(Math.floor(value / 1000) / 10).toLocaleString('ko-KR')}만`;
+}
+
+// 숫자 올라가는 효과의 시작값. 실제 값보다 조금 낮게 시작해서 실제 값에서 멈추니, 없는 반응을 보여 주지 않아요.
+export function countStart(value, random = Math.random) {
+  return value - Math.min(value, Math.round(Math.min(60, 4 + value * 0.02) * (0.7 + random() * 0.3)));
 }
 
 // 소리 없이 자동 반복 재생되는 공식 플레이어 주소. 인스타그램은 자동 재생을 지원하지 않아 커버만 보여요.

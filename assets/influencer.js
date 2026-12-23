@@ -1,5 +1,5 @@
 // 메인 배너 아래 인플루언서 영상 줄: 저장해 둔 커버를 먼저 보여 주고, 영상이 실제로 재생되기 시작하면 그 위로 영상이 나타나요.
-import {cleanItems, playerUrl, isPlayingMessage, shortCount} from './influencer-core.js';
+import {cleanItems, playerUrl, isPlayingMessage, shortCount, countStart} from './influencer-core.js';
 
 const baseUrl = new URL('../', import.meta.url);
 const section = document.getElementById('influencer-section');
@@ -50,7 +50,8 @@ function createOverlay(post) {
   const stats = element('span', 'influencer-stats');
   for (const [key, value] of Object.entries(post.stats)) {
     const stat = element('span', 'influencer-stat');
-    stat.innerHTML = icon(key); stat.append(shortCount(value)); stats.append(stat);
+    stat.dataset.stat = key; stat.dataset.value = value;
+    stat.innerHTML = icon(key); stat.append(element('span', 'influencer-count', shortCount(value))); stats.append(stat);
   }
   overlay.append(stats);
   return overlay;
@@ -75,8 +76,44 @@ function createCard(post, index, copy) {
   card.append(media);
   if (native) card.append(createOverlay(post));
   else if (post.author) card.append(element('span', 'influencer-name', post.author));
-  cards.set(card, {post, native, visible: false, player: null});
+  cards.set(card, {post, native, visible: false, player: null, timers: new Map()});
   return card;
+}
+
+// 좋아요·댓글·공유가 제각각 뿅뿅 올라가요. 실제 숫자에 닿으면 멈추고, 카드가 다시 들어오면 새로 시작해요.
+function startCounting(card, state) {
+  if (calm.matches) return;
+  card.querySelectorAll('.influencer-stat').forEach(stat => {
+    const goal = Number(stat.dataset.value);
+    const count = stat.querySelector('.influencer-count');
+    let now = countStart(goal);
+    count.textContent = shortCount(now);
+    const tick = () => {
+      if (now >= goal) return;
+      const add = Math.min(goal - now, Math.random() < 0.7 ? 1 : 2 + Math.floor(Math.random() * 2));
+      now += add;
+      count.textContent = shortCount(now);
+      stat.classList.remove('is-pop'); void stat.offsetWidth; stat.classList.add('is-pop');
+      const plus = element('i', 'influencer-plus', `+${add}`);
+      plus.style.setProperty('--drift', `${Math.round(Math.random() * 20 - 14)}px`);
+      plus.addEventListener('animationend', () => plus.remove(), {once: true});
+      stat.append(plus);
+      state.timers.set(stat, setTimeout(tick, wait()));
+    };
+    // 몇 번은 연달아, 가끔은 쉬어 가며 올라가요. 숫자가 적은 항목은 더 천천히.
+    const wait = () => (Math.random() < 0.35 ? 160 + Math.random() * 160 : 500 + Math.random() * 1100) * (goal - now < 12 ? 2 : 1);
+    state.timers.set(stat, setTimeout(tick, 300 + Math.random() * 1200));
+  });
+}
+
+function stopCounting(card, state) {
+  state.timers.forEach((timer, stat) => {
+    clearTimeout(timer);
+    stat.classList.remove('is-pop');
+    stat.querySelectorAll('.influencer-plus').forEach(plus => plus.remove());
+    stat.querySelector('.influencer-count').textContent = shortCount(Number(stat.dataset.value));
+  });
+  state.timers.clear();
 }
 
 function startPlayer(card, state) {
@@ -100,13 +137,17 @@ function startPlayer(card, state) {
   player.className = 'influencer-player'; player.tabIndex = -1; player.setAttribute('aria-hidden', 'true');
   state.player = player;
   card.querySelector('.influencer-media').append(player);
-  if (native) player.play().catch(() => {}); // 자동 재생이 막히면 커버가 그대로 남아요
+  if (native) {
+    startCounting(card, state);
+    player.play().catch(() => {}); // 자동 재생이 막히면 커버가 그대로 남아요
+  }
 }
 
 function stopPlayer(card, state) {
   if (!state.player) return;
   const player = state.player;
   state.player = null;
+  stopCounting(card, state);
   card.classList.remove('is-playing');
   if (player instanceof HTMLVideoElement) { player.pause(); player.removeAttribute('src'); player.load(); }
   player.remove();

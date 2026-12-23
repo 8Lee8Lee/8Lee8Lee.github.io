@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {parsePost,cleanItems,playerUrl,isPlayingMessage,shortCount} from '../assets/influencer-core.js';
+import {parsePost,cleanItems,playerUrl,isPlayingMessage,shortCount,countStart} from '../assets/influencer-core.js';
 
 const LINKS=[
   ['https://www.tiktok.com/@some.one/video/7301234567890123456?lang=en','tiktok','7301234567890123456'],
@@ -55,4 +55,7 @@ test('profile and counts are read from a TikTok page, including escaped names',(
   const details=python(`s.fetch=lambda *a,**k:(${JSON.stringify(page.replaceAll('\\\\','\\'))}.encode(),'','');print(json.dumps(s.read_tiktok({'url':'x'})))`);
   assert.equal(details.name,'a/b "q"');assert.equal(details.avatar,'https://x.test/a.jpg');assert.deepEqual(details.stats,{likes:4541,comments:151,shares:2435});
 });
-test('large counts are shortened',()=>{assert.equal(shortCount(4541),'4,541');assert.equal(shortCount(23199),'2.3만');});
+test('large counts are shortened',()=>{assert.equal(shortCount(4541),'4,541');assert.equal(shortCount(23199),'23,199');assert.equal(shortCount(231300),'23.1만');});
+test('counting starts below the real number and never invents reactions',()=>{
+  for(const value of [0,1,5,151,4544,231300])for(const r of [0,.5,.999]){const start=countStart(value,()=>r);assert.ok(start>=0&&start<=value&&value-start<=60,`${value}`);}
+});
