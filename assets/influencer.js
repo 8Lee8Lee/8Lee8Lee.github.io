@@ -1,4 +1,4 @@
-// 메인 배너 아래 인플루언서 영상 줄: 저장해 둔 커버를 먼저 보여 주고, 영상이 실제로 재생되기 시작하면 그 위로 영상이 나타나요.
+// 플랫폼 로고 줄 아래 인플루언서 영상 줄: 저장해 둔 커버를 먼저 보여 주고, 영상이 실제로 재생되기 시작하면 그 위로 영상이 나타나요.
 import {cleanItems, playerUrl, isPlayingMessage, shortCount, countStart} from './influencer-core.js';
 
 const baseUrl = new URL('../', import.meta.url);
