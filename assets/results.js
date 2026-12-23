@@ -18,13 +18,15 @@ if (track) {
   // 카드마다 잠깐 머물렀다가 넘어가요.
   const settle = raw => { const step = Math.min(Math.floor(raw), last - 1); return step + smooth(clamp((raw - step - .22) / .56)); };
 
-  function draw(position) {
+  function draw(raw) {
+    const position = settle(raw);
     section.style.setProperty('--p', position.toFixed(4));
     section.style.setProperty('--done', ((position + 1) / slides.length).toFixed(4));
     slides.forEach((slide, index) => {
-      const d = clamp(index - position, -1.2, 1.2), away = Math.min(1, Math.abs(d));
-      const shownIn = smooth(clamp((.75 - away) / .6));
+      const d = clamp(index - position, -1.2, 1.2), t = clamp(index - raw, -1, 1), away = Math.min(1, Math.abs(d));
+      const shownIn = smooth(clamp((.9 - away) / .7));
       slide.style.setProperty('--d', d.toFixed(4));
+      slide.style.setProperty('--t', t.toFixed(4));
       slide.style.setProperty('--away', away.toFixed(4));
       slide.style.setProperty('--in', shownIn.toFixed(4));
       slide.classList.toggle('is-on', away < .5);
@@ -37,7 +39,7 @@ if (track) {
   function tick() {
     frame = 0;
     if (!pinned) return;
-    const goal = settle(clamp((scrollY - top()) / range()) * last);
+    const goal = clamp((scrollY - top()) / range()) * last;
     shown = shown < 0 || Math.abs(goal - shown) < .0005 ? goal : shown + (goal - shown) * .16;
     draw(shown);
     if (shown !== goal) frame = requestAnimationFrame(tick);
