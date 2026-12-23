@@ -33,6 +33,7 @@ POST_LINKS = (
 VIDEO_FILE = re.compile(r'''^https://[^\s"'<>]+\.(?:mp4|webm)(?:\?[^\s"'<>]*)?$''', re.I)
 SHORT_LINK = re.compile(r'^https://(?:(?:vt|vm)\.tiktok\.com/|(?:www\.)?tiktok\.com/t/)[\w/-]+', re.I | re.A)
 COVER_HEADERS = ('커버', '썸네일', 'cover', 'thumbnail')
+AUTHOR_HEADERS = ('id', '계정', '아이디', 'account')
 OFF_VALUES = ('0', 'false', 'n', 'no')
 
 
@@ -57,6 +58,7 @@ def parse_rows(rows):
     """Take the first post link of each row, whichever column holds it, so plain link lists work."""
     header = [cell.strip().lower() for cell in rows[0]] if rows else []
     cover_column = next((i for i, name in enumerate(header) if any(word in name for word in COVER_HEADERS)), None)
+    author_column = next((i for i, name in enumerate(header) if name in AUTHOR_HEADERS), None)
     active_column = header.index('활성화') if '활성화' in header else None
     posts, seen = [], set()
     for row in rows:
@@ -72,9 +74,10 @@ def parse_rows(rows):
         else:
             continue
         cover = cells[cover_column] if cover_column is not None and cover_column < len(cells) else ''
+        author = cells[author_column] if author_column is not None and author_column < len(cells) else ''
         if post['url'] not in seen:
             seen.add(post['url'])
-            posts.append({**post, 'cover_source': cover if cover.startswith('https://') else ''})
+            posts.append({**post, 'author': '' if author.startswith('https://') else author, 'cover_source': cover if cover.startswith('https://') else ''})
     return posts[:MAX_POSTS]
 
 
@@ -102,23 +105,27 @@ def drive_download(url):
 
 
 def cover_candidates(post):
-    """Return (image addresses in order of preference, author)."""
+    """Return image addresses in order of preference."""
     if post['cover_source']:
-        return [drive_download(post['cover_source'])], ''
+        return [drive_download(post['cover_source'])]
     if post['platform'] == 'tiktok':
-        content, _, _ = fetch('https://www.tiktok.com/oembed?url=' + urllib.parse.quote(post['url'], safe=''))
-        data = json.loads(content)
-        return [data['thumbnail_url']], data.get('author_name', '')
+        # TikTok's oEmbed answer no longer carries a thumbnail, so read the cover from the public post page.
+        content, _, _ = fetch(post['url'])
+        page = content.decode('utf-8', 'replace')
+        found = {name: json.loads(f'"{value}"') for name, value in re.findall(r'"(cover|originCover)":"(https:[^"]+)"', page)}
+        if not found:
+            raise ValueError('TikTok did not return a cover; add one in the 커버 column')
+        return [found[name] for name in ('originCover', 'cover') if name in found]
     if post['platform'] == 'youtube':
         base = f"https://i.ytimg.com/vi/{post['id']}/"
-        return [base + 'oardefault.jpg', base + 'maxresdefault.jpg', base + 'hqdefault.jpg'], ''
+        return [base + 'oardefault.jpg', base + 'maxresdefault.jpg', base + 'hqdefault.jpg']
     if post['platform'] == 'instagram':
         content, _, _ = fetch(f"https://www.instagram.com/p/{post['id']}/")
         match = re.search(r'<meta property="og:image" content="([^"]+)"', content.decode('utf-8', 'replace'))
         if not match:
             raise ValueError('Instagram did not return a cover; add one in the 커버 column')
-        return [html.unescape(match[1])], ''
-    return [], ''
+        return [html.unescape(match[1])]
+    return []
 
 
 def save_cover(post, content):
@@ -149,17 +156,17 @@ def prepare(post, previous):
     if old and old.get('coverSource', '') == post['cover_source']:
         try:
             restore_cover(old)
-            return old
+            return {**old, 'author': post['author']}
         except Exception:
             pass
-    item = {'url': post['url'], 'cover': '', 'author': '', 'coverSource': post['cover_source']}
+    item = {'url': post['url'], 'cover': '', 'author': post['author'], 'coverSource': post['cover_source']}
     try:
         if post['platform'] == 'short':
             resolved = parse_post(fetch(post['url'])[2].split('?')[0])
             if not resolved:
                 raise ValueError('the short link does not lead to a post')
             post = {**post, **resolved}
-        addresses, item['author'] = cover_candidates(post)
+        addresses = cover_candidates(post)
         for address in addresses:
             try:
                 item['cover'] = save_cover(post, fetch(address)[0])

@@ -27,6 +27,12 @@ function createCard(post, index, copy) {
     const img = document.createElement('img');
     img.className = 'influencer-cover'; img.alt = ''; img.decoding = 'async'; img.draggable = false;
     img.addEventListener('error', () => img.remove(), {once: true});
+    // 가로 영상은 틱톡 플레이어처럼 흐린 배경 위에 전체 장면을 보여 줘요. (영상으로 바뀔 때 화면이 튀지 않게)
+    img.addEventListener('load', () => {
+      if (img.naturalWidth <= img.naturalHeight || post.platform === 'file') return;
+      const back = img.cloneNode(); back.className = 'influencer-cover is-blurred';
+      img.classList.add('is-wide'); img.before(back);
+    }, {once: true});
     img.src = new URL(post.cover, baseUrl).href;
     media.append(img);
   }
@@ -125,7 +131,10 @@ function render(items) {
   window.addEventListener('message', event => {
     if (!/^https:\/\/www\.(tiktok|youtube-nocookie)\.com$/.test(event.origin)) return;
     cards.forEach((state, card) => {
-      if (state.player?.contentWindow === event.source && isPlayingMessage(state.post.platform, event.data)) card.classList.add('is-playing');
+      if (!state.player || state.player.contentWindow !== event.source) return;
+      if (isPlayingMessage(state.post.platform, event.data)) card.classList.add('is-playing');
+      // 틱톡은 autoplay 만으로 시작하지 않을 때가 있어서, 준비되면 재생을 한 번 더 요청해요.
+      if (state.post.platform === 'tiktok' && event.data?.type === 'onPlayerReady') event.source.postMessage({type: 'play', 'x-tiktok-player': true}, event.origin);
     });
   });
   document.addEventListener('visibilitychange', syncPlayers);

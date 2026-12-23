@@ -35,7 +35,7 @@ export function cleanItems(data) {
 // 소리 없이 자동 반복 재생되는 공식 플레이어 주소. 인스타그램은 자동 재생을 지원하지 않아 커버만 보여요.
 export function playerUrl(post, origin = '') {
   if (post.platform === 'tiktok') {
-    return `https://www.tiktok.com/player/v1/${post.id}?autoplay=1&loop=1&force_muted=1&controls=0&rel=0&native_context_menu=0&closed_caption=0`;
+    return `https://www.tiktok.com/player/v1/${post.id}?autoplay=1&loop=1&force_muted=1&controls=0&timestamp=0&rel=0&native_context_menu=0&closed_caption=0`;
   }
   if (post.platform === 'youtube') {
     const query = new URLSearchParams({autoplay: 1, mute: 1, loop: 1, playlist: post.id, controls: 0, playsinline: 1, rel: 0, disablekb: 1, enablejsapi: 1});

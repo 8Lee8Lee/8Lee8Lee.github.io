@@ -38,6 +38,6 @@ test('the video appears only by a playing message',()=>{
 test('sheet rows work with or without a header, and switched-off rows are skipped',()=>{
   const a=LINKS[0][0],b=LINKS[1][0];
   assert.equal(python(`print(json.dumps(s.parse_rows([['${a}'],[''],['${b}'],['${a}']])))`).length,2);
-  const rows=python(`print(json.dumps(s.parse_rows([['번호','링크','커버','활성화'],['1','${a}','https://x.test/c.jpg','1'],['2','${b}','','0']])))`);
-  assert.equal(rows.length,1);assert.equal(rows[0].cover_source,'https://x.test/c.jpg');
+  const rows=python(`print(json.dumps(s.parse_rows([['ID','URL','커버','활성화'],['@a.b','${a}','https://x.test/c.jpg','1'],['2','${b}','','0']])))`);
+  assert.equal(rows.length,1);assert.equal(rows[0].cover_source,'https://x.test/c.jpg');assert.equal(rows[0].author,'@a.b');
 });
