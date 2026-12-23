@@ -1,28 +1,79 @@
 /* 홈 첫 화면. brand.css 다음에 읽어요.
-   제목 한 단어만 가는 명조로 써서 굵은 글자와 대비를 줘요 (그 글자만 내려받아요). */
-@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300&text=%EB%B6%81%EB%AF%B8&display=swap');
+   제목 한 단어만 가는 명조로 써서 굵은 글자와 대비를 줘요 (북미·한눈 글자만 내려받아요). */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300&text=%EB%B6%81%EB%AF%B8%ED%95%9C%EB%88%88&display=swap');
 
-.home-page { --land: #4a43e0; --land-dark: #141318; }
-.landing { display: flex; flex-direction: column; justify-content: space-between; gap: 48px; min-height: calc(80svh - 72px); padding: clamp(28px, 5svh, 56px) 0 clamp(28px, 5svh, 48px); background: var(--land); color: #fff; overflow: hidden; }
-.landing-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px 48px; }
-.landing-title { margin: 0; font-family: var(--jm-font); font-size: clamp(38px, 8.6vw, 148px); font-weight: 800; line-height: 1.1; letter-spacing: -.055em; white-space: nowrap; }
+.home-page { --land: #4a43e0; --land-all: #1b1852; --land-dark: #141318; }
+/* --p: 0 맞춤 견적 → 1 전체 견적, --in: 핸드폰이 들어온 정도, --feed: 넘긴 영상 수 (모두 landing.js 가 정해요) */
+.landing { --p: 0; --in: 1; --feed: 0; background: var(--land); color: #fff; }
+.landing-stage { position: relative; display: flex; flex-direction: column; min-height: min(calc(100svh - 72px), 860px); overflow: hidden; background: color-mix(in srgb, var(--land-all) calc(var(--p) * 100%), var(--land)); }
+.landing-track { position: relative; z-index: 2; flex: 1; display: flex; min-height: 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.landing-track::-webkit-scrollbar { display: none; }
+.landing-slide { flex: 0 0 100%; min-width: 0; display: flex; scroll-snap-align: start; }
+.landing-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(24px, 4vw, 72px); }
+.landing-title { margin: 0; font-family: var(--jm-font); font-size: clamp(38px, 6.7vw, 116px); font-weight: 800; line-height: 1.12; letter-spacing: -.055em; white-space: nowrap; color: inherit; }
 .landing-title em { font-family: 'Noto Serif KR', 'AppleMyungjo', serif; font-style: normal; font-weight: 300; letter-spacing: -.04em; }
-.landing-line { display: block; overflow: hidden; padding-bottom: .1em; margin-bottom: -.1em; }
+.landing-line { display: block; width: max-content; overflow: hidden; padding-bottom: .1em; margin-bottom: -.1em; }
 .landing-line > span { display: inline-block; animation: landing-up 1s cubic-bezier(.16, 1, .3, 1) both; }
 .landing-line + .landing-line > span { animation-delay: .1s; }
 @keyframes landing-up { from { transform: translateY(110%); } }
-.landing-side { flex: 0 1 330px; min-width: 0; padding-bottom: 1.4vw; animation: landing-in .9s var(--jm-ease) .35s both; }
 @keyframes landing-in { from { opacity: 0; transform: translateY(18px); } }
-.landing-side p { font-size: 16px; line-height: 1.7; word-break: keep-all; }
-.landing-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
-.landing-cta a { display: inline-flex; align-items: center; min-height: 50px; padding: 0 24px; border-radius: var(--jm-r-pill); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .55); font-size: 16px; font-weight: 700; transition: background .25s, color .25s, box-shadow .25s; }
-.landing-cta a:hover { background: rgba(255, 255, 255, .14); }
-.landing-cta .is-main { background: #fff; color: var(--jm-ink); box-shadow: none; }
-.landing-cta .is-main:hover { background: var(--jm-ink); color: #fff; }
-.home-page .landing a:focus-visible, .home-page .is-strip a:focus-visible { outline-color: #fff; }
+.landing-copy p { margin-top: clamp(16px, 2.6svh, 28px); font-size: clamp(15px, 1.25vw, 18px); line-height: 1.7; word-break: keep-all; }
+.landing-button { display: inline-flex; align-items: center; min-height: 54px; margin-top: clamp(18px, 3svh, 32px); padding: 0 28px; border-radius: var(--jm-r-pill); background: #fff; color: var(--jm-ink); font-size: 17px; font-weight: 700; transition: background .25s, color .25s; }
+.landing-button:hover { background: var(--jm-ink); color: #fff; }
+[data-slide="custom"] :is(p, .landing-button) { animation: landing-in .9s var(--jm-ease) .35s both; }
+.home-page .landing :is(a, button):focus-visible, .home-page .is-strip a:focus-visible { outline-color: #fff; }
+
+/* 핸드폰: 아래에서 비스듬히 들어와 바로 서고, 안에서 영상이 한 편씩 넘어가요 */
+.landing-phone { --h: min(calc(100svh - 150px), 720px); position: relative; z-index: 2; width: calc(var(--h) * .485); height: var(--h); margin: 18px clamp(0px, 4vw, 70px) 0 0; padding: calc(var(--h) * .014); border-radius: calc(var(--h) * .068); background: #0c0b12; box-shadow: 0 0 0 2px #2b2940, 0 40px 80px rgba(10, 6, 70, .42); translate: calc((1 - var(--in)) * 24%) calc((1 - var(--in)) * 78%); rotate: calc((1 - var(--in)) * 16deg); }
+.landing-phone[hidden] { display: none; }
+.landing-phone::before, .landing-phone::after { content: ""; position: absolute; width: 4px; border-radius: 3px; background: #0c0b12; }
+.landing-phone::before { top: 21%; left: -5px; height: 15%; }
+.landing-phone::after { top: 25%; right: -5px; height: 11%; }
+.landing-screen { position: relative; height: 100%; overflow: hidden; border-radius: calc(var(--h) * .055); background: #000; transform: translateZ(0); }
+.landing-screen::after { content: ""; position: absolute; top: 1.6%; left: 50%; z-index: 5; width: 28%; height: 3.4%; border-radius: 99px; background: #0c0b12; transform: translateX(-50%); }
+.landing-feed { height: 100%; translate: 0 calc(var(--feed) * -100%); will-change: translate; }
+.landing-feed .influencer-card { position: relative; display: block; width: 100%; height: 100%; margin: 0; aspect-ratio: auto; border-radius: 0; animation: none; }
+.landing-feed .influencer-card:hover { transform: none; }
+.landing-feed .influencer-overlay { --pad: 16px; }
+.landing-feed .influencer-profile { top: 8%; }
+.landing-feed .influencer-logo { top: calc(8% + 6px); }
+.landing-feed .influencer-stats { bottom: 5%; }
+
+/* 전체 견적 카드 세 장: 넘어오면서 부채처럼 펼쳐져요 */
+.landing-cards { position: relative; width: clamp(290px, 35vw, 520px); height: clamp(320px, 54svh, 480px); }
+.landing-cards span { --k: 0; position: absolute; top: 50%; left: 50%; display: flex; flex-direction: column; gap: 6px; width: 46%; aspect-ratio: 3 / 4.4; padding: 20px; border-radius: 26px; background: #fff; color: var(--jm-ink); box-shadow: 0 24px 60px rgba(5, 3, 40, .35); translate: calc(-50% + var(--k) * var(--p) * 58%) calc(-50% + (1 - var(--p)) * 60% + var(--k) * var(--k) * var(--p) * 6%); rotate: calc(var(--k) * var(--p) * 9deg); }
+.landing-cards span:nth-child(1) { --k: -1; background: #a9a4ff; }
+.landing-cards span:nth-child(2) { --k: 1; align-items: flex-end; background: #ffd43b; text-align: right; }
+.landing-cards span:nth-child(3) { z-index: 1; }
+.landing-cards b { font-size: clamp(17px, 1.9vw, 27px); font-weight: 800; letter-spacing: -.04em; line-height: 1.2; }
+.landing-cards span:nth-child(1) b { max-width: 3.4em; word-break: keep-all; }
+.landing-cards small { max-width: 6.5em; font-size: 13px; line-height: 1.5; word-break: keep-all; }
+.landing-cards span:nth-child(3) small { max-width: none; }
+/* 카드 아래 그림: 한 칸 · 묶음 · 단계 */
+.landing-cards i { display: flex; align-items: flex-end; gap: 5px; width: 62px; margin-top: auto; }
+.landing-cards u { flex: none; width: 28px; height: 28px; border-radius: 8px; background: rgba(17, 17, 17, .86); }
+.landing-cards span:nth-child(2) i { flex-wrap: wrap; }
+.landing-cards span:nth-child(3) i { width: 100%; height: 42%; }
+.landing-cards span:nth-child(3) u { flex: 1; width: auto; height: 100%; border-radius: 7px; background: var(--land); }
+.landing-cards span:nth-child(3) u:nth-child(1) { height: 24%; opacity: .35; }
+.landing-cards span:nth-child(3) u:nth-child(2) { height: 42%; opacity: .5; }
+.landing-cards span:nth-child(3) u:nth-child(3) { height: 60%; opacity: .65; }
+.landing-cards span:nth-child(3) u:nth-child(4) { height: 80%; opacity: .82; }
+
+.landing-foot { flex: none; display: grid; gap: clamp(12px, 2.4svh, 24px); padding-bottom: clamp(18px, 3.4svh, 36px); }
+.landing-tabs { display: flex; gap: 8px; }
+.landing-tabs button { min-height: 40px; padding: 0 18px; border: 0; border-radius: var(--jm-r-pill); background: rgba(255, 255, 255, .14); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: background .25s, color .25s; }
+.landing-tabs button:hover { background: rgba(255, 255, 255, .26); }
+.landing-tabs button[aria-pressed="true"] { background: #fff; color: var(--jm-ink); }
+
+/* 스크롤하는 동안 화면에 고정 */
+.landing.is-pinned { height: calc(100svh - 72px + 260svh); }
+.is-pinned .landing-stage { position: sticky; top: 72px; height: calc(100svh - 72px); min-height: 0; }
+.is-pinned .landing-track { overflow: visible; touch-action: pan-y; }
+.is-pinned .landing-slide { translate: calc(var(--p) * -100%) 0; }
 
 /* 채널 로고 흐르기 */
-.landing-logos { overflow: hidden; animation: landing-in .9s var(--jm-ease) .5s both; }
+.landing-logos { overflow: hidden; }
 .landing-logos-track { display: flex; width: max-content; }
 .landing-logos.is-rolling .landing-logos-track { animation: landing-roll 26s linear infinite; }
 @keyframes landing-roll { to { transform: translateX(calc(-100% / var(--sets))); } }
@@ -32,8 +83,8 @@
 .landing-logos .logo-band-fallback { color: #fff; font-size: 20px; }
 
 /* 화면 끝까지 이어지는 영상 줄 */
-.influencer-section.is-strip { --card: clamp(236px, 25vw, 400px); --gap: 0px; padding: 0; background: var(--land); }
-.is-strip .influencer-viewport { padding: 0; margin: 0; animation: landing-in 1s var(--jm-ease) .6s both; }
+.influencer-section.is-strip { --card: clamp(236px, 25vw, 400px); --gap: 0px; padding: 0; background: var(--land-dark); }
+.is-strip .influencer-viewport { padding: 0; margin: 0; }
 .is-strip .influencer-card, .is-strip .influencer-name { border-radius: 0; }
 .is-strip .influencer-card:hover { transform: none; }
 .is-strip .influencer-cover, .is-strip .influencer-player { transition: opacity .6s ease, scale .8s var(--jm-ease); }
@@ -47,6 +98,7 @@
 
 /* 머리말은 지금 지나가는 화면의 색을 따라가요 */
 .home-page .site-header[data-on] { background: var(--land); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.home-page .site-header[data-on="landing"] { background: color-mix(in srgb, var(--land-all) calc(var(--landing-p, 0) * 100%), var(--land)); transition: none; }
 .home-page .site-header[data-on="dark"] { background: var(--land-dark); }
 .site-header { transition: background .35s, box-shadow .25s; }
 .site-header[data-on] .brand img { filter: brightness(0) invert(1); }
@@ -58,12 +110,23 @@
 .site-header[data-on] .jm-pill.is-dark { background: #fff; color: var(--jm-ink); box-shadow: none; }
 .site-header[data-on] .menu-toggle span { background: #fff; }
 
-@media (max-width: 1000px) {
-  .landing-top { flex-direction: column; align-items: flex-start; }
-  .landing-side { flex: none; max-width: 560px; padding-bottom: 0; }
-  .landing-side p { font-size: 15px; }
-}
-@media (max-width: 620px) {
-  .landing { gap: 36px; min-height: 0; }
+/* 휴대폰: 글 위, 핸드폰 아래 */
+@media (max-width: 700px) {
+  .landing-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0; align-items: start; }
+  .landing-copy { position: relative; z-index: 3; padding-top: 20px; }
   .landing-title { font-size: 10.4vw; }
+  .landing-copy p { margin-top: 12px; line-height: 1.6; }
+  .landing-button { min-height: 46px; margin-top: 14px; padding: 0 22px; font-size: 15px; }
+  .landing-phone { --h: min(calc(100svh - 364px), 520px); justify-self: center; margin: 22px 0 0; }
+  .landing-feed .influencer-overlay { --pad: 12px; }
+  .landing-feed .influencer-avatar { width: 30px; height: 30px; }
+  .landing-feed .influencer-stats { gap: 9px; }
+  .landing-cards { justify-self: center; align-self: center; width: 300px; height: min(330px, 42svh); }
+  .landing-cards span { width: auto; height: 78%; padding: 16px; border-radius: 22px; }
+  /* 탭은 점 두 개로 줄여 맨 아래에 둬요 */
+  .landing-foot { gap: 6px; padding-bottom: 6px; }
+  .landing-tabs { order: 2; justify-content: center; gap: 0; }
+  .landing-tabs button, .landing-tabs button[aria-pressed="true"] { position: relative; width: 34px; min-height: 30px; padding: 0; background: none; font-size: 0; }
+  .landing-tabs button::after { content: ""; position: absolute; top: 50%; left: 50%; width: 8px; height: 8px; border-radius: 8px; background: rgba(255, 255, 255, .4); translate: -50% -50%; transition: width .3s, background .3s; }
+  .landing-tabs button[aria-pressed="true"]::after { width: 24px; background: #fff; }
 }

@@ -1,4 +1,4 @@
-// 플랫폼 로고 줄 아래 인플루언서 영상 줄: 저장해 둔 커버를 먼저 보여 주고, 영상이 실제로 재생되기 시작하면 그 위로 영상이 나타나요.
+// 큰 문장 아래 인플루언서 영상 줄과 첫 화면 핸드폰: 저장해 둔 커버를 먼저 보여 주고, 영상이 실제로 재생되기 시작하면 그 위로 영상이 나타나요.
 import {cleanItems, playerUrl, isPlayingMessage, shortCount, countStart} from './influencer-core.js';
 
 const baseUrl = new URL('../', import.meta.url);
@@ -169,6 +169,19 @@ function syncPlayers() {
   }
 }
 
+// 첫 화면 핸드폰 안에도 같은 영상을 넣어요. 넘기는 움직임은 landing.js 가 맡아요.
+const PHONE_SCREENS = 4;
+function fillPhone(items) {
+  const feed = document.getElementById('landing-feed');
+  if (!feed) return;
+  for (let i = 0; i < PHONE_SCREENS; i++) {
+    const card = createCard(items[i % items.length], i, true);
+    cards.get(card).offset = Math.floor(i / items.length) * .27 % 1;
+    feed.append(card);
+  }
+  feed.closest('.landing-phone').hidden = false;
+}
+
 function render(items) {
   section.hidden = false;
   // 링크가 적어도 줄이 끊기지 않게, 넓은 화면보다 길어질 때까지 같은 순서로 채워요.
@@ -184,6 +197,8 @@ function render(items) {
   [...cards.values()].forEach((state, index) => { state.offset = Math.floor(index / items.length) * .382 % 1; });
   track.style.setProperty('--count', total);
   track.style.setProperty('--influencer-time', `${Math.round(total * step() / SPEED)}s`);
+
+  fillPhone(items);
 
   const observer = new IntersectionObserver(entries => {
     entries.forEach(entry => { const state = cards.get(entry.target); if (state) state.visible = entry.isIntersecting; });

@@ -1,4 +1,4 @@
-// 홈 첫 화면의 움직임: 흐르는 채널 로고, 스크롤로 밝아지는 문장, 화면 색을 따라가는 머리말.
+// 홈 첫 화면의 움직임: 견적 두 장 캐러셀과 핸드폰, 흐르는 채널 로고, 스크롤로 밝아지는 문장, 화면 색을 따라가는 머리말.
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 // ── 채널 로고: home.js 가 로고를 채우면 화면보다 길어지게 복사해서 끊김 없이 흘려요 ──
@@ -33,11 +33,65 @@ const text = document.querySelector('.statement-text');
 if (text) text.innerHTML = text.textContent.trim().split(/\s+/).map(word => `<span>${word}</span>`).join(' ');
 const words = [...(text?.children || [])];
 
+// ── 첫 화면 캐러셀: 스크롤하면 핸드폰이 들어오고 → 영상이 넘어가고 → 전체 견적으로 넘어가요 ──
 const header = document.querySelector('.site-header');
+const landing = document.querySelector('.landing');
+const slidesTrack = landing.querySelector('.landing-track');
+const tabs = [...landing.querySelectorAll('.landing-tabs button')];
+const feed = document.getElementById('landing-feed');
+const roomy = matchMedia('(min-height: 500px)');
+const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
+const smooth = value => value * value * (3 - 2 * value);
+const between = (value, from, to) => smooth(clamp((value - from) / (to - from)));
+const PHONE_IN = .24, FEED_END = .66, SLIDE_START = .7, SLIDE_END = .92;
+let pinned = false, shown = -1;
+
+function setPage(p) {
+  landing.style.setProperty('--p', p.toFixed(4));
+  document.documentElement.style.setProperty('--landing-p', p.toFixed(4));
+  tabs.forEach((tab, index) => tab.setAttribute('aria-pressed', String(index === Math.round(p))));
+  landing.querySelectorAll('.landing-slide').forEach((slide, index) => { slide.inert = index !== Math.round(p); });
+}
+const travel = () => landing.offsetHeight - innerHeight + header.offsetHeight;
+const start = () => landing.getBoundingClientRect().top + scrollY - header.offsetHeight;
+
+function drawLanding() {
+  const goal = clamp((scrollY - start()) / travel());
+  shown = shown < 0 || Math.abs(goal - shown) < .0004 ? goal : shown + (goal - shown) * .16;
+  // 처음에는 핸드폰 윗부분만 살짝 보여요.
+  landing.style.setProperty('--in', (.12 + .88 * between(shown, 0, PHONE_IN)).toFixed(4));
+  const moves = Math.max(0, feed.children.length - 1);
+  const raw = clamp((shown - PHONE_IN) / (FEED_END - PHONE_IN)) * moves, step = Math.min(Math.floor(raw), Math.max(0, moves - 1));
+  landing.style.setProperty('--feed', (step + between(raw - step, .3, .8)).toFixed(4));
+  setPage(between(shown, SLIDE_START, SLIDE_END));
+  return shown !== goal;
+}
+function goTo(index) {
+  if (pinned) scrollTo({top: start() + travel() * (index ? .97 : 0), behavior: 'smooth'});
+  else slidesTrack.scrollTo({left: slidesTrack.clientWidth * index, behavior: calm.matches ? 'auto' : 'smooth'});
+}
+function setupLanding() {
+  pinned = !calm.matches && roomy.matches;
+  landing.classList.toggle('is-pinned', pinned);
+  slidesTrack.scrollLeft = 0; shown = -1;
+  ['--in', '--feed'].forEach(name => landing.style.removeProperty(name));
+  setPage(0);
+}
+tabs.forEach((tab, index) => tab.addEventListener('click', () => goTo(index)));
+slidesTrack.addEventListener('scroll', () => { if (!pinned) setPage(clamp(slidesTrack.scrollLeft / Math.max(1, slidesTrack.clientWidth))); }, {passive: true});
+let startX = 0, startY = 0;
+slidesTrack.addEventListener('touchstart', event => { startX = event.touches[0].clientX; startY = event.touches[0].clientY; }, {passive: true});
+slidesTrack.addEventListener('touchend', event => {
+  const dx = event.changedTouches[0].clientX - startX, dy = event.changedTouches[0].clientY - startY;
+  if (pinned && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) goTo(dx < 0 ? 1 : 0);
+}, {passive: true});
+
 const zones = [...document.querySelectorAll('[data-header]')];
 let frame = 0;
+function wake() { if (!frame) frame = requestAnimationFrame(update); }
 function update() {
   frame = 0;
+  if (pinned && drawLanding()) wake();
   const line = header.offsetHeight / 2;
   const zone = zones.find(item => { const box = item.getBoundingClientRect(); return box.height && box.top <= line + 40 && box.bottom > line; });
   if (zone) header.dataset.on = zone.dataset.header; else delete header.dataset.on;
@@ -49,7 +103,8 @@ function update() {
     word.style.setProperty('--lit', lit.toFixed(3));
   });
 }
-const wake = () => { if (!frame) frame = requestAnimationFrame(update); };
 addEventListener('scroll', wake, {passive: true});
 addEventListener('resize', wake);
+[calm, roomy].forEach(query => query.addEventListener('change', () => { setupLanding(); wake(); }));
+setupLanding();
 update();
