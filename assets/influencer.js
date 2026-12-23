@@ -1,5 +1,5 @@
 // 메인 배너 아래 인플루언서 영상 줄: 저장해 둔 커버를 먼저 보여 주고, 영상이 실제로 재생되기 시작하면 그 위로 영상이 나타나요.
-import {cleanItems, playerUrl, isPlayingMessage} from './influencer-core.js';
+import {cleanItems, playerUrl, isPlayingMessage, shortCount} from './influencer-core.js';
 
 const baseUrl = new URL('../', import.meta.url);
 const section = document.getElementById('influencer-section');
@@ -12,50 +12,84 @@ const SPEED = 42; // 1초에 움직이는 거리(px)
 const cards = new Map(); // 카드 → {post, visible, player}
 let paused = calm.matches;
 
+const ICONS = {
+  tiktok: '<path d="M16.6 2h-3.4v13.7a2.9 2.9 0 1 1-2.9-2.9c.3 0 .6 0 .9.1V9.4a6.4 6.4 0 1 0 5.4 6.3V8.8A8 8 0 0 0 21 10.2V6.8a4.7 4.7 0 0 1-4.4-4.8z"/>',
+  likes: '<path d="M12 21C5.5 16.3 2 12.8 2 8.7 2 5.6 4.4 3.3 7.3 3.3c1.9 0 3.6 1 4.7 2.6 1.1-1.6 2.8-2.6 4.7-2.6C19.6 3.3 22 5.6 22 8.7c0 4.1-3.5 7.6-10 12.3z"/>',
+  comments: '<path fill-rule="evenodd" d="M12 3C6.5 3 2 6.7 2 11.3c0 2.7 1.6 5.1 4 6.6V22l4.2-2.6c.6.1 1.2.1 1.8.1 5.5 0 10-3.7 10-8.2S17.5 3 12 3zM7.5 12.7a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8zm4.5 0a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8zm4.5 0a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8z"/>',
+  shares: '<path d="M13.5 3.5 22 11.3l-8.5 7.8v-4.7C8 14.4 4.6 16.2 2 20c.6-6.2 4.3-10.7 11.5-11.6z"/>',
+};
+const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+function image(className, path) {
+  const img = element('img', className);
+  img.alt = ''; img.decoding = 'async'; img.draggable = false;
+  img.addEventListener('error', () => img.remove(), {once: true});
+  img.src = new URL(path, baseUrl).href;
+  return img;
+}
+
+// 직접 올린 영상 위에 올리는 프로필·채널 로고·좋아요·댓글·공유 (외부 플레이어는 자기 표시가 따로 있어요)
+function createOverlay(post) {
+  const overlay = element('span', 'influencer-overlay');
+  const profile = element('span', 'influencer-profile');
+  if (post.avatar) profile.append(image('influencer-avatar', post.avatar));
+  const names = element('span', 'influencer-names');
+  const title = post.name || post.author;
+  if (title) names.append(element('b', '', title));
+  if (post.author && post.author !== title) names.append(element('small', '', post.author));
+  profile.append(names);
+  overlay.append(profile);
+  if (post.platform === 'tiktok') { const logo = element('span', 'influencer-logo'); logo.innerHTML = icon('tiktok'); overlay.append(logo); }
+  const stats = element('span', 'influencer-stats');
+  for (const [key, value] of Object.entries(post.stats)) {
+    const stat = element('span', 'influencer-stat');
+    stat.innerHTML = icon(key); stat.append(shortCount(value)); stats.append(stat);
+  }
+  overlay.append(stats);
+  return overlay;
+}
+
 function createCard(post, index, copy) {
-  const isFile = post.platform === 'file';
-  const card = document.createElement(isFile ? 'div' : 'a');
-  card.className = 'influencer-card';
-  card.dataset.platform = post.platform;
-  if (!isFile) { card.href = post.url; card.target = '_blank'; card.rel = 'noopener noreferrer'; }
-  const label = `${post.author ? `${post.author} ` : `${index + 1}번째 `}${PLATFORM_NAMES[post.platform]}${isFile ? '' : ' 게시물 새 창에서 보기'}`;
+  const linked = post.platform !== 'file';
+  const native = !linked || Boolean(post.video);
+  const card = element(linked ? 'a' : 'div', 'influencer-card');
+  card.dataset.player = native ? 'video' : 'embed';
+  if (linked) { card.href = post.url; card.target = '_blank'; card.rel = 'noopener noreferrer'; }
+  const label = `${post.author || `${index + 1}번째`} ${PLATFORM_NAMES[post.platform]}${linked ? ' 게시물 새 창에서 보기' : ''}`;
   if (copy) { card.setAttribute('aria-hidden', 'true'); card.tabIndex = -1; }
-  else { card.setAttribute('aria-label', label); if (isFile) card.setAttribute('role', 'img'); }
-  const media = document.createElement('span');
-  media.className = 'influencer-media';
+  else { card.setAttribute('aria-label', label); if (!linked) card.setAttribute('role', 'img'); }
+  const media = element('span', 'influencer-media');
   if (post.cover) {
-    const img = document.createElement('img');
-    img.className = 'influencer-cover'; img.alt = ''; img.decoding = 'async'; img.draggable = false;
-    img.addEventListener('error', () => img.remove(), {once: true});
+    const cover = image('influencer-cover', post.cover);
     // 외부 플레이어 카드는 흐린 커버를 카드 끝까지 깔고, 그 안쪽에 커버와 영상을 놓아요.
-    if (post.platform !== 'file') img.addEventListener('load', () => {
-      const back = img.cloneNode(); back.className = 'influencer-back';
-      img.before(back);
-    }, {once: true});
-    img.src = new URL(post.cover, baseUrl).href;
-    media.append(img);
+    if (!native) media.append(image('influencer-back', post.cover));
+    media.append(cover);
   }
   card.append(media);
-  if (post.author) {
-    const name = document.createElement('span');
-    name.className = 'influencer-name'; name.textContent = post.author;
-    card.append(name);
-  }
-  cards.set(card, {post, visible: false, player: null});
+  if (native) card.append(createOverlay(post));
+  else if (post.author) card.append(element('span', 'influencer-name', post.author));
+  cards.set(card, {post, native, visible: false, player: null});
   return card;
 }
 
 function startPlayer(card, state) {
-  const {post} = state;
+  const {post, native} = state;
   const reveal = () => { if (state.player) card.classList.add('is-playing'); };
   let player;
-  if (post.platform === 'file') {
+  if (native) {
     player = document.createElement('video');
     player.muted = true; player.loop = true; player.playsInline = true; player.preload = 'auto';
     // 첫 장면이 실제로 그려진 다음에 영상을 드러내야 빈 화면이 보이지 않아요.
     if (player.requestVideoFrameCallback) player.requestVideoFrameCallback(reveal);
     else player.addEventListener('playing', reveal, {once: true});
-    player.src = new URL(post.url, baseUrl).href;
+    player.src = new URL(post.video || post.url, baseUrl).href;
   } else {
     player = document.createElement('iframe');
     player.src = playerUrl(post, location.origin);
@@ -66,7 +100,7 @@ function startPlayer(card, state) {
   player.className = 'influencer-player'; player.tabIndex = -1; player.setAttribute('aria-hidden', 'true');
   state.player = player;
   card.querySelector('.influencer-media').append(player);
-  if (post.platform === 'file') player.play().catch(() => {}); // 자동 재생이 막히면 커버가 그대로 남아요
+  if (native) player.play().catch(() => {}); // 자동 재생이 막히면 커버가 그대로 남아요
 }
 
 function stopPlayer(card, state) {
@@ -85,11 +119,11 @@ function syncPlayers() {
   const waiting = [];
   cards.forEach((state, card) => {
     if (!active || !state.visible) stopPlayer(card, state);
-    else if (state.player) { if (state.post.platform !== 'file') slots--; }
-    else if (state.post.platform === 'file' || playerUrl(state.post)) waiting.push([card, state]);
+    else if (state.player) { if (!state.native) slots--; }
+    else if (state.native || playerUrl(state.post)) waiting.push([card, state]);
   });
   for (const [card, state] of waiting) {
-    if (state.post.platform === 'file') startPlayer(card, state);
+    if (state.native) startPlayer(card, state);
     else if (slots > 0) { slots--; startPlayer(card, state); }
   }
 }

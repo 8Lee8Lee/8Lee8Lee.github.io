@@ -7,7 +7,7 @@ const POST_LINKS = [
 ];
 const COVER_PATH = /^assets\/(?:managed|influencer)\/[\w.-]+$/;
 const VIDEO_FILE = /^https:\/\/[^\s"'<>]+\.(?:mp4|webm)(?:\?[^\s"'<>]*)?$/i;
-const LOCAL_VIDEO = /^assets\/influencer\/[\w.-]+\.(?:mp4|webm)$/;
+const LOCAL_VIDEO = /^assets\/(?:managed|influencer)\/[\w.-]+\.(?:mp4|webm)$/;
 
 export function parsePost(value) {
   const url = String(value ?? '').trim();
@@ -23,13 +23,20 @@ export function parsePost(value) {
 export function cleanItems(data) {
   const seen = new Set();
   return (Array.isArray(data?.items) ? data.items : []).flatMap(item => {
-    const post = parsePost(item?.url);
+    const video = LOCAL_VIDEO.test(item?.video || '') ? item.video : '';
+    const post = parsePost(item?.url) || (video && {platform: 'file', id: video, url: video});
     if (!post || seen.has(`${post.platform}:${post.id}`)) return [];
     seen.add(`${post.platform}:${post.id}`);
-    const cover = COVER_PATH.test(item.cover || '') ? item.cover : '';
-    const author = typeof item.author === 'string' ? item.author.trim().slice(0, 40) : '';
-    return [{...post, cover, author}];
+    const image = value => (COVER_PATH.test(value || '') ? value : '');
+    const text = value => (typeof value === 'string' ? value.trim().slice(0, 40) : '');
+    const stats = Object.fromEntries(['likes', 'comments', 'shares'].filter(key => Number.isSafeInteger(item.stats?.[key]) && item.stats[key] >= 0).map(key => [key, item.stats[key]]));
+    return [{...post, video, cover: image(item.cover), avatar: image(item.avatar), author: text(item.author), name: text(item.name), stats}];
   });
+}
+
+// 4541 → 4,541 · 23100 → 2.3만
+export function shortCount(value) {
+  return value < 10000 ? value.toLocaleString('ko-KR') : `${(Math.floor(value / 1000) / 10).toLocaleString('ko-KR')}만`;
 }
 
 // 소리 없이 자동 반복 재생되는 공식 플레이어 주소. 인스타그램은 자동 재생을 지원하지 않아 커버만 보여요.

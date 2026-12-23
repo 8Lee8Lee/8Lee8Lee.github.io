@@ -1,9 +1,10 @@
-"""Read the public 'Influencer' tab and cache one cover image per post for the home page video row.
+"""Read the public 'Influencer' tab and cache the videos, covers and profile details for the home page video row.
 
-Covers that the live site already serves are reused, so each post is looked up only once.
+Files that the live site already serves are reused. Like, comment and share counts are read again once a day.
 """
 import argparse
 import csv
+from datetime import datetime, timezone
 import hashlib
 import html
 import io
@@ -11,7 +12,10 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import urllib.parse
 import urllib.request
 
@@ -22,6 +26,9 @@ SHEET_ID = '17N9Gwr_GdWPi_4X0ZGtGJazht98LAMS3ByglgRCs6gE'
 SHEET_NAME = 'Influencer'
 MAX_POSTS = 40
 MAX_COVER_BYTES = 5 * 1024 * 1024
+MAX_SOURCE_BYTES = 200 * 1024 * 1024
+MAX_PLAIN_VIDEO_BYTES = 20 * 1024 * 1024  # Used as is when ffmpeg is missing.
+CLIP_SECONDS = 15
 USER_AGENT = 'Junglemaker-Website/2.0'
 # Keep these in step with POST_LINKS in assets/influencer-core.js.
 POST_LINKS = (
@@ -33,6 +40,7 @@ POST_LINKS = (
 VIDEO_FILE = re.compile(r'''^https://[^\s"'<>]+\.(?:mp4|webm)(?:\?[^\s"'<>]*)?$''', re.I)
 SHORT_LINK = re.compile(r'^https://(?:(?:vt|vm)\.tiktok\.com/|(?:www\.)?tiktok\.com/t/)[\w/-]+', re.I | re.A)
 COVER_HEADERS = ('커버', '썸네일', 'cover', 'thumbnail')
+VIDEO_HEADERS = ('영상', '동영상', 'video', 'mp4')
 AUTHOR_HEADERS = ('id', '계정', '아이디', 'account')
 OFF_VALUES = ('0', 'false', 'n', 'no')
 
@@ -58,6 +66,7 @@ def parse_rows(rows):
     """Take the first post link of each row, whichever column holds it, so plain link lists work."""
     header = [cell.strip().lower() for cell in rows[0]] if rows else []
     cover_column = next((i for i, name in enumerate(header) if any(word in name for word in COVER_HEADERS)), None)
+    video_column = next((i for i, name in enumerate(header) if name in VIDEO_HEADERS), None)
     author_column = next((i for i, name in enumerate(header) if name in AUTHOR_HEADERS), None)
     active_column = header.index('활성화') if '활성화' in header else None
     posts, seen = [], set()
@@ -66,18 +75,24 @@ def parse_rows(rows):
         if active_column is not None and active_column < len(cells) and cells[active_column].lower() in OFF_VALUES:
             continue
         for index, cell in enumerate(cells):
-            if index == cover_column:
+            if index in (cover_column, video_column):
                 continue
             post = {'platform': 'short', 'id': cell, 'url': cell} if SHORT_LINK.match(cell) else parse_post(cell)
             if post:
                 break
         else:
-            continue
+            post = None
+        video = cells[video_column] if video_column is not None and video_column < len(cells) else ''
+        video = video if video.startswith('https://') else ''
+        if not post:
+            if not video:
+                continue
+            post = {'platform': 'file', 'id': video, 'url': video}
         cover = cells[cover_column] if cover_column is not None and cover_column < len(cells) else ''
         author = cells[author_column] if author_column is not None and author_column < len(cells) else ''
         if post['url'] not in seen:
             seen.add(post['url'])
-            posts.append({**post, 'author': '' if author.startswith('https://') else author, 'cover_source': cover if cover.startswith('https://') else ''})
+            posts.append({**post, 'author': '' if author.startswith('https://') else author, 'cover_source': cover if cover.startswith('https://') else '', 'video_source': video})
     return posts[:MAX_POSTS]
 
 
@@ -100,22 +115,68 @@ def image_extension(content):
 
 
 def drive_download(url):
-    match = re.match(r'https://drive\.google\.com/file/d/([\w-]{10,})', url)
-    return f'https://drive.google.com/uc?export=download&id={match[1]}' if match else url
+    match = re.match(r'https://drive\.google\.com/(?:file/d/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{10,})', url)
+    return f'https://drive.usercontent.google.com/download?id={match[1]}&export=download&confirm=t' if match else url
 
 
-def cover_candidates(post):
+def managed_path(post, content, extension):
+    key = hashlib.sha256(f"{post['platform']}:{post['id']}".encode()).hexdigest()[:10]
+    return f"assets/managed/influencer-{key}-{hashlib.sha256(content).hexdigest()[:8]}.{extension}"
+
+
+def write_managed(relative, content):
+    path = ROOT / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content)
+    return relative
+
+
+def is_video(content):
+    return content[4:8] == b'ftyp' or content.startswith(b'\x1a\x45\xdf\xa3')
+
+
+def save_video(post):
+    """Store a short silent clip and its first frame. Returns (video path, cover path or '')."""
+    content, _, _ = fetch(drive_download(post['video_source']), MAX_SOURCE_BYTES, 120)
+    if not is_video(content):
+        raise ValueError('the 영상 link did not return a video; share the file with anyone who has the link')
+    if not shutil.which('ffmpeg'):
+        if content[4:8] != b'ftyp' or len(content) > MAX_PLAIN_VIDEO_BYTES:
+            raise ValueError('ffmpeg is needed to prepare this video')
+        return write_managed(managed_path(post, content, 'mp4'), content), ''
+    with tempfile.TemporaryDirectory() as folder:
+        source, clip, frame = (Path(folder) / name for name in ('source', 'clip.mp4', 'frame.jpg'))
+        source.write_bytes(content)
+        run = lambda *options: subprocess.run(['ffmpeg', '-v', 'error', '-y', *map(str, options)], check=True, capture_output=True, timeout=180)
+        run('-i', source, '-t', CLIP_SECONDS, '-an', '-vf', "scale='min(720,iw)':-2", '-r', 30, '-c:v', 'libx264', '-preset', 'medium',
+            '-crf', 26, '-pix_fmt', 'yuv420p', '-movflags', '+faststart', clip)
+        run('-i', clip, '-frames:v', 1, '-q:v', 4, frame)
+        clip_bytes, frame_bytes = clip.read_bytes(), frame.read_bytes()
+    return write_managed(managed_path(post, clip_bytes, 'mp4'), clip_bytes), write_managed(managed_path(post, frame_bytes, 'jpg'), frame_bytes)
+
+
+def read_tiktok(post):
+    """Read the cover, profile and counts from the public post page (oEmbed no longer carries a thumbnail)."""
+    page = fetch(post['url'])[0].decode('utf-8', 'replace')
+    text = lambda name: next((json.loads(f'"{value}"') for value in re.findall(rf'"{name}":"((?:[^"\\]|\\.)*)"', page)), '')
+    stats = re.search(r'"stats":\{([^}]*)\}', page)
+    counts = dict(re.findall(r'"(\w+)":"?(\d+)', stats[1])) if stats else {}
+    return {
+        'covers': [url for url in (text('originCover'), text('cover')) if url],
+        'avatar': text('avatarThumb'),
+        'name': text('nickname'),
+        'stats': {key: int(counts[source]) for key, source in (('likes', 'diggCount'), ('comments', 'commentCount'), ('shares', 'shareCount')) if source in counts},
+    }
+
+
+def cover_candidates(post, details):
     """Return image addresses in order of preference."""
     if post['cover_source']:
         return [drive_download(post['cover_source'])]
     if post['platform'] == 'tiktok':
-        # TikTok's oEmbed answer no longer carries a thumbnail, so read the cover from the public post page.
-        content, _, _ = fetch(post['url'])
-        page = content.decode('utf-8', 'replace')
-        found = {name: json.loads(f'"{value}"') for name, value in re.findall(r'"(cover|originCover)":"(https:[^"]+)"', page)}
-        if not found:
+        if not details.get('covers'):
             raise ValueError('TikTok did not return a cover; add one in the 커버 column')
-        return [found[name] for name in ('originCover', 'cover') if name in found]
+        return details['covers']
     if post['platform'] == 'youtube':
         base = f"https://i.ytimg.com/vi/{post['id']}/"
         return [base + 'oardefault.jpg', base + 'maxresdefault.jpg', base + 'hqdefault.jpg']
@@ -128,60 +189,82 @@ def cover_candidates(post):
     return []
 
 
-def save_cover(post, content):
-    extension = image_extension(content)
-    key = hashlib.sha256(f"{post['platform']}:{post['id']}".encode()).hexdigest()[:10]
-    relative = f"assets/managed/influencer-{key}-{hashlib.sha256(content).hexdigest()[:8]}.{extension}"
-    path = ROOT / relative
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(content)
+def save_image(post, content):
+    return write_managed(managed_path(post, content, image_extension(content)), content)
+
+
+def restore(relative):
+    """Copy a cached file from the live site into this build. Returns its path, or '' when it is gone."""
+    if not re.fullmatch(r'assets/managed/influencer-[\w.-]+', relative or '', re.A):
+        return ''
+    if not (ROOT / relative).exists():
+        try:
+            content = fetch(SITE + relative, MAX_SOURCE_BYTES, 60)[0]
+            if relative.endswith(('.mp4', '.webm')):
+                if not is_video(content):
+                    return ''
+            else:
+                image_extension(content)
+        except Exception:
+            return ''
+        write_managed(relative, content)
     return relative
 
 
-def restore_cover(item):
-    """Copy a cover from the live site into this build."""
-    relative = item.get('cover', '')
-    if not re.fullmatch(r'assets/managed/influencer-[\w.-]+', relative, re.A):
-        raise ValueError('no cached cover')
-    path = ROOT / relative
-    if not path.exists():
-        content, _, _ = fetch(SITE + relative)
-        image_extension(content)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(content)
+def warn(post, message, error):
+    print(f"::warning::Influencer {message} for {post['url']}: {error}")
 
 
 def prepare(post, previous):
-    old = previous.get(post['url'])
-    if old and old.get('coverSource', '') == post['cover_source']:
-        try:
-            restore_cover(old)
-            return {**old, 'author': post['author']}
-        except Exception:
-            pass
-    item = {'url': post['url'], 'cover': '', 'author': post['author'], 'coverSource': post['cover_source']}
-    try:
-        if post['platform'] == 'short':
-            resolved = parse_post(fetch(post['url'])[2].split('?')[0])
-            if not resolved:
-                raise ValueError('the short link does not lead to a post')
-            post = {**post, **resolved}
-        addresses = cover_candidates(post)
-        for address in addresses:
-            try:
-                item['cover'] = save_cover(post, fetch(address)[0])
-                break
-            except Exception as error:
-                last_error = error
-        else:
-            if addresses:
-                raise last_error
-    except Exception as error:
-        print(f"::warning::Influencer cover missing for {post['url']}: {error}")
+    old = previous.get(post['url'], {})
+    today = datetime.now(timezone.utc).date().isoformat()
+    original = post['url']
     if post['platform'] == 'short':
-        return None
-    if post['url'] != item['url']:  # Remember the short link so the next run can reuse this entry.
-        item['shortUrl'], item['url'] = item['url'], post['url']
+        try:
+            resolved = parse_post(old['url'] if old.get('shortUrl') == original else fetch(original)[2].split('?')[0])
+            if not resolved:
+                raise ValueError('it does not lead to a post')
+            post = {**post, **resolved}
+        except Exception as error:
+            warn(post, 'short link was not opened', error)
+            return None
+    item = {'url': post['url'], 'author': post['author'], 'cover': '', 'video': '', 'avatar': restore(old.get('avatar')),
+            'name': old.get('name', ''), 'stats': old.get('stats', {}), 'checked': old.get('checked', ''),
+            'coverSource': post['cover_source'], 'videoSource': post['video_source']}
+    if original != post['url']:
+        item['shortUrl'] = original
+    if old and old.get('coverSource', '') == item['coverSource'] and old.get('videoSource', '') == item['videoSource']:
+        item['cover'], item['video'] = restore(old.get('cover')), restore(old.get('video'))
+
+    details = {}
+    if post['platform'] == 'tiktok' and (item['checked'] != today or not (item['cover'] and item['avatar'])):
+        try:
+            details = read_tiktok(post)
+            item.update(name=details['name'] or item['name'], stats=details['stats'] or item['stats'], checked=today)
+            if details['avatar'] and not item['avatar']:
+                item['avatar'] = save_image(post, fetch(details['avatar'])[0])
+        except Exception as error:
+            warn(post, 'profile was not read', error)
+    if post['video_source'] and not item['video']:
+        try:
+            item['video'], frame = save_video(post)
+            if frame and not post['cover_source']:
+                item['cover'] = frame
+        except Exception as error:
+            warn(post, 'video was not prepared', error)
+    if not item['cover']:
+        try:
+            problem = None
+            for address in cover_candidates(post, details):
+                try:
+                    item['cover'] = save_image(post, fetch(address)[0])
+                    break
+                except Exception as error:
+                    problem = error
+            if problem and not item['cover']:
+                raise problem
+        except Exception as error:
+            warn(post, 'cover is missing', error)
     return item
 
 
@@ -208,11 +291,7 @@ def main():
             return
         items = []
         for item in live:
-            try:
-                restore_cover(item)
-            except Exception:
-                item = {**item, 'cover': ''}
-            items.append(item)
+            items.append({**item, **{field: restore(item.get(field)) for field in ('cover', 'video', 'avatar')}})
     else:
         previous = {item.get('shortUrl') or item.get('url'): item for item in live}
         with ThreadPoolExecutor(max_workers=6) as pool:

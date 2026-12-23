@@ -32,23 +32,43 @@
 /* 외부 플레이어는 프로필·로고·숫자의 위치를 바꿀 수 없어서, 크게 그린 뒤 줄이고 카드 안쪽으로 들여 여백을 만들어요.
    들인 자리는 흐린 커버(.influencer-back)가 채우고, 가장자리는 부드럽게 이어져요. */
 .influencer-back { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(36px) saturate(1.15); transform: scale(1.5); }
-.influencer-card:not([data-platform="file"]) .influencer-media::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(transparent 45%, rgba(0, 0, 0, .45)); }
-.influencer-card:not([data-platform="file"]) :is(.influencer-cover, .influencer-player) {
+.influencer-card[data-player="embed"] .influencer-media::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(transparent 45%, rgba(0, 0, 0, .45)); }
+.influencer-card[data-player="embed"] :is(.influencer-cover, .influencer-player) {
   --edge: 8px;
   inset: var(--inset) auto auto var(--inset); z-index: 2; width: calc(100% - 2 * var(--inset)); height: calc(100% - 2 * var(--inset)); object-fit: contain;
   -webkit-mask: linear-gradient(90deg, transparent, #000 var(--edge) calc(100% - var(--edge)), transparent), linear-gradient(transparent, #000 var(--edge) calc(100% - var(--edge)), transparent);
   -webkit-mask-composite: source-in; mask-composite: intersect;
 }
-.influencer-card:not([data-platform="file"]) .influencer-player { width: calc((100% - 2 * var(--inset)) / var(--player-scale)); height: calc((100% - 2 * var(--inset)) / var(--player-scale)); transform: scale(var(--player-scale)); transform-origin: 0 0; }
-.influencer-card:not([data-platform="file"]).is-playing .influencer-cover { opacity: 0; transition: opacity .4s ease .6s; }
+.influencer-card[data-player="embed"] .influencer-player { width: calc((100% - 2 * var(--inset)) / var(--player-scale)); height: calc((100% - 2 * var(--inset)) / var(--player-scale)); transform: scale(var(--player-scale)); transform-origin: 0 0; }
+.influencer-card[data-player="embed"].is-playing .influencer-cover { opacity: 0; transition: opacity .4s ease .6s; }
 .influencer-name { position: absolute; z-index: 3; inset: auto 0 0; padding: 44px 14px 14px; border-radius: 0 0 28px 28px; background: linear-gradient(transparent, rgba(0, 0, 0, .55)); font-size: 13px; font-weight: 700; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .6s ease; }
 /* 재생 중에는 플레이어가 계정 이름을 보여 주니 겹치지 않게 숨겨요. */
-.influencer-card.is-playing:not([data-platform="file"]) .influencer-name { opacity: 0; }
+.influencer-card.is-playing[data-player="embed"] .influencer-name { opacity: 0; }
+
+/* 직접 올린 영상 위의 프로필·숫자: 카드 가장자리에서 넉넉히 띄워요 */
+.influencer-overlay { --pad: 20px; position: absolute; inset: 0; z-index: 3; border-radius: inherit; background: linear-gradient(rgba(0, 0, 0, .42), transparent 26%, transparent 58%, rgba(0, 0, 0, .5)); pointer-events: none; }
+.influencer-profile { position: absolute; top: var(--pad); left: var(--pad); right: calc(var(--pad) + 40px); display: flex; align-items: center; gap: 10px; }
+.influencer-avatar { flex: none; width: 38px; height: 38px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
+.influencer-names { min-width: 0; line-height: 1.3; }
+.influencer-names b, .influencer-names small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.influencer-names b { font-size: 15px; font-weight: 700; }
+.influencer-names small { font-size: 12px; opacity: .85; }
+.influencer-logo { position: absolute; top: calc(var(--pad) + 6px); right: var(--pad); }
+.influencer-overlay svg { display: block; width: 26px; height: 26px; fill: #fff; }
+.influencer-stats { position: absolute; right: var(--pad); bottom: var(--pad); display: grid; gap: 16px; justify-items: center; }
+.influencer-stat { display: grid; justify-items: center; gap: 4px; font-size: 13px; font-weight: 700; line-height: 1.2; }
 
 @media (max-width: 767px) {
   .influencer-section { padding-block: 48px 44px; }
   .influencer-head { margin-bottom: 22px; }
   .influencer-section { --card: 232px; --gap: 12px; --inset: 8px; --player-scale: .68; }
+  .influencer-overlay { --pad: 14px; }
+  .influencer-avatar { width: 32px; height: 32px; }
+  .influencer-names b { font-size: 13px; }
+  .influencer-names small { font-size: 11px; }
+  .influencer-overlay svg { width: 22px; height: 22px; }
+  .influencer-stats { gap: 12px; }
+  .influencer-stat { font-size: 12px; }
   .influencer-card { border-radius: 20px; }
   .influencer-name { padding: 32px 10px 10px; border-radius: 0 0 20px 20px; font-size: 12px; }
 }

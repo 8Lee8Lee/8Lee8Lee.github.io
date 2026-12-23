@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {parsePost,cleanItems,playerUrl,isPlayingMessage} from '../assets/influencer-core.js';
+import {parsePost,cleanItems,playerUrl,isPlayingMessage,shortCount} from '../assets/influencer-core.js';
 
 const LINKS=[
   ['https://www.tiktok.com/@some.one/video/7301234567890123456?lang=en','tiktok','7301234567890123456'],
@@ -41,3 +41,18 @@ test('sheet rows work with or without a header, and switched-off rows are skippe
   const rows=python(`print(json.dumps(s.parse_rows([['ID','URL','커버','활성화'],['@a.b','${a}','https://x.test/c.jpg','1'],['2','${b}','','0']])))`);
   assert.equal(rows.length,1);assert.equal(rows[0].cover_source,'https://x.test/c.jpg');assert.equal(rows[0].author,'@a.b');
 });
+test('a row can carry its own video, with or without a post link',()=>{
+  const a=LINKS[0][0],v='https://drive.google.com/file/d/abcDEF0123456789/view';
+  const rows=python(`print(json.dumps(s.parse_rows([['ID','URL','영상'],['@a','${a}','${v}'],['@b','','${v}2']])))`);
+  assert.deepEqual(rows.map(r=>[r.platform,r.video_source]),[['tiktok',v],['file',v+'2']]);
+  assert.match(python(`print(json.dumps(s.drive_download('${v}')))`),/^https:\/\/drive\.usercontent\.google\.com\/download\?id=abcDEF0123456789&/);
+  const [linked,alone]=cleanItems({items:[{url:a,video:'assets/managed/x.mp4',stats:{likes:3,comments:-1,shares:'9'}},{url:v,video:'assets/managed/y.mp4'}]});
+  assert.equal(linked.platform,'tiktok');assert.deepEqual(linked.stats,{likes:3});assert.equal(alone.platform,'file');
+  assert.equal(cleanItems({items:[{url:a,video:'https://evil.invalid/x.mp4'}]})[0].video,'');
+});
+test('profile and counts are read from a TikTok page, including escaped names',()=>{
+  const page='{"nickname":"a\\\\u002Fb \\"q\\"","avatarThumb":"https:\\\\u002F\\\\u002Fx.test\\\\u002Fa.jpg","originCover":"https://x.test/c.jpg","stats":{"diggCount":4541,"shareCount":2435,"commentCount":151}}';
+  const details=python(`s.fetch=lambda *a,**k:(${JSON.stringify(page.replaceAll('\\\\','\\'))}.encode(),'','');print(json.dumps(s.read_tiktok({'url':'x'})))`);
+  assert.equal(details.name,'a/b "q"');assert.equal(details.avatar,'https://x.test/a.jpg');assert.deepEqual(details.stats,{likes:4541,comments:151,shares:2435});
+});
+test('large counts are shortened',()=>{assert.equal(shortCount(4541),'4,541');assert.equal(shortCount(23199),'2.3만');});
