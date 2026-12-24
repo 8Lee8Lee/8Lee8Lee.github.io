@@ -80,12 +80,6 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 .home-page .circle-nav-btn { display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 50%; background: #fff; color: var(--jm-ink); font-size: 20px; box-shadow: 0 1px 2px rgba(17, 17, 17, .06), 0 8px 20px rgba(17, 17, 17, .08); transition: transform .25s var(--jm-spring), background .2s, color .2s; }
 .home-page .circle-nav-btn:hover { background: var(--jm-ink); color: #fff; transform: scale(1.06); }
 
-/* 로고 줄 */
-.logo-band { background: #fff; border: 0; }
-.logo-band-caption { color: var(--jm-muted); letter-spacing: .14em; }
-.logo-band-item img { filter: grayscale(1) contrast(.9); opacity: .55; transition: filter .3s, opacity .3s, transform .4s var(--jm-spring); }
-.logo-band-item:hover img { filter: none; opacity: 1; transform: translateY(-3px) scale(1.04); }
-
 /* ───────── 사이트 전체 간격 규칙 (홈·전체 견적·맞춤 견적) ─────────
    새 구역을 만들 때도 숫자를 따로 쓰지 말고 이 네 값을 써요.
    --page-max, --gutter: 시작선과 끝선 (최대 폭, 양옆 여백)

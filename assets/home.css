@@ -77,61 +77,6 @@
   border-color: rgba(255, 255, 255, 0.5);
 }
 
-/* Partner Logo Band (Non-clickable, uniform height & gap) */
-.logo-band {
-  background: #ffffff;
-  border-bottom: 1px solid var(--color-border, #e5e7eb);
-  padding-block: 36px;
-}
-
-.logo-band-inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 22px;
-}
-
-.logo-band-caption {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-muted, #757575);
-}
-
-.logo-band-list {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 32px 60px;
-  width: 100%;
-}
-
-.logo-band-item {
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  user-select: none;
-}
-
-.logo-band-item img {
-  height: 100%;
-  width: auto;
-  max-width: 156px;
-  object-fit: contain;
-  display: block;
-}
-
-.logo-band-fallback {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--color-text, #212121);
-  letter-spacing: -0.02em;
-}
-
 .section-subcopy {
   margin-top: 10px;
   font-size: 15px;
@@ -330,15 +275,6 @@
   }
   .home-page .brand-image {
     height: var(--logo-mobile-height, 30px);
-  }
-  .logo-band {
-    padding-block: 28px;
-  }
-  .logo-band-list {
-    gap: 24px 36px;
-  }
-  .logo-band-item {
-    height: 25px;
   }
   .contact-grid {
     grid-template-columns: 1fr;

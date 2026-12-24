@@ -1,32 +1,5 @@
-// 홈 첫 화면의 움직임: 견적 두 장 캐러셀과 핸드폰, 흐르는 채널 로고, 스크롤로 밝아지는 문장, 화면 색을 따라가는 머리말.
+// 홈 첫 화면의 움직임: 견적 두 장 캐러셀과 핸드폰, 스크롤로 밝아지는 문장, 화면 색을 따라가는 머리말.
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-
-// ── 채널 로고: home.js 가 로고를 채우면 화면보다 길어지게 복사해서 끊김 없이 흘려요 ──
-const list = document.getElementById('partner-logo-list');
-const logos = list?.closest('.landing-logos');
-if (logos) {
-  const fill = () => {
-    logos.querySelectorAll('[data-copy]').forEach(copy => copy.remove());
-    logos.classList.remove('is-rolling');
-    const width = list.offsetWidth;
-    if (!list.children.length || width < 80 || calm.matches) return;
-    const sets = Math.ceil(Math.max(innerWidth, 2560) / width) + 1;
-    for (let i = 1; i < sets; i++) {
-      const copy = list.cloneNode(true);
-      copy.removeAttribute('id'); copy.dataset.copy = ''; copy.setAttribute('aria-hidden', 'true');
-      copy.querySelectorAll('img').forEach(img => { img.alt = ''; img.loading = 'eager'; });
-      list.parentElement.append(copy);
-    }
-    logos.style.setProperty('--sets', sets);
-    logos.classList.add('is-rolling');
-  };
-  let timer = 0;
-  const later = () => { clearTimeout(timer); timer = setTimeout(fill, 60); };
-  new MutationObserver(later).observe(list, {childList: true});
-  list.addEventListener('load', later, true);
-  calm.addEventListener('change', later);
-  later();
-}
 
 // ── 문장: 단어마다 나눠 두고 스크롤한 만큼 차례로 밝혀요 ──
 const text = document.querySelector('.statement-text');
