@@ -47,7 +47,7 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
   -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px);
   transition: box-shadow .25s var(--jm-ease), background .25s var(--jm-ease);
 }
-.site-header.is-scrolled { box-shadow: 0 1px 0 var(--jm-line), 0 8px 24px rgba(17, 17, 17, .04); background: rgba(255, 255, 255, .9); }
+.site-header.is-scrolled { box-shadow: 0 8px 24px rgba(17, 17, 17, .04); background: rgba(255, 255, 255, .9); }
 .header-inner, .home-page .header-inner { min-height: 72px; height: auto; padding-block: 12px; gap: 36px; justify-content: flex-start; }
 .brand { transition: transform .3s var(--jm-spring); }
 .brand:hover { transform: translateY(-1px) rotate(-1deg); }
@@ -69,7 +69,7 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 .jm-pill.is-light:hover { background: #e6e3dc; }
 
 /* 누르면 쏙 들어가는 느낌 (모든 버튼·알약) */
-:where(button, .jm-pill, .back-home, .tier-card, .contact-email, .category-button, .view-switch button, .tier-filter button, .s-button, .cq-cta, .cq-plan-cta, .cq-vs-btn, .cq-pop-btn, .cq-ch-card) { -webkit-tap-highlight-color: transparent; }
+:where(button, .jm-pill, .back-home, .contact-email, .category-button, .view-switch button, .tier-filter button, .s-button, .cq-cta, .cq-plan-cta, .cq-vs-btn, .cq-pop-btn, .cq-ch-card) { -webkit-tap-highlight-color: transparent; }
 :where(button, .jm-pill, .back-home, .contact-email, .s-button, .cq-cta, .cq-plan-cta, .cq-vs-btn, .cq-pop-btn):not(:disabled):active { transform: scale(.96) !important; transition-duration: .08s !important; }
 
 /* ───────── 홈 ───────── */
@@ -88,30 +88,9 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 
 /* 섹션 공통 */
 .home-page section h2, .quote-page h1, .quote-page h2 { font-family: var(--jm-font); letter-spacing: -.04em; }
-.tier-section { background: #fff; }
 .home-page .section-subcopy, .contact-copy > p { color: var(--jm-body); }
 .home-page .home-eyebrow { background: transparent; padding: 0; color: var(--jm-accent); letter-spacing: .1em; }
 .home-page .home-eyebrow::before { display: none; }
-
-/* 티어별 추천: 가운데 큰 제목 + 따뜻한 회색 카드 */
-.tier-section { padding-block: 120px 110px; }
-.section-header-row { align-items: flex-end; }
-.section-header-row h2 { font-size: clamp(32px, 4vw, 52px); font-weight: 800; line-height: 1.1; }
-.slider-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--jm-surface-2); color: var(--jm-ink); font-size: 20px; transition: transform .25s var(--jm-spring), background .2s, opacity .2s; }
-.slider-btn:hover:not(:disabled) { background: var(--jm-ink); color: #fff; transform: scale(1.06); }
-.slider-btn:disabled { opacity: .35; }
-.tier-track { gap: 16px; padding-block: 12px 24px; }
-.tier-card { position: relative; border: 0 !important; border-radius: var(--jm-r-card) !important; background: var(--jm-surface) !important; box-shadow: none !important; overflow: hidden; transition: transform .45s var(--jm-ease), box-shadow .45s var(--jm-ease), background .3s; }
-.tier-card:hover { background: #f3f1ec !important; box-shadow: var(--jm-shadow) !important; }
-.tier-media { margin: 10px 10px 0; border-radius: 18px !important; overflow: hidden; position: relative; }
-.tier-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .22) 48%, rgba(255, 255, 255, 0) 66%); transform: translateX(-120%); transition: transform .9s var(--jm-ease); }
-.tier-card:hover .tier-media::after { transform: translateX(120%); }
-.tier-solid-badge { letter-spacing: .14em; }
-.tier-pill { background: #fff !important; color: var(--jm-ink) !important; border: 0 !important; }
-.tier-body h3 { letter-spacing: -.03em; }
-.tier-body p { color: var(--jm-body); }
-.tier-card-more { color: var(--jm-ink) !important; font-weight: 700; transition: letter-spacing .3s var(--jm-ease); }
-.tier-card:hover .tier-card-more { letter-spacing: .02em; }
 
 /* 문의: 따뜻한 회색 띠 + 흰 카드 */
 .contact-section { background: var(--jm-surface) !important; color: var(--jm-ink) !important; padding-block: 100px !important; }
@@ -128,6 +107,7 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 /* 바닥글 */
 .footer-brand-name { color: var(--jm-ink) !important; }
 .home-footer, .site-footer { background: #fff !important; color: var(--jm-body); border-top: 1px solid var(--jm-line) !important; }
+.home-footer { border-top: 0 !important; }
 .footer-links a, .site-footer a { color: var(--jm-body); transition: color .2s; }
 .footer-links a:hover, .site-footer a:hover { color: var(--jm-ink); }
 .footer-copy, .site-footer span, .footer-tagline, .site-footer p { color: var(--jm-muted) !important; }
@@ -231,7 +211,6 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
   .jm-it { transform: none !important; }
 }
 @media (max-width: 760px) {
-  .tier-section { padding-block: 72px; }
   .contact-section { padding-block: 64px !important; }
 }
 /* 맞춤 견적 오른쪽 칸: 위 머리말(72px) 아래에 붙어 따라와요 (머리말 뒤로 숨지 않게) */

@@ -15,9 +15,11 @@
   <link rel="stylesheet" href="assets/results.css">
   <link rel="stylesheet" href="assets/brand.css">
   <link rel="stylesheet" href="assets/landing.css">
+  <link rel="stylesheet" href="assets/tiers.css">
   <script src="assets/motion.js" defer></script>
   <script type="module" src="assets/site-config.js"></script>
   <script src="assets/main.js" defer></script>
+  <script type="module" src="assets/tiers.js"></script>
   <script type="module" src="assets/home.js"></script>
   <script type="module" src="assets/influencer.js"></script>
   <script type="module" src="assets/results.js"></script>
@@ -103,23 +105,15 @@
     </section>
 
     <section id="tier-section" class="tier-section" aria-labelledby="tier-heading">
-      <div class="wrap">
-        <div class="section-header-row">
-          <div>
-            <p class="home-eyebrow">TIER RECOMMENDATION</p>
-            <h2 id="tier-heading">티어별 추천</h2>
-            <p class="section-subcopy">브랜드의 현재 준비 상태와 진출 채널에 맞춰 5가지 티어로 나눴습니다.</p>
-          </div>
-          <div class="slider-arrows" aria-label="티어 카드 이동">
-            <button id="tier-prev" class="slider-btn" type="button" aria-label="이전 티어 보기">‹</button>
-            <button id="tier-next" class="slider-btn" type="button" aria-label="다음 티어 보기">›</button>
-          </div>
+      <div class="tier-stage">
+        <div class="wrap tier-head">
+          <p class="home-eyebrow">TIER RECOMMENDATION</p>
+          <h2 id="tier-heading">티어별 추천</h2>
         </div>
-        <p class="tier-swipe-hint">카드를 옆으로 넘겨 모든 티어를 살펴보세요 <span aria-hidden="true">→</span></p>
-        <div id="tier-track" class="tier-track" aria-label="티어 추천 카드 목록"></div>
+        <!-- home.js 가 티어를 채우고, tiers.js 가 스크롤에 맞춰 돌려요 -->
+        <ol id="tier-wheel" class="wrap tier-wheel"></ol>
       </div>
     </section>
-
     <section id="how-to-work" class="results-section" aria-labelledby="results-heading">
       <div class="results-stage">
         <div class="wrap results-head">

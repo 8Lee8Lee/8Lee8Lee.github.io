@@ -1,6 +1,6 @@
 /* We get results: 스크롤을 내리면 옆으로 넘어가는 이미지 캐러셀.
    results.js 가 .is-pinned 를 붙이면 화면에 고정되고, 없으면 손으로 넘기는 가로 줄이에요. */
-.results-section { --slide: min(1120px, calc(100vw - 96px)); --gap: 24px; background: #fff; border-top: 1px solid var(--jm-line); }
+.results-section { --slide: min(1120px, calc(100vw - 96px)); --gap: 24px; background: #fff; }
 .results-stage { padding-block: 88px 96px; overflow: hidden; }
 .results-head { width: var(--slide); max-width: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 32px; }
 .results-head .home-eyebrow { margin-bottom: 10px; }
