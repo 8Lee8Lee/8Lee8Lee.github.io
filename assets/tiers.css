@@ -18,7 +18,7 @@
 .tier-section:not(.is-pinned) .tier-item { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: center; gap: 16px 48px; margin-top: 48px; }
 
 /* 스크롤로 돌리기: 제목과 이름을 한 덩어리로 가운데에 두고, 남는 아래쪽(--rest)만큼 다음 구역을 당겨요. 100svh 가 다섯 티어를 넘기는 스크롤 길이예요. */
-.home-page { --size: min(10.9vw, (65svh - 105px) / 3.15); --rest: max(0px, (100svh - 171px - var(--size) * 3.15) / 2); }
+.home-page { --size: min(10.9vw, (65svh - 105px) / 3.15, 200px); --rest: max(0px, (100svh - 171px - var(--size) * 3.15) / 2); }
 .tier-section.is-pinned { height: calc(100svh - 72px + 100svh); }
 .is-pinned .tier-stage { position: sticky; top: 72px; display: flex; flex-direction: column; justify-content: center; gap: 24px; height: calc(100svh - 72px); padding-block: 0; }
 .is-pinned .tier-wheel { display: grid; grid-template-rows: calc(var(--size) * 3.15); grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: center; column-gap: 48px; }
