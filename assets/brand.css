@@ -86,6 +86,12 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 .logo-band-item img { filter: grayscale(1) contrast(.9); opacity: .55; transition: filter .3s, opacity .3s, transform .4s var(--jm-spring); }
 .logo-band-item:hover img { filter: none; opacity: 1; transform: translateY(-3px) scale(1.04); }
 
+/* 홈의 시작선과 끝선: 머리말부터 바닥글까지 모든 구역이 이 폭 하나에 맞춰요 */
+.home-page { --page-max: 1400px; --gutter: 56px; }
+.home-page .wrap { width: min(var(--page-max), calc(100% - 2 * var(--gutter))); max-width: none; }
+@media (max-width: 1150px) { .home-page { --gutter: 36px; } }
+@media (max-width: 800px) { .home-page { --gutter: 20px; } }
+
 /* 섹션 공통 */
 .home-page section h2, .quote-page h1, .quote-page h2 { font-family: var(--jm-font); letter-spacing: -.04em; }
 .home-page .section-subcopy, .contact-copy > p { color: var(--jm-body); }

@@ -29,7 +29,7 @@
 /* 핸드폰: 아래에서 비스듬히 들어와 바로 서고, 안에서 영상이 한 편씩 넘어가요.
    테두리·유리 반사·그림자는 3D로 렌더링한 투명 이미지(phone.webp) 한 장이고, 영상은 그 뒤에 깔려요.
    --u 는 핸드폰 높이의 1%예요. 영상의 perspective·rotate 값은 렌더링한 카메라와 같아서 따로 바꾸면 화면이 어긋나요. */
-.landing-phone { --h: min(calc(100svh - 150px), 720px); --u: calc(var(--h) / 100); position: relative; z-index: 2; width: calc(var(--u) * 48.2); height: var(--h); margin: 18px 24px 0 0; translate: calc((1 - var(--in)) * 24%) calc((1 - var(--in)) * 78%); rotate: calc((1 - var(--in)) * 16deg); }
+.landing-phone { --h: min(calc(100svh - 150px), 720px); --u: calc(var(--h) / 100); position: relative; z-index: 2; width: calc(var(--u) * 48.2); height: var(--h); margin: 18px 0 0; translate: calc((1 - var(--in)) * 24%) calc((1 - var(--in)) * 78%); rotate: calc((1 - var(--in)) * 16deg); }
 .landing-phone[hidden] { display: none; }
 .phone-shot { position: absolute; top: calc(var(--u) * -12); left: calc(var(--u) * -23.9); z-index: 2; width: calc(var(--u) * 96); max-width: none; height: calc(var(--u) * 124); pointer-events: none; }
 .landing-screen { position: absolute; inset: calc(var(--u) * 1.75); overflow: hidden; border-radius: calc(var(--u) * 6.4); background: #000; transform: perspective(calc(var(--u) * 340)) rotateX(5deg) rotateY(-18deg) translateZ(calc(var(--u) * 2.92)); }
