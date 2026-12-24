@@ -1,5 +1,7 @@
 // We get results 캐러셀: 스크롤한 만큼 카드가 옆으로 넘어가고, 사진과 조각들이 따라 움직여요.
 // 움직임 줄이기 설정이거나 화면이 아주 낮으면 고정하지 않고, 손으로 넘기는 가로 줄로 둬요.
+import {createPin} from './pin.js';
+
 const section = document.getElementById('how-to-work');
 const track = section?.querySelector('.results-track');
 if (track) {
@@ -13,8 +15,8 @@ if (track) {
   let shown = -1, frame = 0, pinned = false;
 
   section.style.setProperty('--steps', last);
-  const range = () => section.offsetHeight - innerHeight;
-  const top = () => section.getBoundingClientRect().top + scrollY;
+  const stage = section.querySelector('.results-stage');
+  const pin = createPin(section, stage);
   // 카드마다 잠깐 머물렀다가 넘어가요.
   const settle = raw => { const step = Math.min(Math.floor(raw), last - 1); return step + smooth(clamp((raw - step - .22) / .56)); };
 
@@ -39,7 +41,7 @@ if (track) {
   function tick() {
     frame = 0;
     if (!pinned) return;
-    const goal = clamp((scrollY - top()) / range()) * last;
+    const goal = clamp((scrollY - pin.start()) / pin.range()) * last;
     shown = shown < 0 || Math.abs(goal - shown) < .0005 ? goal : shown + (goal - shown) * .16;
     draw(shown);
     if (shown !== goal) frame = requestAnimationFrame(tick);
@@ -47,7 +49,7 @@ if (track) {
   const wake = () => { if (pinned && !frame) frame = requestAnimationFrame(tick); };
   const go = step => {
     const index = clamp(Math.round(shown) + step, 0, last);
-    scrollTo({top: top() + range() * index / last, behavior: 'smooth'});
+    scrollTo({top: pin.start() + pin.range() * index / last, behavior: 'smooth'});
   };
 
   function setup() {
@@ -57,8 +59,9 @@ if (track) {
     track.tabIndex = pinned ? -1 : 0;
     track.scrollLeft = 0;
     shown = -1;
-    if (pinned) wake();
-    else slides.forEach(slide => { slide.removeAttribute('style'); slide.classList.remove('is-on'); slide.querySelectorAll('.rw-dots i').forEach((dot, i) => dot.classList.toggle('is-lit', i < 25)); });
+    if (pinned) { pin.place(); wake(); return; }
+    pin.release();
+    slides.forEach(slide => { slide.removeAttribute('style'); slide.classList.remove('is-on'); slide.querySelectorAll('.rw-dots i').forEach((dot, i) => dot.classList.toggle('is-lit', i < 25)); });
   }
 
   nav.addEventListener('click', event => { const button = event.target.closest('button'); if (button) go(Number(button.dataset.go)); });
@@ -70,7 +73,8 @@ if (track) {
     if (pinned && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1);
   }, {passive: true});
   addEventListener('scroll', wake, {passive: true});
-  addEventListener('resize', wake);
+  new ResizeObserver(() => { if (pinned) { pin.place(); wake(); } }).observe(stage);
+  addEventListener('resize', () => { if (pinned) pin.place(); wake(); });
   calm.addEventListener('change', setup);
   tall.addEventListener('change', setup);
   setup();

@@ -1,7 +1,9 @@
 // 티어별 추천: 스크롤한 만큼 티어 이름을 원통처럼 돌리고, 앞에 온 티어의 설명을 보여 줘요.
+import {createPin} from './pin.js';
+
 const section = document.querySelector('.tier-section');
+const stage = section.querySelector('.tier-stage');
 const wheel = document.getElementById('tier-wheel');
-const header = document.querySelector('.site-header');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const tall = matchMedia('(min-height: 500px)');
 const STEP = 33; // 이름 사이 각도
@@ -9,8 +11,7 @@ const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value))
 const smooth = value => value * value * (3 - 2 * value);
 let pinned = false, shown = -1, frame = 0, items = [];
 
-const top = () => section.getBoundingClientRect().top + scrollY - header.offsetHeight;
-const range = () => Math.max(1, section.offsetHeight - innerHeight + header.offsetHeight);
+const pin = createPin(section, stage);
 // 티어마다 잠깐 머물렀다가 다음으로 돌아가요.
 const settle = raw => { const step = Math.floor(raw); return step + smooth(clamp((raw - step - .2) / .6)); };
 
@@ -38,14 +39,14 @@ function tick() {
   if (!pinned || !items.length) return;
   const last = items.length - 1;
   // 첫 티어와 마지막 티어에도 머무는 시간을 줘요.
-  const goal = clamp((scrollY - top()) / range() * (last + .7) - .35, 0, last);
+  const goal = clamp((scrollY - pin.start()) / pin.range() * (last + .7) - .35, 0, last);
   shown = shown < 0 || Math.abs(goal - shown) < .0005 ? goal : shown + (goal - shown) * .16;
   draw(shown);
   if (shown !== goal) frame = requestAnimationFrame(tick);
 }
 const wake = () => { if (pinned && !frame) frame = requestAnimationFrame(tick); };
 function go(index, behavior = 'smooth') {
-  scrollTo({top: top() + range() * (index + .35) / (items.length - .3), behavior});
+  scrollTo({top: pin.start() + pin.range() * (index + .35) / (items.length - .3), behavior});
 }
 
 function setup() {
@@ -53,8 +54,9 @@ function setup() {
   section.classList.toggle('is-pinned', pinned);
   items = [...wheel.children].map(item => ({item, name: item.querySelector('.tier-name'), detail: item.querySelector('.tier-detail')}));
   shown = -1;
-  if (pinned) wake();
-  else items.forEach(({item, name, detail}) => { name.removeAttribute('style'); detail.removeAttribute('style'); detail.inert = false; item.classList.remove('is-on'); });
+  if (pinned) { pin.place(); wake(); return; }
+  pin.release();
+  items.forEach(({item, name, detail}) => { name.removeAttribute('style'); detail.removeAttribute('style'); detail.inert = false; item.classList.remove('is-on'); });
 }
 
 // 뒤에 있는 이름을 누르면 그 티어로 돌리고, 앞에 있는 이름을 누르면 구성을 열어요.
@@ -70,8 +72,8 @@ wheel.addEventListener('focusin', event => {
 });
 new MutationObserver(setup).observe(wheel, {childList: true});
 addEventListener('scroll', wake, {passive: true});
-addEventListener('resize', wake);
-document.fonts?.ready.then(wake);
+new ResizeObserver(() => { if (pinned) { pin.place(); wake(); } }).observe(stage);
+addEventListener('resize', () => { if (pinned) pin.place(); wake(); });
 calm.addEventListener('change', setup);
 tall.addEventListener('change', setup);
 setup();

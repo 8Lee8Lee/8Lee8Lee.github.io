@@ -92,6 +92,14 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 @media (max-width: 1150px) { .home-page { --gutter: 36px; } }
 @media (max-width: 800px) { .home-page { --gutter: 20px; } }
 
+/* 홈의 간격: 구역과 구역 사이는 --space, 제목과 내용 사이는 --head-gap 하나로 맞춰요.
+   스크롤로 붙잡아 두는 구역은 내용 뒤에 --travel 만큼 자리를 두고, 위치는 pin.js 가 정해요. */
+.home-page { --space: clamp(80px, 12svh, 128px); --head-gap: clamp(20px, 3.4svh, 36px); }
+.home-page :is(.tier-section, .results-section) { padding-block: var(--space) 0; }
+.home-page .results-section { padding-bottom: var(--space); }
+.home-page section .home-eyebrow { margin-bottom: 12px; }
+:is(.tier-section, .results-section).is-pinned::after { content: ""; display: block; height: var(--travel); }
+
 /* 섹션 공통 */
 .home-page section h2, .quote-page h1, .quote-page h2 { font-family: var(--jm-font); letter-spacing: -.04em; }
 .home-page .section-subcopy, .contact-copy > p { color: var(--jm-body); }
@@ -99,7 +107,7 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 .home-page .home-eyebrow::before { display: none; }
 
 /* 문의: 따뜻한 회색 띠 + 흰 카드 */
-.contact-section { background: var(--jm-surface) !important; color: var(--jm-ink) !important; padding-block: 100px !important; }
+.contact-section { background: var(--jm-surface) !important; color: var(--jm-ink) !important; padding-block: var(--space) !important; }
 .contact-copy h2 { color: var(--jm-ink) !important; font-size: clamp(32px, 4vw, 52px) !important; font-weight: 800; line-height: 1.12; }
 .contact-copy > p { color: var(--jm-body) !important; }
 .contact-section .home-eyebrow { color: var(--jm-accent) !important; }
@@ -217,7 +225,6 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
   .jm-it { transform: none !important; }
 }
 @media (max-width: 760px) {
-  .contact-section { padding-block: 64px !important; }
 }
 /* 맞춤 견적 오른쪽 칸: 위 머리말(72px) 아래에 붙어 따라와요 (머리말 뒤로 숨지 않게) */
 @media (min-width: 761px) { .custom-quote-page .cq-quote > .cq-side { top: 92px; } }

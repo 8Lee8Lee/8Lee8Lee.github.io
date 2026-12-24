@@ -75,7 +75,7 @@
 .landing-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* 큰 문장 */
-.statement { padding-block: clamp(110px, 20svh, 200px); background: var(--land-dark); color: #fff; }
+.statement { padding-block: calc(var(--space) * 1.25); background: var(--land-dark); color: #fff; }
 .statement-text { max-width: 1100px; margin: 0 auto; font-size: clamp(30px, 5.2vw, 76px); font-weight: 700; line-height: 1.32; letter-spacing: -.045em; text-align: center; word-break: keep-all; text-wrap: balance; }
 .statement-text span { color: color-mix(in srgb, #a9a4ff calc(var(--lit, 1) * 100%), #3b3946); }
 

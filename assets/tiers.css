@@ -3,10 +3,10 @@
 @import url('https://fonts.googleapis.com/css2?family=Anton&display=swap');
 
 .tier-section { background: #fff; color: var(--jm-ink); }
-.tier-stage { padding-block: 88px; overflow: hidden; }
-.tier-head .home-eyebrow { margin-bottom: 10px; }
+.tier-stage { overflow: hidden; }
+.tier-head { margin-bottom: var(--head-gap); }
 .tier-head h2 { font-size: clamp(26px, 2.6vw, 38px); font-weight: 800; line-height: 1.15; }
-.tier-wheel { list-style: none; padding: 0; }
+.tier-wheel { list-style: none; margin-block: 0; padding: 0; }
 .tier-name { display: block; width: max-content; color: var(--ink); font-family: 'Anton', 'Noto Sans KR', sans-serif; font-size: var(--size); font-weight: 400; line-height: 1.08; letter-spacing: -.005em; text-transform: uppercase; }
 .tier-detail h3 { font-size: clamp(22px, 2vw, 30px); font-weight: 800; line-height: 1.3; letter-spacing: -.035em; }
 .tier-detail p { max-width: 25em; margin-top: 14px; color: var(--jm-body); font-size: clamp(15px, 1.2vw, 18px); line-height: 1.75; word-break: keep-all; }
@@ -15,12 +15,12 @@
 
 /* 목록 (움직임 줄이기, 낮은 화면) */
 .tier-section:not(.is-pinned) { --size: clamp(48px, 8vw, 104px); }
-.tier-section:not(.is-pinned) .tier-item { display: grid; grid-template-columns: minmax(0, 1fr) min(400px, 36%); align-items: center; gap: 16px 48px; margin-top: 48px; }
+.tier-section:not(.is-pinned) .tier-item { display: grid; grid-template-columns: minmax(0, 1fr) min(400px, 36%); align-items: center; gap: 16px 48px; }
+.tier-section:not(.is-pinned) .tier-item + .tier-item { margin-top: 48px; }
 
-/* 스크롤로 돌리기: 제목과 이름을 한 덩어리로 가운데에 두고, 남는 아래쪽(--rest)만큼 다음 구역을 당겨요. 100svh 가 다섯 티어를 넘기는 스크롤 길이예요. */
-.home-page { --size: min(10.9vw, (65svh - 105px) / 3.15, 200px); --rest: max(0px, (100svh - 171px - var(--size) * 3.15) / 2); }
-.tier-section.is-pinned { height: calc(100svh - 72px + 100svh); }
-.is-pinned .tier-stage { position: sticky; top: 72px; display: flex; flex-direction: column; justify-content: center; gap: 24px; height: calc(100svh - 72px); padding-block: 0; }
+/* 스크롤로 돌리기: --travel 이 다섯 티어를 넘기는 스크롤 길이예요 */
+.tier-section.is-pinned { --travel: 100svh; --size: min(10.9vw, (65svh - 105px) / 3.15, 200px); }
+.is-pinned .tier-stage { position: sticky; top: 72px; }
 .is-pinned .tier-wheel { display: grid; grid-template-rows: calc(var(--size) * 3.15); grid-template-columns: minmax(0, 1fr) min(400px, 36%); align-items: center; column-gap: 48px; }
 .is-pinned .tier-item { display: contents; }
 .is-pinned .tier-name { grid-area: 1 / 1; opacity: 0; will-change: transform, opacity; }
@@ -29,7 +29,7 @@
 
 @media (max-width: 800px) and (orientation: portrait) {
   .tier-section:not(.is-pinned) .tier-item { grid-template-columns: minmax(0, 1fr); }
-  .home-page { --size: min(17.5vw, (93svh - 340px) / 3.15); --rest: max(0px, (100svh - 365px - var(--size) * 3.15) / 2); }
+  .tier-section.is-pinned { --size: min(17.5vw, (93svh - 340px) / 3.15); }
   .is-pinned .tier-wheel { grid-template-columns: minmax(0, 1fr); grid-template-rows: calc(var(--size) * 3.15) auto; row-gap: 20px; }
   .is-pinned .tier-detail { grid-area: 2 / 1; align-self: start; }
   .tier-detail p { margin-top: 8px; line-height: 1.65; }
