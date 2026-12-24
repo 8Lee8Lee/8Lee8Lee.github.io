@@ -1,7 +1,7 @@
 /* We get results: 스크롤을 내리면 옆으로 넘어가는 이미지 캐러셀.
    results.js 가 .is-pinned 를 붙이면 화면에 고정되고, 없으면 손으로 넘기는 가로 줄이에요. */
 .results-section { --slide: min(1120px, calc(100vw - 96px)); --gap: 24px; background: #fff; }
-.results-stage { padding-block: 88px 96px; overflow: hidden; }
+.results-stage { padding-block: 48px 96px; overflow: hidden; }
 .results-head { width: var(--slide); max-width: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 32px; }
 .results-head .home-eyebrow { margin-bottom: 10px; }
 .results-head h2 { color: var(--jm-ink); font-size: clamp(34px, 4.4vw, 58px); font-weight: 800; line-height: 1.06; letter-spacing: -.03em; }
@@ -89,6 +89,8 @@
 
 /* 화면에 고정된 상태 */
 .home-page .results-section.is-pinned { height: calc(100svh + var(--steps) * 85svh); scroll-margin-top: -98px; }
+/* 머리말 뒤로 들어가는 윗여백만큼 앞 구역과 붙여요 */
+.results-section.is-pinned { margin-top: -44px; }
 .is-pinned .results-stage { position: sticky; top: 0; display: flex; flex-direction: column; justify-content: center; height: 100svh; padding-block: 72px 0; }
 .is-pinned .results-head { margin-bottom: clamp(18px, 3svh, 32px); }
 .is-pinned .results-track { overflow: visible; touch-action: pan-y; }
