@@ -90,7 +90,7 @@
 /* 화면에 고정된 상태 */
 .home-page .results-section.is-pinned { height: calc(100svh + var(--steps) * 85svh); scroll-margin-top: -98px; }
 /* 머리말 뒤로 들어가는 윗여백만큼 앞 구역과 붙여요 */
-.results-section.is-pinned { margin-top: -44px; }
+.tier-section.is-pinned + .results-section.is-pinned { margin-top: calc(var(--rest) * -1 - 12px); }
 .is-pinned .results-stage { position: sticky; top: 0; display: flex; flex-direction: column; justify-content: center; height: 100svh; padding-block: 72px 0; }
 .is-pinned .results-head { margin-bottom: clamp(18px, 3svh, 32px); }
 .is-pinned .results-track { overflow: visible; touch-action: pan-y; }
