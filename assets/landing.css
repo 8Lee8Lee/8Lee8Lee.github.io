@@ -2,7 +2,6 @@
    제목 한 단어만 가는 명조로 써서 굵은 글자와 대비를 줘요 (북미·한눈·이야기 글자만 내려받아요). */
 @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300&text=%EB%B6%81%EB%AF%B8%ED%95%9C%EB%88%88%EC%9D%B4%EC%95%BC%EA%B8%B0&display=swap');
 
-.home-page { --land: #4a43e0; --land-dark: #141318; }
 /* --p: 0 맞춤 견적 → 1 전체 견적, --in: 핸드폰이 들어온 정도, --feed: 넘긴 영상 수 (모두 landing.js 가 정해요) */
 .landing { --p: 0; --in: 1; --feed: 0; background: var(--land); color: #fff; }
 .landing-stage { position: relative; display: flex; flex-direction: column; min-height: min(calc(100svh - 72px), 860px); overflow: hidden; }
@@ -82,14 +81,14 @@
 .statement-text span { color: color-mix(in srgb, #a9a4ff calc(var(--lit, 1) * 100%), #3b3946); }
 
 /* 머리말은 지금 지나가는 화면의 색을 따라가요 */
-.home-page .site-header[data-on] { background: var(--land); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.home-page .site-header[data-on="dark"] { background: var(--land-dark); }
+:is(.home-page, .contact-page) .site-header[data-on] { background: var(--land); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:is(.home-page, .contact-page) .site-header[data-on="dark"] { background: var(--land-dark); }
 .site-header { transition: background .35s, box-shadow .25s; }
 .site-header[data-on] .brand img { filter: brightness(0) invert(1); }
 .site-header[data-on] .brand { color: #fff; }
-.home-page .site-header[data-on] :is(.desktop-nav, .mobile-nav) a { color: #fff; }
-.home-page .site-header[data-on] .mobile-nav { background: transparent; border-color: rgba(255, 255, 255, .25); }
-.home-page .site-header[data-on] .desktop-nav a::after { background: #fff; }
+:is(.home-page, .contact-page) .site-header[data-on] :is(.desktop-nav, .mobile-nav) a { color: #fff; }
+:is(.home-page, .contact-page) .site-header[data-on] .mobile-nav { background: transparent; border-color: rgba(255, 255, 255, .25); }
+:is(.home-page, .contact-page) .site-header[data-on] .desktop-nav a::after { background: #fff; }
 .site-header[data-on] .jm-pill.is-light { background: rgba(255, 255, 255, .16); color: #fff; }
 .site-header[data-on] .jm-pill.is-dark { background: #fff; color: var(--jm-ink); box-shadow: none; }
 /* 첫 화면에는 견적 버튼이 따로 있어서 머리말 버튼은 지나간 뒤에 보여요 */

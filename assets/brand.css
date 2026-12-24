@@ -85,6 +85,8 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
    --page-max, --gutter: 시작선과 끝선 (최대 폭, 양옆 여백)
    --space: 구역과 구역 사이, 머리말과 첫 제목 사이
    --head-gap: 제목과 그 아래 내용 사이 */
+/* 보라 화면과 어두운 화면의 색 */
+:root { --land: #4a43e0; --land-dark: #141318; }
 :root { --page-max: 1400px; --gutter: 56px; --space: clamp(80px, 12svh, 128px); --head-gap: clamp(20px, 3.4svh, 36px); }
 @media (max-width: 1150px) { :root { --gutter: 36px; } }
 @media (max-width: 800px) { :root { --gutter: 20px; } }
@@ -102,10 +104,10 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 .home-page .home-eyebrow { background: transparent; padding: 0; color: var(--jm-accent); letter-spacing: .1em; }
 .home-page .home-eyebrow::before { display: none; }
 
-/* 문의: 어두운 화면에 큰 한 문장과 화살표. 문장 전체가 이메일 링크예요. 바닥글까지 같은 색으로 이어져요 */
+/* 문의: 어두운 화면에 큰 한 문장과 화살표. 문장 전체가 문의 페이지(contact.html)로 가는 링크예요. 바닥글까지 같은 색으로 이어져요 */
 .contact-section { padding-block: var(--space); background: var(--land-dark); color: #fff; }
-.contact-inner { display: grid; gap: var(--space); }
-.contact-talk { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .16em .3em; font-size: clamp(44px, 8vw, 128px); font-weight: 800; line-height: 1.12; letter-spacing: -.055em; }
+.contact-inner { display: grid; gap: calc(var(--space) * .7); }
+.contact-talk { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .16em .3em; font-size: clamp(32px, 4vw, 64px); font-weight: 800; line-height: 1.12; letter-spacing: -.055em; }
 .contact-talk em { font-family: 'Noto Serif KR', 'AppleMyungjo', serif; font-style: normal; font-weight: 300; letter-spacing: -.04em; }
 .contact-arrow { display: grid; place-items: center; width: 1.24em; height: .7em; overflow: hidden; border-radius: var(--jm-r-pill); background: #fff; color: var(--land-dark); transition: background .35s, color .35s, width .5s var(--jm-ease); }
 .contact-arrow svg { width: .38em; height: .38em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -116,7 +118,7 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 .contact-note p { color: rgba(255, 255, 255, .72); text-wrap: pretty; }
 .contact-note a { display: inline-block; margin-top: 16px; font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; }
 .contact-section a:focus-visible { outline-color: #fff; }
-@media (max-width: 700px) { .contact-inner { gap: calc(var(--space) * .7); } .contact-arrow { width: 1.7em; height: .96em; } .contact-arrow svg { width: .5em; height: .5em; } .contact-note { justify-self: start; width: 100%; } }
+@media (max-width: 700px) { .contact-inner { gap: var(--head-gap); } .contact-arrow { width: 1.6em; height: 1em; } .contact-note { justify-self: start; width: 100%; } }
 
 /* 바닥글 */
 .site-footer { background: #fff; color: var(--jm-body); border-top: 0 !important; }

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="정글메이커에 북미 시장 진출을 문의하세요. 브랜드와 목표를 알려 주시면 맞는 방향을 함께 찾아요.">
+  <meta name="theme-color" content="#141318">
+  <title>문의하기 | 정글메이커</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/design-tokens.css">
+  <link rel="stylesheet" href="assets/design-system.css">
+  <link rel="stylesheet" href="assets/home.css">
+  <link rel="stylesheet" href="assets/brand.css">
+  <link rel="stylesheet" href="assets/landing.css">
+  <link rel="stylesheet" href="assets/contact.css">
+  <script src="assets/motion.js" defer></script>
+  <script type="module" src="assets/site-config.js"></script>
+  <script src="assets/main.js" defer></script>
+  <script type="module" src="assets/contact.js"></script>
+</head>
+<body class="contact-page">
+  <a class="skip-link" href="#ask">문의 양식으로 이동</a>
+  <header class="site-header" data-on="dark"><div class="header-inner wrap"><a class="brand" href="./" aria-label="정글메이커 홈"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>junglemaker<span class="brand-dot">.</span></span></a><nav class="desktop-nav" aria-label="주 메뉴"><a href="./#tier-section">서비스</a><a href="./#how-to-work">일하는 방식</a><a href="estimate.html">견적 안내</a></nav><div class="jm-header-cta"><a class="jm-pill is-light" href="estimate.html">전체 견적</a><a class="jm-pill is-dark" href="custom-quote.html">맞춤 견적 받기</a></div><button class="menu-toggle" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mobile-nav"><span></span><span></span></button></div><nav id="mobile-nav" class="mobile-nav" aria-label="모바일 메뉴" hidden><a href="./#tier-section">서비스</a><a href="./#how-to-work">일하는 방식</a><a href="estimate.html">견적 안내</a><a href="./">메인으로 ←</a></nav></header>
+  <main class="ask wrap">
+    <div class="ask-intro">
+      <h1>함께 <em>이야기</em>해요.</h1>
+      <p class="ask-lead">시작할 채널이 정해지지 않아도 괜찮아요. 브랜드와 목표를 알려 주시면 맞는 방향을 함께 찾아요.</p>
+      <p class="ask-direct">바로 메일을 쓰셔도 좋아요.<br><a href="mailto:Hello@GoodMonday.me">Hello@GoodMonday.me</a></p>
+    </div>
+    <form id="ask" class="ask-form">
+      <fieldset class="ask-field"><legend>어떤 분이신가요? <i>필수</i></legend>
+        <div class="ask-chips"><label><input type="radio" name="role" value="브랜드" required><span>브랜드</span></label><label><input type="radio" name="role" value="대행사"><span>대행사</span></label><label><input type="radio" name="role" value="기타"><span>기타</span></label></div>
+      </fieldset>
+      <label class="ask-field"><b>브랜드 또는 회사 이름 <i>필수</i></b><input name="company" autocomplete="organization" maxlength="80" required></label>
+      <div class="ask-pair">
+        <label class="ask-field"><b>담당자 이름 <i>필수</i></b><input name="name" autocomplete="name" maxlength="40" required></label>
+        <label class="ask-field"><b>연락처</b><input name="phone" type="tel" autocomplete="tel" maxlength="30"></label>
+      </div>
+      <label class="ask-field"><b>이메일 <i>필수</i></b><input name="email" type="email" autocomplete="email" maxlength="120" required></label>
+      <fieldset class="ask-field"><legend>관심 있는 서비스</legend>
+        <div class="ask-chips"><label><input type="checkbox" name="topic" value="인플루언서 시딩"><span>인플루언서 시딩</span></label><label><input type="checkbox" name="topic" value="아마존"><span>아마존</span></label><label><input type="checkbox" name="topic" value="Shopify"><span>Shopify</span></label><label><input type="checkbox" name="topic" value="TikTok Shop"><span>TikTok Shop</span></label><label><input type="checkbox" name="topic" value="Meta 광고"><span>Meta 광고</span></label></div>
+      </fieldset>
+      <label class="ask-field"><b>무엇을 도와드릴까요? <i>필수</i></b><textarea name="message" rows="5" maxlength="1500" required></textarea></label>
+      <button class="ask-send" type="submit"><span>메일로 보내기</span><span class="contact-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></span></button>
+      <p class="ask-hint">누르면 적은 내용이 담긴 메일이 열려요. 메일 앱에서 보내기를 눌러야 전달돼요.</p>
+      <div class="ask-done" role="status" hidden><p><strong>메일 앱에 내용을 채워 뒀어요.</strong> 보내기만 누르시면 돼요. 메일 앱이 열리지 않았다면 내용을 복사해서 Hello@GoodMonday.me 로 보내 주세요.</p><button type="button" class="ask-copy">내용 복사</button></div>
+    </form>
+  </main>
+  <footer class="home-footer">
+    <div class="wrap home-footer-inner">
+      <div>
+        <a class="footer-brand-name" href="./">junglemaker.</a>
+        <p class="footer-tagline">좋은 브랜드의 더 넓은 가능성.</p>
+      </div>
+      <div class="footer-links">
+        <a href="./#tier-section">서비스</a>
+        <a href="./#how-to-work">How to work</a>
+        <a href="estimate.html">견적 안내</a>
+      </div>
+      <span class="footer-copy">© 2026 JUNGLEMAKER</span>
+    </div>
+  </footer>
+  <noscript><p class="noscript-note">문의 양식을 쓰려면 JavaScript 가 필요해요. Hello@GoodMonday.me 로 메일을 보내 주세요.</p></noscript>
+</body>
+</html>
