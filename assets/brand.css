@@ -86,15 +86,17 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 .logo-band-item img { filter: grayscale(1) contrast(.9); opacity: .55; transition: filter .3s, opacity .3s, transform .4s var(--jm-spring); }
 .logo-band-item:hover img { filter: none; opacity: 1; transform: translateY(-3px) scale(1.04); }
 
-/* 홈의 시작선과 끝선: 머리말부터 바닥글까지 모든 구역이 이 폭 하나에 맞춰요 */
-.home-page { --page-max: 1400px; --gutter: 56px; }
-.home-page .wrap { width: min(var(--page-max), calc(100% - 2 * var(--gutter))); max-width: none; }
-@media (max-width: 1150px) { .home-page { --gutter: 36px; } }
-@media (max-width: 800px) { .home-page { --gutter: 20px; } }
+/* ───────── 사이트 전체 간격 규칙 (홈·전체 견적·맞춤 견적) ─────────
+   새 구역을 만들 때도 숫자를 따로 쓰지 말고 이 네 값을 써요.
+   --page-max, --gutter: 시작선과 끝선 (최대 폭, 양옆 여백)
+   --space: 구역과 구역 사이, 머리말과 첫 제목 사이
+   --head-gap: 제목과 그 아래 내용 사이 */
+:root { --page-max: 1400px; --gutter: 56px; --space: clamp(80px, 12svh, 128px); --head-gap: clamp(20px, 3.4svh, 36px); }
+@media (max-width: 1150px) { :root { --gutter: 36px; } }
+@media (max-width: 800px) { :root { --gutter: 20px; } }
+.wrap { width: min(var(--page-max), calc(100% - 2 * var(--gutter))); max-width: none; }
 
-/* 홈의 간격: 구역과 구역 사이는 --space, 제목과 내용 사이는 --head-gap 하나로 맞춰요.
-   스크롤로 붙잡아 두는 구역은 내용 뒤에 --travel 만큼 자리를 두고, 위치는 pin.js 가 정해요. */
-.home-page { --space: clamp(80px, 12svh, 128px); --head-gap: clamp(20px, 3.4svh, 36px); }
+/* 홈 구역. 스크롤로 붙잡아 두는 구역은 내용 뒤에 --travel 만큼 자리를 두고, 위치는 pin.js 가 정해요. */
 .home-page :is(.tier-section, .results-section) { padding-block: var(--space) 0; }
 .home-page .results-section { padding-bottom: var(--space); }
 .home-page section .home-eyebrow { margin-bottom: 12px; }
@@ -120,15 +122,17 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 
 /* 바닥글 */
 .footer-brand-name { color: var(--jm-ink) !important; }
-.home-footer, .site-footer { background: #fff !important; color: var(--jm-body); border-top: 1px solid var(--jm-line) !important; }
-.home-footer { border-top: 0 !important; }
+.home-footer, .site-footer { background: #fff !important; color: var(--jm-body); border-top: 0 !important; }
 .footer-links a, .site-footer a { color: var(--jm-body); transition: color .2s; }
 .footer-links a:hover, .site-footer a:hover { color: var(--jm-ink); }
 .footer-copy, .site-footer span, .footer-tagline, .site-footer p { color: var(--jm-muted) !important; }
 
 /* ───────── 전체 견적 (estimate.html) ───────── */
 .quote-page { background: #fff; }
-.quote-hero { padding-block: 72px 40px !important; }
+.quote-hero { padding-block: var(--space) var(--head-gap) !important; }
+.quote-hero .eyebrow { margin-bottom: 12px; }
+.quote-hero h1 { margin-top: 0; }
+.quote-page .catalog-section { padding-block: var(--head-gap) var(--space); }
 .quote-hero h1 { font-size: clamp(36px, 4.6vw, 60px) !important; font-weight: 800 !important; line-height: 1.08 !important; letter-spacing: -.045em !important; }
 .quote-hero h1 .serif-accent { color: var(--jm-accent); font-style: normal; }
 .quote-hero p { color: var(--jm-body); }
@@ -136,7 +140,8 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 .quote-hero-note { border-radius: var(--jm-r-card) !important; background: var(--jm-surface) !important; border: 0 !important; transition: transform .45s var(--jm-ease); }
 .quote-hero-note .note-star { color: var(--jm-accent); animation: jm-spin 14s linear infinite; display: inline-block; }
 @keyframes jm-spin { to { transform: rotate(360deg); } }
-.quote-tools { border-bottom: 1px solid var(--jm-line) !important; }
+.quote-tools { border-bottom: 0 !important; }
+.quote-tools .view-switch { margin-block: 0; }
 .view-switch { gap: 6px !important; padding: 5px; border-radius: var(--jm-r-pill); background: var(--jm-surface); width: fit-content; margin-block: 14px; }
 .view-switch button { padding: 9px 16px !important; border-radius: var(--jm-r-pill); color: var(--jm-body) !important; font-size: 14px !important; font-weight: 600 !important; gap: 8px !important; transition: background .25s var(--jm-ease), color .2s, box-shadow .25s; }
 .view-switch button > span { font-size: 13px !important; }
@@ -161,7 +166,7 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 .card-price { letter-spacing: -.04em; }
 .card-category { border-radius: var(--jm-r-pill) !important; background: #fff !important; color: var(--jm-ink) !important; border: 0 !important; }
 .catalog-disclaimer { border: 0 !important; border-radius: 20px !important; background: var(--jm-surface) !important; }
-.quote-bottom { margin-block: 40px 60px; padding: 72px 24px !important; border-radius: 32px; background: var(--jm-surface); text-align: center; }
+.quote-bottom { margin-block: 0 var(--space); padding: var(--space) 24px !important; border-radius: 32px; background: var(--jm-surface); text-align: center; }
 .quote-bottom h2 { font-size: clamp(26px, 3.2vw, 40px) !important; font-weight: 800 !important; letter-spacing: -.04em !important; line-height: 1.25 !important; }
 .comparison-table th, .comparison-table td { border-color: var(--jm-line) !important; }
 
@@ -173,10 +178,15 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
   --font-s: var(--jm-font);
 }
 .cq-main { background: #fff; }
-.cq-head { padding-block: 48px 20px; }
+.cq-main { padding-bottom: 0; }
+.cq-head { padding-block: var(--space) 0; row-gap: var(--head-gap); }
+.cq-app { padding-block: var(--head-gap) var(--space); }
+.cq-select .s-fieldset { margin-top: var(--head-gap); }
+.cq-select .cq-ch-order { margin-top: 0; }
+.cq-main .cq-intro, .cq-select .s-body { margin-top: 8px; }
 .cq-title { font-size: clamp(34px, 4.4vw, 56px) !important; letter-spacing: -.045em !important; line-height: 1.06; }
 .cq-intro { color: var(--jm-body); }
-.cq-steps-nav { border-top: 0 !important; padding-top: 18px; }
+.cq-steps-nav { border-top: 0 !important; padding-top: 0; }
 .s-steplist { gap: 8px !important; padding: 5px; border-radius: var(--jm-r-pill); background: var(--jm-surface); width: fit-content; }
 .s-step:not(:last-child)::after { display: none !important; }
 .s-step-btn, .s-step-static { min-height: 36px !important; padding: 0 16px !important; font-weight: 600; transition: background .3s var(--jm-ease), color .2s, box-shadow .3s; }
