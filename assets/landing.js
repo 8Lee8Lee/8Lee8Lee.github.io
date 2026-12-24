@@ -17,7 +17,7 @@ const roomy = matchMedia('(min-height: 500px)');
 const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 const smooth = value => value * value * (3 - 2 * value);
 const between = (value, from, to) => smooth(clamp((value - from) / (to - from)));
-const PHONE_IN = .33, FEED_END = .92, TURN = 700;
+const PHONE_IN = .4, FEED_END = .96, TURN = 700;
 let pinned = false, shown = -1, place = 0, turning = 0;
 
 function setPage(p) {

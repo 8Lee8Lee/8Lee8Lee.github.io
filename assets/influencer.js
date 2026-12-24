@@ -170,7 +170,7 @@ function syncPlayers() {
 }
 
 // 첫 화면 핸드폰 안에도 같은 영상을 넣어요. 넘기는 움직임은 landing.js 가 맡아요.
-const PHONE_SCREENS = 4;
+const PHONE_SCREENS = 3;
 function fillPhone(items) {
   const feed = document.getElementById('landing-feed');
   if (!feed) return;

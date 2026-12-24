@@ -52,7 +52,7 @@
 .landing-tabs button[aria-pressed="true"]::after { width: 24px; background: #fff; }
 
 /* 스크롤하는 동안 화면에 고정 */
-.landing.is-pinned { height: calc(100svh - 72px + 190svh); }
+.landing.is-pinned { height: calc(100svh - 72px + 95svh); }
 /* 핸드폰에 넣을 영상이 없으면 붙잡아 둘 것이 없어요 */
 .landing.is-pinned:has(.landing-phone[hidden]) { height: calc(100svh - 72px); }
 .is-pinned .landing-stage { position: sticky; top: 72px; height: calc(100svh - 72px); min-height: 0; }
