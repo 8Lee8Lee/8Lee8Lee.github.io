@@ -1,6 +1,6 @@
 /* 홈 첫 화면. brand.css 다음에 읽어요.
-   제목 한 단어만 가는 명조로 써서 굵은 글자와 대비를 줘요 (북미·한눈 글자만 내려받아요). */
-@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300&text=%EB%B6%81%EB%AF%B8%ED%95%9C%EB%88%88&display=swap');
+   제목 한 단어만 가는 명조로 써서 굵은 글자와 대비를 줘요 (북미·한눈·이야기 글자만 내려받아요). */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300&text=%EB%B6%81%EB%AF%B8%ED%95%9C%EB%88%88%EC%9D%B4%EC%95%BC%EA%B8%B0&display=swap');
 
 .home-page { --land: #4a43e0; --land-dark: #141318; }
 /* --p: 0 맞춤 견적 → 1 전체 견적, --in: 핸드폰이 들어온 정도, --feed: 넘긴 영상 수 (모두 landing.js 가 정해요) */

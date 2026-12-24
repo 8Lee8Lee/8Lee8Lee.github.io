@@ -69,8 +69,8 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 .jm-pill.is-light:hover { background: #e6e3dc; }
 
 /* 누르면 쏙 들어가는 느낌 (모든 버튼·알약) */
-:where(button, .jm-pill, .back-home, .contact-email, .category-button, .view-switch button, .tier-filter button, .s-button, .cq-cta, .cq-plan-cta, .cq-vs-btn, .cq-pop-btn, .cq-ch-card) { -webkit-tap-highlight-color: transparent; }
-:where(button, .jm-pill, .back-home, .contact-email, .s-button, .cq-cta, .cq-plan-cta, .cq-vs-btn, .cq-pop-btn):not(:disabled):active { transform: scale(.96) !important; transition-duration: .08s !important; }
+:where(button, .jm-pill, .back-home, .category-button, .view-switch button, .tier-filter button, .s-button, .cq-cta, .cq-plan-cta, .cq-vs-btn, .cq-pop-btn, .cq-ch-card) { -webkit-tap-highlight-color: transparent; }
+:where(button, .jm-pill, .back-home, .s-button, .cq-cta, .cq-plan-cta, .cq-vs-btn, .cq-pop-btn):not(:disabled):active { transform: scale(.96) !important; transition-duration: .08s !important; }
 
 /* ───────── 홈 ───────── */
 .home-page { background: #fff; }
@@ -98,28 +98,33 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 
 /* 섹션 공통 */
 .home-page section h2, .quote-page h1, .quote-page h2 { font-family: var(--jm-font); letter-spacing: -.04em; }
-.home-page .section-subcopy, .contact-copy > p { color: var(--jm-body); }
+.home-page .section-subcopy { color: var(--jm-body); }
 .home-page .home-eyebrow { background: transparent; padding: 0; color: var(--jm-accent); letter-spacing: .1em; }
 .home-page .home-eyebrow::before { display: none; }
 
-/* 문의: 따뜻한 회색 띠 + 흰 카드 */
-.contact-section { background: var(--jm-surface) !important; color: var(--jm-ink) !important; padding-block: var(--space) !important; }
-.contact-copy h2 { color: var(--jm-ink) !important; font-size: clamp(32px, 4vw, 52px) !important; font-weight: 800; line-height: 1.12; }
-.contact-copy > p { color: var(--jm-body) !important; }
-.contact-section .home-eyebrow { color: var(--jm-accent) !important; }
-.contact-card { border: 0 !important; border-radius: 28px !important; background: #fff !important; box-shadow: var(--jm-shadow) !important; color: var(--jm-ink) !important; }
-.contact-card-label { color: var(--jm-accent) !important; }
-.contact-email { border-radius: var(--jm-r-pill) !important; background: var(--jm-ink) !important; color: #fff !important; box-shadow: 0 10px 24px rgba(17, 17, 17, .18) !important; transition: transform .3s var(--jm-spring), box-shadow .3s !important; }
-.contact-email:hover { transform: translateY(-2px); box-shadow: 0 16px 32px rgba(17, 17, 17, .24) !important; }
-.contact-alt-link { color: var(--jm-ink) !important; font-weight: 700; }
-.contact-email-note { color: var(--jm-muted) !important; }
+/* 문의: 어두운 화면에 큰 한 문장과 화살표. 문장 전체가 이메일 링크예요. 바닥글까지 같은 색으로 이어져요 */
+.contact-section { padding-block: var(--space); background: var(--land-dark); color: #fff; }
+.contact-inner { display: grid; gap: var(--space); }
+.contact-talk { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .16em .3em; font-size: clamp(44px, 8vw, 128px); font-weight: 800; line-height: 1.12; letter-spacing: -.055em; }
+.contact-talk em { font-family: 'Noto Serif KR', 'AppleMyungjo', serif; font-style: normal; font-weight: 300; letter-spacing: -.04em; }
+.contact-arrow { display: grid; place-items: center; width: 1.24em; height: .7em; overflow: hidden; border-radius: var(--jm-r-pill); background: #fff; color: var(--land-dark); transition: background .35s, color .35s, width .5s var(--jm-ease); }
+.contact-arrow svg { width: .38em; height: .38em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.contact-talk:is(:hover, :focus-visible) .contact-arrow { width: 1.6em; background: var(--land); color: #fff; }
+.contact-talk:is(:hover, :focus-visible) svg { animation: contact-go .5s var(--jm-ease); }
+@keyframes contact-go { 45% { transform: translateX(1.2em); } 46% { transform: translateX(-1.2em); } }
+.contact-note { justify-self: end; width: min(100%, 42%); font-size: clamp(16px, 1.5vw, 22px); line-height: 1.6; word-break: keep-all; }
+.contact-note p { color: rgba(255, 255, 255, .72); text-wrap: pretty; }
+.contact-note a { display: inline-block; margin-top: 16px; font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; }
+.contact-section a:focus-visible { outline-color: #fff; }
+@media (max-width: 700px) { .contact-inner { gap: calc(var(--space) * .7); } .contact-arrow { width: 1.7em; height: .96em; } .contact-arrow svg { width: .5em; height: .5em; } .contact-note { justify-self: start; width: 100%; } }
 
 /* 바닥글 */
-.footer-brand-name { color: var(--jm-ink) !important; }
-.home-footer, .site-footer { background: #fff !important; color: var(--jm-body); border-top: 0 !important; }
-.footer-links a, .site-footer a { color: var(--jm-body); transition: color .2s; }
-.footer-links a:hover, .site-footer a:hover { color: var(--jm-ink); }
-.footer-copy, .site-footer span, .footer-tagline, .site-footer p { color: var(--jm-muted) !important; }
+.site-footer { background: #fff; color: var(--jm-body); border-top: 0 !important; }
+.site-footer a { color: var(--jm-body); transition: color .2s; }
+.site-footer a:hover { color: var(--jm-ink); }
+.site-footer span, .site-footer p { color: var(--jm-muted) !important; }
+.home-footer { background: var(--land-dark); }
+.footer-links a { transition: color .2s; }
 
 /* ───────── 전체 견적 (estimate.html) ───────── */
 .quote-page { background: #fff; }

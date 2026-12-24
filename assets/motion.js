@@ -15,7 +15,7 @@
   addEventListener('scroll', onScroll, {passive: true}); onScroll();
 
   // ── 카드 기울기 + 빛 ──
-  const TILT = '.price-card, .quote-hero-note, .contact-card, .cq-ch-card, .cq-plan-card, .cq-vs-card';
+  const TILT = '.price-card, .quote-hero-note, .cq-ch-card, .cq-plan-card, .cq-vs-card';
   const MAX = 6;
   let active = null, frame = 0, last = null;
   function apply() {
@@ -55,7 +55,7 @@
   document.addEventListener('pointerdown', () => { if (active) active.style.transform = ''; }, true);
 
   // ── 큰 버튼이 마우스 쪽으로 살짝 ──
-  const MAGNET = '.jm-pill.is-dark, .contact-email, .cq-cta, .cq-vs-btn';
+  const MAGNET = '.jm-pill.is-dark, .cq-cta, .cq-vs-btn';
   document.addEventListener('pointermove', e => {
     if (!fine.matches) return;
     const el = e.target.closest?.(MAGNET);
