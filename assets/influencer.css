@@ -1,0 +1,83 @@
+/* 플랫폼 로고 줄 아래 인플루언서 영상 무한 롤링 */
+.influencer-section { padding-block: 72px 64px; background: #fff; overflow: hidden; }
+.influencer-section[hidden] { display: none; }
+.influencer-head { margin-bottom: 32px; }
+.influencer-head h2 { font-size: clamp(28px, 3.4vw, 44px); font-weight: 800; line-height: 1.24; letter-spacing: -.03em; word-break: keep-all; text-wrap: balance; }
+
+.influencer-viewport { overflow: hidden; padding-block: 8px; margin-block: -8px; }
+.influencer-section { --card: 312px; --gap: 20px; --inset: 12px; --player-scale: .8; }
+.influencer-track { position: relative; width: calc(var(--count, 1) * (var(--card) + var(--gap))); height: calc(var(--card) * 16 / 9); }
+@keyframes influencer-roll {
+  from { translate: calc((var(--count) - 1) * (var(--card) + var(--gap))) 0; }
+  to { translate: calc(-1 * (var(--card) + var(--gap))) 0; }
+}
+.influencer-viewport:has(.influencer-card:hover) .influencer-card,
+.influencer-viewport:has(.influencer-card:focus-visible) .influencer-card { animation-play-state: paused; }
+
+.influencer-card { position: absolute; top: 0; left: 0; width: var(--card); aspect-ratio: 9 / 16; margin-right: var(--gap); animation: influencer-roll var(--influencer-time, 60s) linear calc(var(--at, 0) * var(--influencer-time, 60s) * -1) infinite; will-change: translate; border-radius: 28px; color: #fff; transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+.influencer-card:hover { transform: translateY(-6px); }
+.influencer-media { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: linear-gradient(160deg, #e0defa, #9991ed); transform: translateZ(0); }
+.influencer-cover, .influencer-player { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+/* 영상은 커버 위에 겹쳐 두고 재생이 시작되면 서서히 나타나요. 영상이 늦어도 뒤의 커버가 계속 보여요. */
+.influencer-player { pointer-events: none; opacity: 0; transition: opacity .6s ease; }
+.is-playing .influencer-player { opacity: 1; }
+/* 외부 플레이어는 프로필·로고·숫자의 위치를 바꿀 수 없어서, 크게 그린 뒤 줄이고 카드 안쪽으로 들여 여백을 만들어요.
+   들인 자리는 흐린 커버(.influencer-back)가 채우고, 가장자리는 부드럽게 이어져요. */
+.influencer-back { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(36px) saturate(1.15); transform: scale(1.5); }
+.influencer-card[data-player="embed"] .influencer-media::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(transparent 45%, rgba(0, 0, 0, .45)); }
+.influencer-card[data-player="embed"] :is(.influencer-cover, .influencer-player) {
+  --edge: 8px;
+  inset: var(--inset) auto auto var(--inset); z-index: 2; width: calc(100% - 2 * var(--inset)); height: calc(100% - 2 * var(--inset)); object-fit: contain;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 var(--edge) calc(100% - var(--edge)), transparent), linear-gradient(transparent, #000 var(--edge) calc(100% - var(--edge)), transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.influencer-card[data-player="embed"] .influencer-player { width: calc((100% - 2 * var(--inset)) / var(--player-scale)); height: calc((100% - 2 * var(--inset)) / var(--player-scale)); transform: scale(var(--player-scale)); transform-origin: 0 0; }
+.influencer-card[data-player="embed"].is-playing .influencer-cover { opacity: 0; transition: opacity .4s ease .6s; }
+.influencer-name { position: absolute; z-index: 3; inset: auto 0 0; padding: 44px 14px 14px; border-radius: 0 0 28px 28px; background: linear-gradient(transparent, rgba(0, 0, 0, .55)); font-size: 13px; font-weight: 700; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .6s ease; }
+/* 재생 중에는 플레이어가 계정 이름을 보여 주니 겹치지 않게 숨겨요. */
+.influencer-card.is-playing[data-player="embed"] .influencer-name { opacity: 0; }
+
+/* 직접 올린 영상 위의 프로필·숫자: 카드 가장자리에서 넉넉히 띄워요 */
+.influencer-overlay { --pad: 20px; position: absolute; inset: 0; z-index: 3; border-radius: inherit; background: linear-gradient(rgba(0, 0, 0, .42), transparent 26%, transparent 58%, rgba(0, 0, 0, .5)); pointer-events: none; }
+.influencer-profile { position: absolute; top: var(--pad); left: var(--pad); right: calc(var(--pad) + 40px); display: flex; align-items: center; gap: 10px; }
+.influencer-avatar { flex: none; width: 38px; height: 38px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
+.influencer-names { min-width: 0; line-height: 1.3; }
+.influencer-names b, .influencer-names small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.influencer-names b { font-size: 15px; font-weight: 700; }
+.influencer-names small { font-size: 12px; opacity: .85; }
+.influencer-logo { position: absolute; top: calc(var(--pad) + 6px); right: var(--pad); }
+.influencer-overlay svg { display: block; width: 26px; height: 26px; fill: #fff; }
+.influencer-stats { position: absolute; right: var(--pad); bottom: var(--pad); display: grid; gap: 16px; justify-items: center; }
+.influencer-stat { --pop: #ff5c7c; position: relative; min-width: 42px; font-variant-numeric: tabular-nums; display: grid; justify-items: center; gap: 4px; font-size: 13px; font-weight: 700; line-height: 1.2; }
+
+/* 숫자가 오를 때: 아이콘이 튀고, 항목별 색으로 물들고, +1 이 떠올라요 */
+.influencer-stat[data-stat="comments"] { --pop: #35c9ff; }
+.influencer-stat[data-stat="shares"] { --pop: #ffd43b; }
+.influencer-stat.is-pop svg { animation: influencer-pop .7s cubic-bezier(.34, 1.56, .64, 1); }
+.influencer-stat.is-pop .influencer-count { animation: influencer-tint .7s ease-out; }
+.influencer-plus { position: absolute; top: -4px; left: 50%; color: var(--pop); font-size: 14px; font-style: normal; font-weight: 800; text-shadow: 0 1px 6px rgba(0, 0, 0, .45); animation: influencer-plus .9s ease-out forwards; }
+@keyframes influencer-pop { 0% { transform: scale(1); } 30% { transform: scale(1.45) rotate(-10deg); fill: var(--pop); } 60% { fill: var(--pop); } 100% { transform: scale(1); } }
+@keyframes influencer-tint { 0%, 55% { color: var(--pop); transform: translateY(-2px); } 100% { color: #fff; transform: none; } }
+@keyframes influencer-plus { 0% { opacity: 0; transform: translate(-50%, 6px) scale(.6); } 25% { opacity: 1; transform: translate(-50%, -8px) scale(1.15); } 100% { opacity: 0; transform: translate(calc(-50% + var(--drift, 0px)), -38px) scale(.9); } }
+
+@media (max-width: 767px) {
+  .influencer-section { padding-block: 48px 44px; }
+  .influencer-head { margin-bottom: 22px; }
+  .influencer-section { --card: 232px; --gap: 12px; --inset: 8px; --player-scale: .68; }
+  .influencer-overlay { --pad: 14px; }
+  .influencer-avatar { width: 32px; height: 32px; }
+  .influencer-names b { font-size: 13px; }
+  .influencer-names small { font-size: 11px; }
+  .influencer-overlay svg { width: 22px; height: 22px; }
+  .influencer-stats { gap: 12px; }
+  .influencer-stat { font-size: 12px; }
+  .influencer-card { border-radius: 20px; }
+  .influencer-name { padding: 32px 10px 10px; border-radius: 0 0 20px 20px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .influencer-card, .influencer-player { transition: none; }
+  /* 움직이지 않을 때는 한 줄로 놓고 손으로 넘겨 봐요 */
+  .influencer-viewport { overflow-x: auto; }
+  .influencer-track { display: flex; }
+  .influencer-card { position: relative; flex: none; animation: none; }
+}

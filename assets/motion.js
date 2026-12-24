@@ -1,7 +1,7 @@
 // 정글메이커 움직임 레이어 — 보이는 효과만 더하고, 페이지 기능(클릭·계산·데이터)은 건드리지 않아요.
 //   · 카드에 마우스를 올리면 살짝 기울고 빛이 따라와요
 //   · 큰 버튼은 마우스 쪽으로 살짝 끌려와요
-//   · 첫 화면 그림이 마우스를 따라 움직이고, 머리말은 내리면 그림자가 생겨요
+//   · 머리말은 내리면 그림자가 생겨요
 //   · 맞춤 견적: 단계·채널이 바뀌면 화면이 밀려 들어오고, 금액이 바뀌면 숫자가 굴러가요
 // 움직임 줄이기 설정이면 아무것도 하지 않아요.
 (() => {
@@ -15,7 +15,7 @@
   addEventListener('scroll', onScroll, {passive: true}); onScroll();
 
   // ── 카드 기울기 + 빛 ──
-  const TILT = '.tier-card, .price-card, .quote-hero-note, .contact-card, .process-summary, .cq-ch-card, .cq-plan-card, .cq-vs-card';
+  const TILT = '.price-card, .quote-hero-note, .cq-ch-card, .cq-plan-card, .cq-vs-card';
   const MAX = 6;
   let active = null, frame = 0, last = null;
   function apply() {
@@ -55,7 +55,7 @@
   document.addEventListener('pointerdown', () => { if (active) active.style.transform = ''; }, true);
 
   // ── 큰 버튼이 마우스 쪽으로 살짝 ──
-  const MAGNET = '.hero-cta-button, .jm-pill.is-dark, .contact-email, .cq-cta, .cq-vs-btn';
+  const MAGNET = '.jm-pill.is-dark, .cq-cta, .cq-vs-btn';
   document.addEventListener('pointermove', e => {
     if (!fine.matches) return;
     const el = e.target.closest?.(MAGNET);
@@ -66,22 +66,6 @@
     el.classList.add('jm-magnet');
     el.style.translate = `${(dx * 8).toFixed(1)}px ${(dy * 6).toFixed(1)}px`;
   }, {passive: true});
-
-  // ── 첫 화면: 그림이 마우스를 따라 ──
-  const hero = document.querySelector('.home-hero');
-  if (hero) {
-    let hf = 0, he = null;
-    hero.addEventListener('pointermove', e => {
-      he = e; if (hf) return;
-      hf = requestAnimationFrame(() => {
-        hf = 0; const r = hero.getBoundingClientRect();
-        const x = (he.clientX - r.left) / r.width, y = (he.clientY - r.top) / r.height;
-        hero.style.setProperty('--px', (x - .5).toFixed(3)); hero.style.setProperty('--py', (y - .5).toFixed(3));
-        hero.style.setProperty('--sx', (x * 100).toFixed(1)); hero.style.setProperty('--sy', (y * 100).toFixed(1));
-      });
-    }, {passive: true});
-    hero.addEventListener('pointerleave', () => { ['--px', '--py'].forEach(v => hero.style.setProperty(v, 0)); hero.style.setProperty('--sx', 50); hero.style.setProperty('--sy', 40); });
-  }
 
   // ── 맞춤 견적: 화면 전환 + 숫자 굴림 ──
   const app = document.getElementById('cq-app');

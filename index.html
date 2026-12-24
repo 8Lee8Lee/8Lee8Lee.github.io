@@ -11,17 +11,32 @@
   <link rel="stylesheet" href="assets/design-tokens.css">
   <link rel="stylesheet" href="assets/design-system.css">
   <link rel="stylesheet" href="assets/home.css">
+  <link rel="stylesheet" href="assets/influencer.css">
+  <link rel="stylesheet" href="assets/results.css">
   <link rel="stylesheet" href="assets/brand.css">
+  <link rel="stylesheet" href="assets/landing.css">
+  <link rel="stylesheet" href="assets/tiers.css">
+  <link rel="stylesheet" href="assets/splash.css">
+  <script src="assets/splash.js"></script>
   <script src="assets/motion.js" defer></script>
-  <script src="assets/home-banners.js" defer></script>
   <script type="module" src="assets/site-config.js"></script>
   <script src="assets/main.js" defer></script>
+  <script type="module" src="assets/tiers.js"></script>
   <script type="module" src="assets/home.js"></script>
+  <script type="module" src="assets/influencer.js"></script>
+  <script type="module" src="assets/results.js"></script>
+  <script type="module" src="assets/landing.js"></script>
 </head>
 <body class="home-page">
+  <!-- 처음 들어올 때 한 번 나오는 화면. 움직임은 assets/splash.js, 모양은 assets/splash.css -->
+  <div class="splash" aria-hidden="true">
+    <div class="splash-beat is-korea"><div class="splash-row"><svg style="--w:4.26" viewBox="78 -1760 4259 1760" preserveAspectRatio="none"><path d="M78 0V-1760H614L762 -687L909 -1760H1450V0H1128V-1268L926 0H610L396 -1268V0ZM1558 0 1728 -1760H2325L2492 0H2159L2134 -284H1922L1900 0ZM1947 -565H2107L2030 -1460H2014ZM2600 0V-1760H3084Q3274 -1760 3370 -1654Q3466 -1549 3466 -1346V-522Q3466 -272 3378 -136Q3291 0 3072 0ZM2954 -311H3015Q3112 -311 3112 -405V-1313Q3112 -1401 3088 -1426Q3065 -1452 2993 -1452H2954ZM3610 0V-1760H4314V-1420H3968V-1077H4300V-746H3968V-343H4337V0Z"/></svg><svg style="--w:1.34" viewBox="62 -1760 1344 1760" preserveAspectRatio="none"><path d="M62 0V-1760H402V0ZM542 0V-1760H904L1066 -917V-1760H1406V0H1062L886 -880V0Z"/></svg></div><div class="splash-row"><svg style="--w:4.67" viewBox="78 -1776 4668 1792" preserveAspectRatio="none"><path d="M78 0V-1760H426V-1055L590 -1760H944L747 -954L985 0H620L428 -852V0ZM1465 16Q1254 16 1142 -112Q1031 -239 1031 -480V-1316Q1031 -1542 1142 -1659Q1252 -1776 1465 -1776Q1678 -1776 1788 -1659Q1899 -1542 1899 -1316V-480Q1899 -239 1788 -112Q1676 16 1465 16ZM1468 -308Q1548 -308 1548 -463V-1322Q1548 -1452 1470 -1452Q1382 -1452 1382 -1319V-461Q1382 -379 1402 -344Q1422 -308 1468 -308ZM2041 0V-1760H2581Q2716 -1760 2785 -1698Q2854 -1637 2878 -1526Q2901 -1416 2901 -1267Q2901 -1123 2864 -1037Q2828 -951 2727 -918Q2810 -901 2844 -836Q2877 -770 2877 -666V0H2530V-689Q2530 -766 2498 -784Q2467 -803 2397 -803V0ZM2399 -1108H2484Q2557 -1108 2557 -1267Q2557 -1370 2541 -1402Q2525 -1434 2481 -1434H2399ZM3017 0V-1760H3721V-1420H3375V-1077H3707V-746H3375V-343H3744V0ZM3812 0 3982 -1760H4579L4746 0H4413L4388 -284H4176L4154 0ZM4201 -565H4361L4284 -1460H4268Z"/></svg></div></div>
+    <div class="splash-beat is-america"><div class="splash-row"><svg style="--w:3.53" viewBox="42 -1776 3531 1792" preserveAspectRatio="none"><path d="M496 16Q255 16 148 -104Q42 -224 42 -486V-658H390V-438Q390 -377 408 -342Q427 -308 473 -308Q521 -308 540 -336Q558 -364 558 -428Q558 -509 542 -564Q526 -618 486 -668Q447 -717 377 -783L219 -933Q42 -1100 42 -1315Q42 -1540 146 -1658Q251 -1776 449 -1776Q691 -1776 792 -1647Q894 -1518 894 -1255H536V-1376Q536 -1412 516 -1432Q495 -1452 460 -1452Q418 -1452 398 -1428Q379 -1405 379 -1368Q379 -1331 399 -1288Q419 -1245 478 -1189L681 -994Q742 -936 793 -872Q844 -807 875 -722Q906 -636 906 -513Q906 -265 814 -124Q723 16 496 16ZM1023 0V-1760H1727V-1420H1381V-1077H1713V-746H1381V-343H1750V0ZM1866 0V-1760H2570V-1420H2224V-1077H2556V-746H2224V-343H2593V0ZM2709 0V-1760H3071L3233 -917V-1760H3573V0H3229L3053 -880V0Z"/></svg><svg style="--w:1.34" viewBox="62 -1760 1344 1760" preserveAspectRatio="none"><path d="M62 0V-1760H402V0ZM542 0V-1760H904L1066 -917V-1760H1406V0H1062L886 -880V0Z"/></svg></div><div class="splash-row"><svg style="--w:6.71" viewBox="30 -1776 6710 1792" preserveAspectRatio="none"><path d="M30 0 200 -1760H797L964 0H631L606 -284H394L372 0ZM419 -565H579L502 -1460H486ZM1072 0V-1760H1608L1756 -687L1903 -1760H2444V0H2122V-1268L1920 0H1604L1390 -1268V0ZM2600 0V-1760H3304V-1420H2958V-1077H3290V-746H2958V-343H3327V0ZM3443 0V-1760H3983Q4118 -1760 4187 -1698Q4256 -1637 4280 -1526Q4303 -1416 4303 -1267Q4303 -1123 4266 -1037Q4230 -951 4129 -918Q4212 -901 4246 -836Q4279 -770 4279 -666V0H3932V-689Q3932 -766 3900 -784Q3869 -803 3799 -803V0ZM3801 -1108H3886Q3959 -1108 3959 -1267Q3959 -1370 3943 -1402Q3927 -1434 3883 -1434H3801ZM4403 0V-1760H4743V0ZM5293 16Q5102 16 4986 -103Q4869 -222 4869 -436V-1248Q4869 -1504 4970 -1640Q5072 -1776 5301 -1776Q5426 -1776 5524 -1730Q5621 -1684 5677 -1592Q5733 -1501 5733 -1362V-1058H5383V-1318Q5383 -1397 5363 -1424Q5343 -1452 5301 -1452Q5252 -1452 5235 -1416Q5218 -1381 5218 -1322V-441Q5218 -368 5240 -338Q5261 -308 5301 -308Q5346 -308 5364 -345Q5383 -382 5383 -441V-758H5737V-425Q5737 -193 5620 -88Q5503 16 5293 16ZM5806 0 5976 -1760H6573L6740 0H6407L6382 -284H6170L6148 0ZM6195 -565H6355L6278 -1460H6262Z"/></svg></div></div>
+    <div class="splash-beat is-paid"><div class="splash-row"><svg style="--w:3.29" viewBox="78 -1760 3291 1760" preserveAspectRatio="none"><path d="M78 0V-1760H543Q689 -1760 774 -1695Q860 -1630 897 -1510Q934 -1390 934 -1224Q934 -1064 903 -946Q872 -827 792 -762Q713 -697 567 -697H424V0ZM424 -1013H444Q542 -1013 564 -1068Q586 -1123 586 -1230Q586 -1330 564 -1384Q543 -1439 463 -1439H424ZM997 0 1167 -1760H1764L1931 0H1598L1573 -284H1361L1339 0ZM1386 -565H1546L1469 -1460H1453ZM2023 0V-1760H2363V0ZM2503 0V-1760H2987Q3177 -1760 3273 -1654Q3369 -1549 3369 -1346V-522Q3369 -272 3282 -136Q3194 0 2975 0ZM2857 -311H2918Q3015 -311 3015 -405V-1313Q3015 -1401 2992 -1426Q2968 -1452 2896 -1452H2857Z"/></svg></div><div class="splash-row is-pair"><svg style="--w:1.34" viewBox="62 -1760 1344 1760" preserveAspectRatio="none"><path d="M62 0V-1760H402V0ZM542 0V-1760H904L1066 -917V-1760H1406V0H1062L886 -880V0Z"/></svg><span class="splash-slot"></span></div><canvas class="splash-dollar" width="600" height="600"></canvas></div>
+  </div>
   <a class="skip-link" href="#main">본문으로 이동</a>
 
-  <header class="site-header">
+  <header class="site-header" data-on="landing">
     <div class="header-inner wrap">
       <a class="brand" href="./" aria-label="정글메이커 홈">
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -45,154 +60,136 @@
   </header>
 
   <main id="main">
-    <section class="home-hero" aria-label="메인 배너">
-      <div class="jm-hero-art" aria-hidden="true"><span class="jm-spot"></span></div>
-            <div id="hero-track" class="hero-track">
-        <article class="hero-slide is-solid">
-          <div class="wrap hero-slide-content">
-            <p class="home-eyebrow">NORTH AMERICA GROWTH PARTNER</p>
-            <h1>브랜드의 다음 무대,
-북미 시장에서.</h1>
-            <p>진출 전략부터 아마존·Shopify·TikTok Shop 운영, 콘텐츠와 광고까지.
-우리 브랜드 단계에 맞는 실행 범위와 견적을 먼저 확인해 보세요.</p>
-            <div class="hero-cta-row">
-              <a class="hero-cta-button is-secondary" href="custom-quote.html">맞춤 견적 받기 <span aria-hidden="true">↗</span></a>
-              <a class="hero-cta-button is-secondary" href="estimate.html">전체 견적 보기 <span aria-hidden="true">→</span></a>
-            </div>
-          </div>
-        </article>
-      </div>
-      <template data-hero-slide>
-        <article class="hero-slide jm-slide is-custom" data-tone="light">
-          <div class="wrap jm-slide-inner">
-            <div class="jm-slide-text">
-              <span class="jm-banner-tag">맞춤 견적</span>
-              <h1>채널만 고르면<br>견적서까지 바로.</h1>
+    <!-- 첫 화면: 꽉 찬 색 배경에 견적 두 장. 스크롤하면 핸드폰이 들어와 영상이 넘어가고, 이어서 전체 견적으로 넘어가요 -->
+    <section class="landing" aria-labelledby="landing-heading" data-header="landing">
+      <div class="landing-stage">
+        <div class="landing-track wrap landing-grid">
+          <!-- 두 글이 같은 자리에 겹쳐 있고, 드래그하면 글만 바뀌어요 -->
+          <div class="landing-copies">
+            <div class="landing-copy" data-slide="custom">
+              <h1 id="landing-heading" class="landing-title">
+                <span class="landing-line"><span>브랜드의 다음 무대,</span></span>
+                <span class="landing-line"><span><em>북미</em> 시장에서.</span></span>
+              </h1>
               <p>시작할 채널을 고르고 채널마다 구성을 고르면,<br>우리 브랜드에 맞는 견적이 완성돼요.</p>
-              <a class="jm-banner-cta" href="custom-quote.html">맞춤 견적 받기</a>
+              <a class="landing-button" href="custom-quote.html">맞춤 견적 받기</a>
             </div>
-            <div class="jm-orbit" aria-hidden="true"><svg class="jm-orbit-rings" viewBox="0 0 600 520" preserveAspectRatio="none"><ellipse cx="300" cy="270" rx="262" ry="96"/><ellipse class="is-2" cx="300" cy="270" rx="200" ry="70"/></svg><span class="jm-orbit-glow"></span><span class="jm-logo" data-logo="amazon" style="--i:0"><b>Amazon</b><i class="jm-logo-check">✓</i></span><span class="jm-logo" data-logo="shopify" style="--i:1"><b>Shopify</b><i class="jm-logo-check">✓</i></span><span class="jm-logo" data-logo="meta" style="--i:2"><b>Meta</b><i class="jm-logo-check">✓</i></span><span class="jm-logo" data-logo="tiktok" style="--i:3"><b>TikTok Shop</b><i class="jm-logo-check">✓</i></span></div>
-          </div>
-        </article>
-      </template>
-      <template data-hero-slide>
-        <article class="hero-slide jm-slide is-all" data-tone="dark">
-          <div class="wrap jm-slide-inner">
-            <div class="jm-slide-text">
-              <span class="jm-banner-tag">전체 견적</span>
-              <h2>모든 서비스 가격을<br>한눈에.</h2>
+            <div class="landing-copy" data-slide="all" inert>
+              <h2 class="landing-title">
+                <span class="landing-line"><span>모든 서비스 가격을</span></span>
+                <span class="landing-line"><span><em>한눈</em>에.</span></span>
+              </h2>
               <p>단일 서비스부터 패키지, 티어 구성까지.<br>필요한 서비스를 직접 살펴보세요.</p>
-              <a class="jm-banner-cta" href="estimate.html">전체 견적 보기</a>
+              <a class="landing-button" href="estimate.html">전체 견적 보기</a>
             </div>
-            <div class="jm-map-wrap" aria-hidden="true"><canvas class="jm-usmap" width="720" height="470"></canvas><span class="jm-globe-chip is-a"><i></i>단일 서비스</span><span class="jm-globe-chip is-b"><i></i>패키지</span><span class="jm-globe-chip is-c"><i></i>티어 구성</span><span class="jm-globe-route"><b>KR</b><em></em><b>US</b></span></div>
           </div>
-        </article>
-      </template>
-      <div id="hero-controls" class="hero-controls" hidden>
-        <div class="wrap hero-controls-inner">
-          <div id="hero-dots" class="hero-dots" role="tablist" aria-label="배너 페이지"></div>
-          <div class="hero-arrows">
-            <span id="hero-counter" class="hero-counter">01 / 01</span>
-            <button id="hero-prev" class="circle-nav-btn" type="button" aria-label="이전 배너">‹</button>
-            <button id="hero-next" class="circle-nav-btn" type="button" aria-label="다음 배너">›</button>
+          <!-- 인플루언서 영상과 같은 영상으로 influencer.js 가 채워요 -->
+          <div class="landing-phone" hidden>
+            <div class="landing-screen"><div id="landing-feed" class="landing-feed"></div></div>
+            <img class="phone-shot" src="assets/landing/phone.webp" width="1382" height="1786" alt="" decoding="async">
+          </div>
+        </div>
+        <div class="landing-foot">
+          <div class="wrap landing-tabs" role="group" aria-label="견적 종류">
+            <button type="button" aria-label="맞춤 견적" aria-pressed="true"></button>
+            <button type="button" aria-label="전체 견적" aria-pressed="false"></button>
           </div>
         </div>
       </div>
-      <a class="hero-scroll" href="#tier-section" aria-label="아래로 내려서 티어별 추천 보기">
-        <span class="hero-scroll-text" aria-hidden="true">SCROLL</span>
-        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 5.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </a>
     </section>
 
+    <!-- 스크롤하면 단어가 차례로 밝아져요 -->
+    <section class="statement" data-header="dark">
+      <div class="wrap"><p class="statement-text">북미 인플루언서의 영상으로 브랜드를 알리고, 아마존과 틱톡샵 매출로 이어지게 합니다.</p></div>
+    </section>
 
-    <section class="logo-band" aria-label="주요 협업 플랫폼">
-      <div class="wrap logo-band-inner">
-        <p class="logo-band-caption">NORTH AMERICA CORE CHANNELS</p>
-        <div id="partner-logo-list" class="logo-band-list" aria-label="플랫폼 로고 목록"></div>
-      </div>
+    <!-- 구글 시트 'Influencer' 의 링크로 채워요. 보여 줄 영상이 없으면 숨겨져 있어요. -->
+    <section id="influencer-section" class="influencer-section is-strip" data-header="dark" aria-labelledby="influencer-heading" hidden>
+      <h2 id="influencer-heading" class="landing-hidden">인플루언서 시딩 영상</h2>
+      <div class="influencer-viewport"><div id="influencer-track" class="influencer-track"></div></div>
     </section>
 
     <section id="tier-section" class="tier-section" aria-labelledby="tier-heading">
-      <div class="wrap">
-        <div class="section-header-row">
-          <div>
-            <p class="home-eyebrow">TIER RECOMMENDATION</p>
-            <h2 id="tier-heading">티어별 추천</h2>
-            <p class="section-subcopy">브랜드의 현재 준비 상태와 진출 채널에 맞춰 5가지 티어로 나눴습니다.</p>
-          </div>
-          <div class="slider-arrows" aria-label="티어 카드 이동">
-            <button id="tier-prev" class="slider-btn" type="button" aria-label="이전 티어 보기">‹</button>
-            <button id="tier-next" class="slider-btn" type="button" aria-label="다음 티어 보기">›</button>
-          </div>
+      <div class="tier-stage">
+        <div class="wrap tier-head">
+          <p class="home-eyebrow">TIER RECOMMENDATION</p>
+          <h2 id="tier-heading">티어별 추천</h2>
         </div>
-        <p class="tier-swipe-hint">카드를 옆으로 넘겨 모든 티어를 살펴보세요 <span aria-hidden="true">→</span></p>
-        <div id="tier-track" class="tier-track" aria-label="티어 추천 카드 목록"></div>
+        <!-- home.js 가 티어를 채우고, tiers.js 가 스크롤에 맞춰 돌려요 -->
+        <ol id="tier-wheel" class="wrap tier-wheel"></ol>
       </div>
     </section>
-
     <section id="how-to-work" class="results-section" aria-labelledby="results-heading">
-      <div class="wrap results-grid">
-        <div class="results-left">
-          <p class="home-eyebrow">HOW WE WORK</p>
-          <h2 id="results-heading">We get results.</h2>
-          <p class="results-lead">불필요한 테스트 비용을 줄이고, 북미 시장에서 실제 매출 전환으로 이어지는 구조부터 먼저 설계합니다.</p>
-          <div class="process-summary" aria-label="진행 단계 요약">
-            <p>브랜드에 맞춰 함께하는 성장 과정</p>
-            <ol>
-              <li><span>01</span><strong>시장 진단</strong><small>시장과 수익성 검토</small></li>
-              <li><span>02</span><strong>채널 구축</strong><small>판매 기반과 콘텐츠 준비</small></li>
-              <li><span>03</span><strong>운영 · 성장</strong><small>데이터 기반 개선</small></li>
-            </ol>
+      <div class="results-stage">
+        <div class="wrap results-head">
+          <div>
+            <p class="home-eyebrow">HOW WE WORK</p>
+            <h2 id="results-heading">We get results.</h2>
+          </div>
+          <div class="results-nav" hidden>
+            <button type="button" data-go="-1" aria-label="이전 장면"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5.500 8 12l6.500 6.500"/></svg></button>
+            <span class="results-progress" aria-hidden="true"><i></i></span>
+            <button type="button" data-go="1" aria-label="다음 장면"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 5.500 16 12l-6.500 6.500"/></svg></button>
           </div>
         </div>
-
-        <div class="results-list">
-          <article class="results-item">
-            <span class="results-index">01</span>
-            <div>
-              <h3>시장·수익성 사전 진단</h3>
-              <p>북미 시장조사, 규제·카테고리 승인 여부, 제품 USP와 판매가 마진 구조를 먼저 검증해 시행착오를 줄입니다.</p>
+        <ul class="results-track" tabindex="0" aria-label="일하는 방식">
+          <li class="results-slide" data-slide="partner">
+            <div class="results-copy">
+              <h3>시장 진단부터 운영까지, 한 팀이 함께합니다</h3>
+              <p>미국 법인·정산·3PL 물류 연동부터 Amazon, Shopify, TikTok Shop 스토어 개설과 최적화까지 한 번에 연결합니다.</p>
             </div>
-          </article>
-          <article class="results-item">
-            <span class="results-index">02</span>
-            <div>
-              <h3>법인·물류·채널 원스톱 구축</h3>
-              <p>미국 법인·정산·3PL 물류 연동부터 Amazon, Shopify, TikTok Shop 스토어 개설과 최적화를 한 번에 연결합니다.</p>
+            <div class="results-scene">
+              <div class="results-photo"><img src="assets/results/partner.jpg" alt="스튜디오에서 제품 상자를 여는 팀" width="840" height="1120" loading="lazy" decoding="async"></div>
+              <ul class="rw rw-steps"><li>법인 · 정산</li><li>물류 연동</li><li>스토어 개설</li></ul>
+              <div class="rw rw-line"><i></i><svg viewBox="0 0 130 56"><path pathLength="1" d="M3 32 C14 40 20 52 30 48 S46 22 60 22 S84 4 96 8 S116 30 126 46"/></svg></div>
             </div>
-          </article>
-          <article class="results-item">
-            <span class="results-index">03</span>
-            <div>
-              <h3>현지 콘텐츠 &amp; 시딩 엔진</h3>
-              <p>원어민 카피, Premium A+ 페이지, 제품 촬영, UGC 및 북미 인플루언서 시딩으로 전환율을 끌어올립니다.</p>
+          </li>
+          <li class="results-slide" data-slide="data">
+            <div class="results-copy">
+              <h3>데이터로 먼저 검증합니다</h3>
+              <p>북미 시장조사, 규제·카테고리 승인 여부, 제품 USP와 판매가 마진 구조를 먼저 확인해 시행착오를 줄입니다.</p>
             </div>
-          </article>
-          <article class="results-item">
-            <span class="results-index">04</span>
-            <div>
-              <h3>데이터 트래킹 &amp; 퍼포먼스 확장</h3>
+            <div class="results-scene">
+              <div class="results-photo"><img src="assets/results/data.jpg" alt="책상 위에서 화장품을 비교하는 손" width="840" height="1120" loading="lazy" decoding="async"></div>
+              <div class="rw rw-dots"><b>시장 검증</b><span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+              <div class="rw rw-pair"><i></i><i></i></div>
+            </div>
+          </li>
+          <li class="results-slide" data-slide="media">
+            <div class="results-copy">
+              <h3>성과가 보이는 광고부터 확장합니다</h3>
               <p>GA4·Pixel·CAPI 퍼널 데이터를 바탕으로 Meta, TikTok, Amazon PPC 예산을 성과 중심으로 확장합니다.</p>
             </div>
-          </article>
-        </div>
+            <div class="results-scene">
+              <div class="results-photo"><img src="assets/results/media.jpg" alt="휴대폰을 보며 거리를 걷는 사람" width="840" height="1120" loading="lazy" decoding="async"></div>
+              <div class="rw rw-bars"><b>+</b><span><i></i><i></i><i></i></span></div>
+              <div class="rw rw-target"><i></i></div>
+              <div class="rw rw-save"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5Z"/></svg></div>
+            </div>
+          </li>
+          <li class="results-slide" data-slide="feed">
+            <div class="results-copy">
+              <h3>피드에서 통하는 콘텐츠를 만듭니다</h3>
+              <p>원어민 카피와 Premium A+ 페이지, 제품 촬영, UGC, 북미 인플루언서 시딩으로 전환율을 끌어올립니다.</p>
+            </div>
+            <div class="results-scene">
+              <div class="results-photo"><img src="assets/results/feed.jpg" alt="주방에서 제품 영상을 찍는 크리에이터" width="840" height="1120" loading="lazy" decoding="async"></div>
+              <div class="rw rw-wave"><b></b><span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+              <div class="rw rw-heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5.5 15.8 2.5 12.400 2.500 8.600A5.100 5.100 0 0 1 12 6a5.100 5.100 0 0 1 9.500 2.600C21.500 12.400 18.500 15.800 12 21Z"/></svg></div>
+              <div class="rw rw-heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5.5 15.8 2.5 12.400 2.500 8.600A5.100 5.100 0 0 1 12 6a5.100 5.100 0 0 1 9.500 2.600C21.500 12.400 18.500 15.800 12 21Z"/></svg></div>
+              <div class="rw rw-heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5.5 15.8 2.5 12.400 2.500 8.600A5.100 5.100 0 0 1 12 6a5.100 5.100 0 0 1 9.500 2.600C21.500 12.400 18.500 15.800 12 21Z"/></svg></div>
+            </div>
+          </li>
+        </ul>
       </div>
     </section>
 
-    <section id="contact" class="contact-section" aria-labelledby="contact-heading">
-      <div class="wrap contact-grid">
-        <div class="contact-copy">
-          <p class="home-eyebrow">CONTACT US</p>
-          <h2 id="contact-heading">브랜드의 다음 단계를<br>함께 이야기해요.</h2>
-          <p>준비 중인 채널이나 궁금한 점을 이메일로 보내주세요.</p>
-        </div>
-        <div class="contact-card">
-          <p class="contact-card-label">이메일 문의</p>
-          <h3>어디서부터 시작할지 고민되시나요?</h3>
-          <p>브랜드와 목표를 알려주시면 맞는 방향을 함께 살펴보겠습니다.</p>
-          <a class="contact-email" href="mailto:Hello@GoodMonday.me?subject=%EC%A0%95%EA%B8%80%EB%A9%94%EC%9D%B4%EC%BB%A4%20%EB%AC%B8%EC%9D%98">이메일 보내기 <span aria-hidden="true">↗</span></a>
-          <span class="contact-email-note">메일 앱이 열립니다 · Hello@GoodMonday.me</span>
-          <a class="contact-alt-link" href="estimate.html">먼저 전체 견적 살펴보기 <span aria-hidden="true">→</span></a>
+    <section id="contact" class="contact-section" data-header="dark" aria-labelledby="contact-heading">
+      <div class="wrap contact-inner">
+        <h2 id="contact-heading"><a class="contact-talk" href="contact.html"><span>함께 <em>이야기</em>해요.</span> <span class="contact-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></span></a></h2>
+        <div class="contact-note">
+          <p>준비 중인 채널이나 궁금한 점을 이메일로 보내 주세요. 브랜드와 목표에 맞는 방향을 함께 살펴볼게요.</p>
+          <a href="mailto:Hello@GoodMonday.me">Hello@GoodMonday.me</a>
         </div>
       </div>
     </section>
