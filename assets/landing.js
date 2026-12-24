@@ -33,24 +33,25 @@ const text = document.querySelector('.statement-text');
 if (text) text.innerHTML = text.textContent.trim().split(/\s+/).map(word => `<span>${word}</span>`).join(' ');
 const words = [...(text?.children || [])];
 
-// ── 첫 화면 캐러셀: 스크롤에는 핸드폰만 반응하고, 장은 점을 누르거나 옆으로 밀어서 넘겨요 ──
+// ── 첫 화면: 스크롤에는 핸드폰만 반응하고, 옆으로 드래그하거나 점을 누르면 글만 바뀌어요 ──
 const header = document.querySelector('.site-header');
 const landing = document.querySelector('.landing');
-const slidesTrack = landing.querySelector('.landing-track');
+const track = landing.querySelector('.landing-track');
+const copies = [...landing.querySelectorAll('.landing-copy')];
 const tabs = [...landing.querySelectorAll('.landing-tabs button')];
 const feed = document.getElementById('landing-feed');
 const roomy = matchMedia('(min-height: 500px)');
 const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 const smooth = value => value * value * (3 - 2 * value);
 const between = (value, from, to) => smooth(clamp((value - from) / (to - from)));
-const PHONE_IN = .33, FEED_END = .92, TURN = 750;
-let pinned = false, shown = -1, page = 0, saved = 0, turning = 0;
+const PHONE_IN = .33, FEED_END = .92, TURN = 700;
+let pinned = false, shown = -1, place = 0, turning = 0;
 
 function setPage(p) {
+  place = p;
   landing.style.setProperty('--p', p.toFixed(4));
-  document.documentElement.style.setProperty('--landing-p', p.toFixed(4));
   tabs.forEach((tab, index) => tab.setAttribute('aria-pressed', String(index === Math.round(p))));
-  landing.querySelectorAll('.landing-slide').forEach((slide, index) => { slide.inert = index !== Math.round(p); });
+  copies.forEach((copy, index) => { copy.inert = index !== Math.round(p); });
 }
 const travel = () => Math.max(1, landing.offsetHeight - innerHeight + header.offsetHeight);
 const start = () => landing.getBoundingClientRect().top + scrollY - header.offsetHeight;
@@ -65,22 +66,10 @@ function drawLanding() {
   landing.style.setProperty('--feed', (step + between(raw - step, .3, .8)).toFixed(4));
   return shown !== goal;
 }
-// 전체 견적에서는 스크롤할 핸드폰이 없어서 구역을 한 화면으로 줄이고, 돌아오면 보던 자리로 되돌려요.
-function fold(second) {
-  const top = start(), passed = scrollY - top, length = travel();
-  if (second) saved = Math.min(passed, length);
-  landing.classList.toggle('is-second', second);
-  const past = second ? Math.max(0, passed - length) : passed;
-  const next = second ? Math.min(passed, past) : past > 0 ? travel() + past : passed < 0 ? passed : Math.max(0, saved);
-  scrollTo({top: top + next, behavior: 'instant'});
-}
 function goTo(index) {
-  if (!pinned) { slidesTrack.scrollTo({left: slidesTrack.clientWidth * index, behavior: calm.matches ? 'auto' : 'smooth'}); return; }
-  if (index === page) return;
-  page = index;
-  fold(index === 1);
-  const from = parseFloat(landing.style.getPropertyValue('--p')) || 0, began = performance.now();
   cancelAnimationFrame(turning);
+  if (calm.matches) { setPage(index); return; }
+  const from = place, began = performance.now();
   const turn = now => {
     const t = clamp((now - began) / TURN);
     setPage(from + (index - from) * (1 - (1 - t) ** 4));
@@ -90,26 +79,51 @@ function goTo(index) {
 }
 function setupLanding() {
   pinned = !calm.matches && roomy.matches;
-  cancelAnimationFrame(turning); page = 0;
-  landing.classList.remove('is-second');
   landing.classList.toggle('is-pinned', pinned);
-  slidesTrack.scrollLeft = 0; shown = -1;
+  shown = -1;
   ['--in', '--feed'].forEach(name => landing.style.removeProperty(name));
-  setPage(0);
 }
 tabs.forEach((tab, index) => tab.addEventListener('click', () => goTo(index)));
-slidesTrack.addEventListener('scroll', () => { if (!pinned) setPage(clamp(slidesTrack.scrollLeft / Math.max(1, slidesTrack.clientWidth))); }, {passive: true});
-let startX = 0, startY = 0;
-slidesTrack.addEventListener('touchstart', event => { startX = event.touches[0].clientX; startY = event.touches[0].clientY; }, {passive: true});
-slidesTrack.addEventListener('touchend', event => {
-  const dx = event.changedTouches[0].clientX - startX, dy = event.changedTouches[0].clientY - startY;
-  if (pinned && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) goTo(dx < 0 ? 1 : 0);
-}, {passive: true});
+
+// 드래그: 마우스와 손가락 모두, 끄는 만큼 글이 따라오다가 놓으면 가까운 쪽으로 넘어가요.
+let drag = null, dragged = false;
+track.addEventListener('dragstart', event => event.preventDefault());
+track.addEventListener('pointerdown', event => {
+  dragged = false;
+  if (event.isPrimary && event.button === 0) drag = {id: event.pointerId, x: event.clientX, y: event.clientY, from: 0, on: false};
+});
+track.addEventListener('pointermove', event => {
+  if (!drag || event.pointerId !== drag.id) return;
+  const dx = event.clientX - drag.x;
+  if (!drag.on) {
+    if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(event.clientY - drag.y)) return;
+    cancelAnimationFrame(turning);
+    Object.assign(drag, {on: true, x: event.clientX, from: place, page: Math.round(place)});
+    dragged = true;
+    track.setPointerCapture(drag.id);
+    track.classList.add('is-dragging');
+    return;
+  }
+  setPage(clamp(drag.from - dx / Math.min(520, innerWidth * .8)));
+});
+function drop(event) {
+  if (!drag || event.pointerId !== drag.id) return;
+  const {on, page} = drag;
+  drag = null;
+  track.classList.remove('is-dragging');
+  if (!on) return;
+  const moved = place - page;
+  goTo(Math.abs(moved) > .12 ? clamp(page + Math.sign(moved)) : page);
+}
+track.addEventListener('pointerup', drop);
+track.addEventListener('pointercancel', drop);
+// 끌고 나서 놓은 자리의 링크가 눌리지 않게 해요.
+track.addEventListener('click', event => { if (dragged) { event.preventDefault(); event.stopPropagation(); dragged = false; } }, true);
 // 트랙패드로 옆으로 밀기
-slidesTrack.addEventListener('wheel', event => {
-  if (!pinned || Math.abs(event.deltaX) < Math.abs(event.deltaY) * 1.4) return;
+track.addEventListener('wheel', event => {
+  if (Math.abs(event.deltaX) < Math.abs(event.deltaY) * 1.4) return;
   event.preventDefault();
-  if (Math.abs(event.deltaX) > 12) goTo(event.deltaX > 0 ? 1 : 0);
+  if (Math.abs(event.deltaX) > 12 && Math.round(place) !== Number(event.deltaX > 0)) goTo(Number(event.deltaX > 0));
 }, {passive: false});
 
 const zones = [...document.querySelectorAll('[data-header]')];
@@ -117,7 +131,7 @@ let frame = 0;
 function wake() { if (!frame) frame = requestAnimationFrame(update); }
 function update() {
   frame = 0;
-  if (pinned && page === 0 && drawLanding()) wake();
+  if (pinned && drawLanding()) wake();
   const line = header.offsetHeight / 2;
   const zone = zones.find(item => { const box = item.getBoundingClientRect(); return box.height && box.top <= line + 40 && box.bottom > line; });
   if (zone) header.dataset.on = zone.dataset.header; else delete header.dataset.on;

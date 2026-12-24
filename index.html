@@ -53,33 +53,28 @@
     <!-- 첫 화면: 꽉 찬 색 배경에 견적 두 장. 스크롤하면 핸드폰이 들어와 영상이 넘어가고, 이어서 전체 견적으로 넘어가요 -->
     <section class="landing" aria-labelledby="landing-heading" data-header="landing">
       <div class="landing-stage">
-        <div class="landing-track">
-          <div class="landing-slide" data-slide="custom">
-            <div class="wrap landing-grid">
-              <div class="landing-copy">
-                <h1 id="landing-heading" class="landing-title">
-                  <span class="landing-line"><span>브랜드의 다음 무대,</span></span>
-                  <span class="landing-line"><span><em>북미</em> 시장에서.</span></span>
-                </h1>
-                <p>시작할 채널을 고르고 채널마다 구성을 고르면,<br>우리 브랜드에 맞는 견적이 완성돼요.</p>
-                <a class="landing-button" href="custom-quote.html">맞춤 견적 받기</a>
-              </div>
-              <!-- 인플루언서 영상과 같은 영상으로 influencer.js 가 채워요 -->
-              <div class="landing-phone" hidden><div class="landing-screen"><div id="landing-feed" class="landing-feed"></div></div></div>
+        <div class="landing-track wrap landing-grid">
+          <!-- 두 글이 같은 자리에 겹쳐 있고, 드래그하면 글만 바뀌어요 -->
+          <div class="landing-copies">
+            <div class="landing-copy" data-slide="custom">
+              <h1 id="landing-heading" class="landing-title">
+                <span class="landing-line"><span>브랜드의 다음 무대,</span></span>
+                <span class="landing-line"><span><em>북미</em> 시장에서.</span></span>
+              </h1>
+              <p>시작할 채널을 고르고 채널마다 구성을 고르면,<br>우리 브랜드에 맞는 견적이 완성돼요.</p>
+              <a class="landing-button" href="custom-quote.html">맞춤 견적 받기</a>
+            </div>
+            <div class="landing-copy" data-slide="all" inert>
+              <h2 class="landing-title">
+                <span class="landing-line"><span>모든 서비스 가격을</span></span>
+                <span class="landing-line"><span><em>한눈</em>에.</span></span>
+              </h2>
+              <p>단일 서비스부터 패키지, 티어 구성까지.<br>필요한 서비스를 직접 살펴보세요.</p>
+              <a class="landing-button" href="estimate.html">전체 견적 보기</a>
             </div>
           </div>
-          <div class="landing-slide" data-slide="all">
-            <div class="wrap landing-grid">
-              <div class="landing-copy">
-                <h2 class="landing-title">
-                  <span class="landing-line"><span>모든 서비스 가격을</span></span>
-                  <span class="landing-line"><span><em>한눈</em>에.</span></span>
-                </h2>
-                <p>단일 서비스부터 패키지, 티어 구성까지.<br>필요한 서비스를 직접 살펴보세요.</p>
-                <a class="landing-button" href="estimate.html">전체 견적 보기</a>
-              </div>
-            </div>
-          </div>
+          <!-- 인플루언서 영상과 같은 영상으로 influencer.js 가 채워요 -->
+          <div class="landing-phone" hidden><div class="landing-screen"><div id="landing-feed" class="landing-feed"></div></div></div>
         </div>
         <div class="landing-foot">
           <div class="wrap landing-tabs" role="group" aria-label="견적 종류">
