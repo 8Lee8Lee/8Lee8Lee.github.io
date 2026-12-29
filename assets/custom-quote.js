@@ -191,7 +191,10 @@ function lineItem(line) {
     line.volumeTop ? `<span class="cq-item-top">${topText(line)}</span>` : '', line.locked ? '' : nudgeButton(line, 'row'),
     line.overridden ? `<button type="button" class="s-link" data-reset="${line.owner}:${id}" data-key="reset-${id}">기본 수량으로</button>` : '', lineHook(line),
   ].filter(Boolean).join('');
-  return `<li class="cq-item${freshLines.has(key) ? ' is-new' : ''}"><span class="cq-item-name"><span>${h(line.title)}</span>${tip}</span><span class="cq-item-qty">${quantity}</span><span class="cq-item-amt">${isNumber ? `<strong>${won(line.listAmount)}</strong>${line.volumeAmount < 0 ? `<small class="cq-vcut">${line.volumeRate}% 할인 ${cut(line.volumeAmount)}</small>` : ''}` : h(line.amount)}</span><span class="cq-item-act">${remove}</span>${more ? `<span class="cq-item-more">${more}</span>` : ''}</li>`;
+  const fresh = freshLines.has(key), cls = `cq-item${fresh ? ' is-new' : ''}${line.volumeTop ? ' is-top' : ''}${freshTops.has(key) ? ' is-top-new' : ''}`;
+  // --i: 담긴 차례(조금씩 늦게 떠올라요). --t: 다시 그려도 흐르던 색이 처음으로 튀지 않게 이어 줘요.
+  const vars = [fresh ? `--i:${Math.min(12, [...freshLines].indexOf(key))}` : '', line.volumeTop ? `--t:-${(performance.now() / 1000 % 60).toFixed(2)}s` : ''].filter(Boolean).join(';');
+  return `<li class="${cls}"${vars ? ` style="${vars}"` : ''}><span class="cq-item-name"><span>${h(line.title)}</span>${tip}</span><span class="cq-item-qty">${quantity}</span><span class="cq-item-amt">${isNumber ? `<strong>${won(line.listAmount)}</strong>${line.volumeAmount < 0 ? `<small class="cq-vcut">${line.volumeRate}% 할인 ${cut(line.volumeAmount)}</small>` : ''}` : h(line.amount)}</span><span class="cq-item-act">${remove}</span>${more ? `<span class="cq-item-more">${more}</span>` : ''}</li>`;
 }
 
 // ‘…시딩’ 서비스 이름 아래 한 줄 안내: 수량에 맞춰 ‘약 N명’ 숫자가 올라가고 내려가요.
@@ -222,7 +225,8 @@ function rollReach(root) {
   });
 }
 // 서비스 종류(분류)마다 한 묶음: 왼쪽에 종류 이름, 오른쪽에 서비스를 한 줄에 하나씩. 색 대신 묶음과 이름으로 구분해요.
-let lastLines = null, freshLines = new Set(); // 방금 담긴 줄은 잠깐 밝아져요
+let lastLines = null, freshLines = new Set(); // 방금 담긴 줄은 차례로 떠오르고 빛 선이 지나가요
+let lastTops = null, freshTops = new Set(); // 방금 최대 할인에 닿은 줄은 금액에서 달러와 불꽃이 터져요
 const groupMarkup = group => `<section class="cq-kind" aria-labelledby="g-${group.category}"><h3 class="cq-kind-h" id="g-${group.category}">${brandMark(group.category, group.label)}<small>${group.lines.length}개</small></h3><ul class="cq-items">${group.lines.map(lineItem).join('')}</ul></section>`;
 
 // ───────── 서비스 더 담기 (모든 단계) ─────────
@@ -299,6 +303,8 @@ function quoteMarkup() {
   let quote = core.buildQuote(catalog, state);
   const keys = new Set(quote.lines.map(l => `${l.owner}:${l.itemId}`));
   freshLines = new Set(lastLines ? [...keys].filter(k => !lastLines.has(k)) : []); lastLines = keys;
+  const tops = new Set(quote.lines.filter(l => l.volumeTop).map(l => `${l.owner}:${l.itemId}`));
+  freshTops = new Set(lastTops ? [...tops].filter(k => !lastTops.has(k)) : []); lastTops = tops;
   const addable = shownAddable(core.addableItems(catalog, state, quote));
   const upgraded = state.platforms.filter(id => quote.picked[id] && quote.tiers[id] !== quote.picked[id]);
   const hasLines = quote.lines.length > 0, hasCut = quote.discount.total < 0;
@@ -755,8 +761,28 @@ function render() {
   const list = app.querySelector('#pick-list');
   if (list && pickScroll !== null) { list.scrollTop = pickScroll; if (pickAnchor !== null) window.scrollBy({top: list.getBoundingClientRect().top - pickAnchor, behavior: 'instant'}); }
   pickScroll = pickAnchor = null;
+  app.querySelectorAll('.is-top-new .cq-item-amt').forEach(popDollars);
   if (reveal) showFresh();
   reveal = false;
+}
+// 최대 할인에 막 닿은 순간: 금액에서 작은 크롬 달러와 불꽃이 튀어 올라요 (움직임 줄이기면 생략).
+function popDollars(host) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('span'); box.className = 'cq-pop'; box.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 22; i++) {
+    const coin = i < 7, bit = document.createElement('i'), side = coin ? (i + Math.random() * .6) / 3.3 - 1 : Math.random() * 2 - 1, x = side * (coin ? 130 : 160), up = -(coin ? 52 + (1 - side * side) * 34 : 28) - Math.random() * (coin ? 34 : 64);
+    bit.className = coin ? 'is-coin' : 'is-spark';
+    if (coin) bit.style.backgroundPositionX = `${i % 6 * 20}%`; // dollar-mini.webp: 가로 6칸
+    const turn = side * (coin ? 50 : 120), size = coin ? .6 + Math.random() * .6 : 1;
+    box.append(bit);
+    bit.animate([
+      {transform: 'translate(0, 0) scale(.2)', opacity: 0, easing: 'cubic-bezier(.15, .8, .4, 1)'},
+      {transform: `translate(${x * .7}px, ${up}px) rotate(${turn * .6}deg) scale(${size})`, opacity: 1, offset: .38, easing: 'cubic-bezier(.5, 0, .9, .6)'},
+      {transform: `translate(${x}px, ${up + 130}px) rotate(${turn}deg) scale(${size * .7})`, opacity: 0},
+    ], {duration: 1100 + Math.random() * 600, delay: Math.random() * 90, fill: 'both'});
+  }
+  host.append(box);
+  setTimeout(() => box.remove(), 1900);
 }
 // 방금 담긴 서비스가 보이게 옮겨 가요. 여러 개면 새로 담긴 첫 묶음부터, 하나면 그 줄을 화면 가운데로 (이미 보이면 그대로).
 function showFresh() {

@@ -863,23 +863,6 @@ dialog.cq-modal.has-lead { overflow: hidden; }
 @media (min-width: 761px) { .cq-controls { grid-template-columns: 124px 140px minmax(0, 1fr); } }
 .cq-controls .s-numberfield { width: 100%; box-sizing: border-box; }
 @media (max-width: 760px) { .cq-controls > .cq-min-warn { min-height: 32px; } }
-/* 12.15 — ‘N% 할인 받기’: 애플식 글자 링크 (‘최대 할인 받는 중’과 같은 자리·크기) */
-
-/* 12.15 — 최대 할인 줄 애니메이션: 배경 색이 천천히 흐르고, 글자에 빛이 지나가요. 방금 닿았을 땐 한 번 반짝 */
-
-@keyframes cq-top-flow { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
-
-@keyframes cq-top-shine { 0% { background-position: 100% 0; } 55%, 100% { background-position: 0% 0; } }
-
-@keyframes cq-top-pop { from { opacity: 0; transform: translateY(6px) scale(.9); } to { opacity: 1; transform: none; } }
-@keyframes cq-top-glow { 0% { box-shadow: inset 0 0 0 2px rgba(108, 100, 220, .55); } 100% { box-shadow: inset 0 0 0 2px rgba(108, 100, 220, 0); } }
-
-/* 원래 색(보라 왼쪽 위 · 주황 오른쪽 아래)은 그대로 두고, 그 위로 은은한 빛 띠만 지나가요 */
-
-@keyframes cq-top-sheen {
-  0% { background-position: 130% 0, 0 0, 0 0, 0 0; }
-  60%, 100% { background-position: -30% 0, 0 0, 0 0, 0 0; }
-}
 
 /* 12.15 — 채널 선택 카드: 큰 제목 + 오른쪽 아래 로고 + 왼쪽 아래 둥근 화살표 */
 
@@ -1035,11 +1018,34 @@ html:has(.cq-stage) { scroll-padding-top: 244px; }
 .cq-item-more { grid-area: more; display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font-size: 12px; }
 .cq-item-more .cq-line-hook { margin: 0; color: #6b6b73; }
 .cq-item-more .cq-nudge-apply, .cq-item-more .cq-nudge-apply:hover { min-height: 20px; padding: 0; border: 0; background: none; box-shadow: none; color: #0a51c4; font-size: 12px; font-weight: 600; }
-.cq-item-top { color: #5b2fb3; }
-.cq-item.is-new { isolation: isolate; }
-.cq-item.is-new:hover, .cq-item.is-new:focus-within { z-index: 5; } /* 설명 상자가 아랫줄에 가리지 않게 */
-.cq-item.is-new::after { content: ""; position: absolute; inset: 2px -12px; z-index: -1; border-radius: 12px; animation: cq-item-new 2.6s ease-out; } /* 옮겨 간 뒤에도 보이게 조금 길게 */
-@keyframes cq-item-new { from { background: #dcd6f7; } }
+/* 방금 담긴 줄: 바탕색 없이, 차례로 떠오르면서 아래 선을 따라 빛이 한 번 지나가요 */
+.cq-item.is-new > * { animation: cq-new-rise .7s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 60ms + 120ms); }
+@keyframes cq-new-rise { from { opacity: 0; transform: translateY(18px); } }
+.cq-item.is-new::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; z-index: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, #7a54ff 30%, #ff5fa2 65%, #ff9a4d); animation: cq-new-line 1.5s cubic-bezier(.65, 0, .2, 1) both; animation-delay: calc(var(--i, 0) * 60ms + 200ms); pointer-events: none; }
+@keyframes cq-new-line { 0% { clip-path: inset(0 100% 0 0); } 50% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 0 0 100%); } }
+
+/* 최대 할인 줄: 이름·금액에 보라 → 분홍 → 주황이 계속 흘러요 */
+.cq-item.is-top { --flow: linear-gradient(90deg, #5b2fe0, #c42a8c 30%, #d9480f 55%, #c42a8c 78%, #5b2fe0); }
+.cq-item.is-top .cq-item-name > span:first-child, .cq-item.is-top .cq-item-amt > strong, .cq-item-top strong { background: var(--flow) 0 0 / 300px 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: cq-flow 4s linear infinite; animation-delay: var(--t, 0s); }
+@keyframes cq-flow { to { background-position: 300px 0; } }
+.cq-item.is-top .cq-item-amt > strong { display: inline-block; font-size: 1.12em; font-weight: 800; }
+.cq-item-top { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; }
+.cq-item-top::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #d9480f; animation: cq-live 1.6s ease-out infinite; }
+@keyframes cq-live { from { box-shadow: 0 0 0 0 rgba(217, 72, 15, .5); } to { box-shadow: 0 0 0 8px rgba(217, 72, 15, 0); } }
+.cq-item.is-top-new { z-index: 6; }
+.cq-main { overflow-x: clip; } /* 튀는 달러 때문에 옆으로 스크롤이 생기지 않게 */
+.cq-item.is-top-new .cq-item-amt { position: relative; }
+.cq-item.is-top-new .cq-item-amt > strong { animation: cq-flow 4s linear infinite, cq-top-hit .8s cubic-bezier(.2, 1.6, .4, 1); }
+.cq-item.is-top-new .cq-item-top, .cq-item.is-top-new .cq-vcut { animation: cq-top-in .6s cubic-bezier(.2, 1.4, .4, 1) .12s both; }
+@keyframes cq-top-hit { 0% { transform: scale(.7); } 35% { transform: scale(1.35); } 100% { transform: none; } }
+@keyframes cq-top-in { from { opacity: 0; transform: translateY(8px) scale(.8); } }
+.cq-pop { position: absolute; right: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.cq-pop i { position: absolute; left: -14px; top: -14px; opacity: 0; }
+.cq-pop .is-coin { left: -24px; top: -24px; width: 48px; height: 48px; background: url("splash/dollar-mini.webp") 0 0 / 600% 100%; filter: drop-shadow(0 4px 6px rgba(74, 47, 160, .3)); }
+.cq-pop .is-spark { left: -2px; top: -5px; width: 4px; height: 10px; border-radius: 3px; background: #7a54ff; }
+.cq-pop .is-spark:nth-child(3n) { background: #ff5fa2; }
+.cq-pop .is-spark:nth-child(3n + 1) { background: #ff9a4d; }
+@media (prefers-reduced-motion: reduce) { .cq-item.is-new > *, .cq-item.is-new::after, .cq-item .cq-item-name > span, .cq-item .cq-item-amt *, .cq-item .cq-item-top, .cq-item-top strong, .cq-item-top::before { animation: none !important; } .cq-item.is-new::after { display: none; } }
 .cq-tip { position: relative; flex: none; }
 .cq-tip-btn { display: grid; place-items: center; width: 16px; height: 16px; padding: 0; border: 1px solid #b9b9c0; border-radius: 50%; background: none; color: #6b6b73; font-size: 10px; font-weight: 700; line-height: 1; cursor: help; }
 .cq-tip-box { position: absolute; z-index: 5; left: -60px; bottom: calc(100% + 6px); display: none; gap: 4px; width: max-content; max-width: 280px; padding: 10px 12px; border-radius: 12px; background: var(--jm-ink); color: #fff; font-size: 12px; font-weight: 400; line-height: 1.5; }
