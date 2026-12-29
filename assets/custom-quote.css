@@ -1029,9 +1029,7 @@ html:has(.cq-stage) { scroll-padding-top: 244px; }
 .cq-item.is-top .cq-item-name > span:first-child, .cq-item.is-top .cq-item-amt > strong, .cq-item-top strong { background: var(--flow) 0 0 / 300px 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: cq-flow 4s linear infinite; animation-delay: var(--t, 0s); }
 @keyframes cq-flow { to { background-position: 300px 0; } }
 .cq-item.is-top .cq-item-amt > strong { display: inline-block; font-size: 1.12em; font-weight: 800; }
-.cq-item-top { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; }
-.cq-item-top::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #d9480f; animation: cq-live 1.6s ease-out infinite; }
-@keyframes cq-live { from { box-shadow: 0 0 0 0 rgba(217, 72, 15, .5); } to { box-shadow: 0 0 0 8px rgba(217, 72, 15, 0); } }
+.cq-item-top { display: inline-block; font-weight: 800; }
 .cq-item.is-top-new { z-index: 6; }
 .cq-main { overflow-x: clip; } /* 튀는 달러 때문에 옆으로 스크롤이 생기지 않게 */
 .cq-item.is-top-new .cq-item-amt { position: relative; }
@@ -1045,7 +1043,7 @@ html:has(.cq-stage) { scroll-padding-top: 244px; }
 .cq-pop .is-spark { left: -2px; top: -5px; width: 4px; height: 10px; border-radius: 3px; background: #7a54ff; }
 .cq-pop .is-spark:nth-child(3n) { background: #ff5fa2; }
 .cq-pop .is-spark:nth-child(3n + 1) { background: #ff9a4d; }
-@media (prefers-reduced-motion: reduce) { .cq-item.is-new > *, .cq-item.is-new::after, .cq-item .cq-item-name > span, .cq-item .cq-item-amt *, .cq-item .cq-item-top, .cq-item-top strong, .cq-item-top::before { animation: none !important; } .cq-item.is-new::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { .cq-item.is-new > *, .cq-item.is-new::after, .cq-item .cq-item-name > span, .cq-item .cq-item-amt *, .cq-item .cq-item-top, .cq-item-top strong { animation: none !important; } .cq-item.is-new::after { display: none; } }
 .cq-tip { position: relative; flex: none; }
 .cq-tip-btn { display: grid; place-items: center; width: 16px; height: 16px; padding: 0; border: 1px solid #b9b9c0; border-radius: 50%; background: none; color: #6b6b73; font-size: 10px; font-weight: 700; line-height: 1; cursor: help; }
 .cq-tip-box { position: absolute; z-index: 5; left: -60px; bottom: calc(100% + 6px); display: none; gap: 4px; width: max-content; max-width: 280px; padding: 10px 12px; border-radius: 12px; background: var(--jm-ink); color: #fff; font-size: 12px; font-weight: 400; line-height: 1.5; }
