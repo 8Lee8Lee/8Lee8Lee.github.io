@@ -5,6 +5,7 @@ import {loadSnapshot, loadLiveCatalog} from './catalog-loader.js';
 import * as core from './custom-quote-core.js';
 import {buildQuoteXlsx, COMPANY, VALIDITY, quoteNotes} from './quote-sheet.js';
 import {XLSX_MIME} from './xlsx.js';
+import {floatDollars} from './dollar-float.js';
 
 const app = document.getElementById('cq-app');
 const statusEl = document.getElementById('data-status');
@@ -121,6 +122,8 @@ const ASKS = [
     {tier: 'Master', q: '틱톡까지 네 채널을 모두 맡기고 싶으세요?'},
   ]},
 ];
+// 플랫폼은 글자 대신 로고로 보여 줘요 (로고를 못 불러오면 이름).
+const brandMark = (id, label) => channelLogos[id] ? `<img class="cq-brand is-${id}" src="${h(channelLogos[id])}" alt="${h(label)}">` : h(label);
 let askTab = 'AMZ'; // 질문은 한 번에 한 채널 것만 보여 줘요 (스크롤 없이 한눈에)
 const findItem = title => [...catalog.packages, ...catalog.services].find(i => i.title === title);
 const descOf = l => [...catalog.services, ...catalog.packages].find(i => i.id === l.itemId)?.description?.trim() || '';
@@ -134,7 +137,7 @@ function askMarkup(quote) {
   }).filter(Boolean)})).filter(row => row.buttons.length);
   const now = rows.find(row => row.id === askTab) || rows[0];
   if (!now) return '';
-  const tabs = rows.map(row => { const on = row.buttons.filter(b => b.on).length; return `<button type="button" class="cq-ask-tab${row === now ? ' is-now' : ''}" aria-pressed="${row === now}" data-ask-tab="${row.id}" data-key="ask-tab-${row.id}">${h(row.label)}${on ? `<span class="cq-ask-on"><span class="s-vh">담은 질문 </span>${on}</span>` : ''}</button>`; }).join('');
+  const tabs = rows.map(row => { const on = row.buttons.filter(b => b.on).length; return `<button type="button" class="cq-ask-tab${row === now ? ' is-now' : ''}" aria-pressed="${row === now}" data-ask-tab="${row.id}" data-key="ask-tab-${row.id}">${brandMark(row.id, row.label)}${on ? `<span class="cq-ask-on"><span class="s-vh">담은 질문 </span>${on}</span>` : ''}</button>`; }).join('');
   return `<section class="cq-ask" aria-labelledby="cq-h">
     <div class="cq-ask-head"><h2 class="s-heading" id="cq-h" tabindex="-1" data-heading>무엇이 필요하세요?</h2><div class="cq-ask-tabs" role="group" aria-label="채널">${tabs}</div></div>
     <ul class="cq-ask-list" aria-label="${h(now.label)} 질문">${now.buttons.map(b => b.html).join('')}</ul>
@@ -220,9 +223,9 @@ function rollReach(root) {
     requestAnimationFrame(tick);
   });
 }
-// 서비스 종류(분류)마다 한 묶음: 왼쪽에 종류 이름, 오른쪽에 서비스 전부. 색 대신 묶음과 이름으로 구분해요.
+// 서비스 종류(분류)마다 한 묶음: 왼쪽에 종류 이름, 오른쪽에 서비스를 한 줄에 하나씩. 색 대신 묶음과 이름으로 구분해요.
 let lastLines = null, freshLines = new Set(); // 방금 담긴 줄은 잠깐 밝아져요
-const groupMarkup = group => `<section class="cq-kind" aria-labelledby="g-${group.category}"><h3 class="cq-kind-h" id="g-${group.category}">${h(group.label)}<small>${group.lines.length}개</small></h3><ul class="cq-items">${group.lines.map(lineItem).join('')}</ul></section>`;
+const groupMarkup = group => `<section class="cq-kind" aria-labelledby="g-${group.category}"><h3 class="cq-kind-h" id="g-${group.category}">${brandMark(group.category, group.label)}<small>${group.lines.length}개</small></h3><ul class="cq-items">${group.lines.map(lineItem).join('')}</ul></section>`;
 
 // ───────── 서비스 더 담기 (모든 단계) ─────────
 const unitSuffix = {MONTHLY: ' / 월', PER_UNIT: ' / 개'};
@@ -746,6 +749,7 @@ function render() {
   rendering = true; // 입력 칸이 사라지며 생기는 blur→change 가 다시 render 를 부르지 않도록 막음
   try { app.innerHTML = markup; } finally { rendering = false; }
   app.setAttribute('aria-busy', String(!catalog));
+  floatDollars(app.querySelector('.cq-empty'));
   rollReach(app);
   if (pendingFocus === 'heading') { app.querySelector('[data-heading]')?.focus({preventScroll: true}); pendingFocus = null; }
   else if (focused) app.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus({preventScroll: true});
