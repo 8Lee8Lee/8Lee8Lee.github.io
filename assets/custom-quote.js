@@ -365,9 +365,9 @@ function stageSteps(quote) {
   const channels = new Set(quote.lines.map(l => core.ownerOfCategory(l.category)).filter(id => id !== 'COMMON'));
   const wide = channels.size > 1 || Object.values(quote.tiers).some(core.isEditableTier) || quote.lines.some(l => l.added && info?.all.has(l.itemId));
   return [
-    {done: quote.lines.length > 0, title: '서비스 선택', act: 'grow-ask', how: '아래 질문에서 필요한 서비스를 하나 이상 눌러 주세요.'},
-    {done: seeds.some(l => l.added || l.qty > l.defaultQty), title: '시딩 늘리기', act: 'grow-seed', how: seeds.length ? '담긴 시딩 서비스의 수량을 기본보다 늘려 주세요.' : '인플루언서 시딩 서비스를 하나 담아 주세요.'},
-    {done: wide, title: '서비스 넓히기', act: info ? 'grow-add' : 'grow-ask', how: `${info ? `${info.name} 서비스나 ` : ''}다른 채널 서비스를 하나 더 담아 주세요.`},
+    {done: quote.lines.length > 0, title: '서비스 선택', act: 'grow-ask', how: '아래에서 서비스를 골라 주세요.'},
+    {done: seeds.some(l => l.added || l.qty > l.defaultQty), title: '시딩 늘리기', act: 'grow-seed', how: seeds.length ? '시딩 수량을 늘려 주세요.' : '시딩 서비스를 담아 주세요.'},
+    {done: wide, title: '서비스 넓히기', act: info ? 'grow-add' : 'grow-ask', how: '다른 채널 서비스도 담아 주세요.'},
   ];
 }
 const STAGE_SAY = ['발사 준비 중이에요', '로켓이 출발했어요', '산을 오르고 있어요', '우주에 도착했어요'];
@@ -379,7 +379,7 @@ function stageMarkup(quote) {
   }).join('');
   return `<section class="cq-stage" data-level="${level}" aria-labelledby="stage-h">
     <div class="cq-stage-head"><h2 id="stage-h"><em>${level ? `지금 ${level}단계` : '아직 시작 전'}</em> ${STAGE_SAY[level]}</h2>
-    <p>${next ? `<strong>${level + 1}단계로 올라가려면</strong> ${h(next.how)}` : '세 단계를 모두 마쳤어요. 최종 금액을 확인해 보세요.'}</p></div>
+    <p>${next ? `<strong>${level + 1}단계로 올라가려면</strong> ${h(next.how)}` : '<strong>세 단계를 모두 마쳤어요.</strong> 최종 금액을 확인해 보세요.'}</p></div>
     <ol class="cq-stage-list">${items}</ol>
   </section>`;
 }
