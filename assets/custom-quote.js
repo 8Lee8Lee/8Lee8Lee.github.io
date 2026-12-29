@@ -37,7 +37,6 @@ const ICON = {
   down: svg(`<path d="M3 5.5l5 5 5-5" ${stroke}/>`),
   close: svg(`<path d="M3 3l10 10M13 3L3 13" ${stroke}/>`),
   info: svg('<circle cx="8" cy="8" r="7.5" fill="currentColor"/><path d="M8 7.2v4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="4.7" r="1.05" fill="#fff"/>', 's-alert-icon'),
-  checkCircle: svg('<circle cx="8" cy="8" r="7.5" fill="#fff"/><path d="M4.6 8.4l2.4 2.3 4.4-4.7" fill="none" stroke="#05834e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>', 's-toast-icon'),
   alert: svg('<path d="M8 1.2l7.2 12.6H.8z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/><path d="M8 6v3.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".95" fill="#fff"/>', 's-alert-icon'),
   search: svg(`<circle cx="7" cy="7" r="4.5" ${stroke}/><path d="M10.5 10.5L14 14" ${stroke}/>`),
   arrow: svg(`<path d="M2.5 8h11M9 3.5L13.5 8 9 12.5" ${stroke}/>`),
@@ -47,14 +46,19 @@ const ICON = {
 function announce(text) { liveEl.textContent = ''; setTimeout(() => { liveEl.textContent = text; }, 30); }
 
 // ───────── 토스트: 5초 이상 보이고, 마우스·키보드가 올라와 있으면 멈추고, 닫기 버튼이 있어요 ─────────
-function showToast(message, positive = false) {
+// 둥근 캡슐이 점에서 펼쳐지며 나와요. art: 'up' 로켓이 솟아요(담음) · 'down' 로켓이 내려가요(뺌) · 없으면 체크/느낌표
+// title 은 굵게, message 는 그 옆 작은 글씨. 닫기 버튼 둘레의 고리가 줄어들며 남은 시간을 보여 줘요.
+const TOAST_MS = 6000;
+function showToast(message, positive = false, {title = '', art = ''} = {}) {
   const el = document.createElement('div');
   el.className = `s-toast${positive ? ' s-toast-positive' : ''}`;
-  el.innerHTML = `${positive ? ICON.checkCircle : ''}<p>${h(message)}</p><button type="button" aria-label="알림 닫기">${ICON.close}</button>`;
+  const icon = art ? `<span class="s-toast-art is-${art}" aria-hidden="true"><i></i></span>` : `<span class="s-toast-art" aria-hidden="true">${positive ? ICON.check : ICON.info}</span>`;
+  el.innerHTML = `${icon}<p>${title ? `<strong>${h(title)}</strong> ` : ''}<span>${h(message)}</span></p><button type="button" aria-label="알림 닫기"><svg class="s-toast-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/></svg>${ICON.close}</button>`;
   let timer;
-  const close = () => { clearTimeout(timer); el.remove(); };
-  const start = () => { clearTimeout(timer); timer = setTimeout(close, 6000); };
-  const stop = () => clearTimeout(timer);
+  const remove = () => { clearTimeout(timer); el.remove(); };
+  const close = () => { clearTimeout(timer); if (el.classList.contains('is-out')) return; el.classList.add('is-out'); timer = setTimeout(remove, 260); };
+  const start = () => { clearTimeout(timer); el.classList.remove('is-held'); timer = setTimeout(close, TOAST_MS); };
+  const stop = () => { if (el.classList.contains('is-out')) return; clearTimeout(timer); el.classList.add('is-held'); }; // 고리를 가득 채워 두고, 떠나면 처음부터 다시 세요
   el.addEventListener('mouseenter', stop); el.addEventListener('mouseleave', start);
   el.addEventListener('focusin', stop); el.addEventListener('focusout', start);
   el.querySelector('button').addEventListener('click', close);
@@ -145,7 +149,7 @@ function toggleTier(tier) {
   const before = core.planOf(state), off = before === tier;
   state = core.applyPlan(state, off ? null : tier);
   const msg = off ? `${tier} 구성을 뺐어요.` : before ? `${before} 대신 ${tier} 구성으로 바꿨어요.` : `${tier} 구성을 담았어요.`;
-  showToast(msg, !off); announce(msg);
+  showToast(off ? '구성을 뺐어요' : before ? `구성으로 바꿨어요` : '구성을 담았어요', !off, {title: tier, art: off ? 'down' : 'up'}); announce(msg);
 }
 function toggleItem(id) {
   const quote = core.buildQuote(catalog, state), line = quote.lines.find(l => l.itemId === id);
@@ -154,7 +158,7 @@ function toggleItem(id) {
   else state = dropped ? core.restoreLine(state, dropped.owner, id) : core.addLine(state, 'EXTRA', id);
   const title = [...catalog.packages, ...catalog.services].find(i => i.id === id)?.title || '';
   const msg = line ? `견적에서 뺐어요: ${title}` : `견적에 담았어요: ${title}`;
-  showToast(msg, !line); announce(msg);
+  showToast(line ? '견적에서 뺐어요' : '견적에 담았어요', !line, {title, art: line ? 'down' : 'up'}); announce(msg);
 }
 
 // ───────── 2. 견적 ─────────
@@ -192,8 +196,8 @@ function lineItem(line) {
     line.overridden ? `<button type="button" class="s-link" data-reset="${line.owner}:${id}" data-key="reset-${id}">기본 수량으로</button>` : '', lineHook(line),
   ].filter(Boolean).join('');
   const fresh = freshLines.has(key), cls = `cq-item${fresh ? ' is-new' : ''}${line.volumeTop ? ' is-top' : ''}${freshTops.has(key) ? ' is-top-new' : ''}`;
-  // --i: 담긴 차례(조금씩 늦게 떠올라요). --t: 다시 그려도 흐르던 색이 처음으로 튀지 않게 이어 줘요.
-  const vars = [fresh ? `--i:${Math.min(12, [...freshLines].indexOf(key))}` : '', line.volumeTop ? `--t:-${(performance.now() / 1000 % 60).toFixed(2)}s` : ''].filter(Boolean).join(';');
+  // --i: 담긴 차례(조금씩 늦게 붙어요). --t: 다시 그려도 흐르던 색이 처음으로 튀지 않게 이어 줘요.
+  const vars = [fresh ? `--i:${[...freshLines].indexOf(key)}` : '', line.volumeTop ? `--t:-${(performance.now() / 1000 % 60).toFixed(2)}s` : ''].filter(Boolean).join(';');
   return `<li class="${cls}"${vars ? ` style="${vars}"` : ''}><span class="cq-item-name"><span>${h(line.title)}</span>${tip}</span><span class="cq-item-qty">${quantity}</span><span class="cq-item-amt">${isNumber ? `<strong>${won(line.listAmount)}</strong>${line.volumeAmount < 0 ? `<small class="cq-vcut">${line.volumeRate}% 할인 ${cut(line.volumeAmount)}</small>` : ''}` : h(line.amount)}</span><span class="cq-item-act">${remove}</span>${more ? `<span class="cq-item-more">${more}</span>` : ''}</li>`;
 }
 
@@ -225,7 +229,7 @@ function rollReach(root) {
   });
 }
 // 서비스 종류(분류)마다 한 묶음: 왼쪽에 종류 이름, 오른쪽에 서비스를 한 줄에 하나씩. 색 대신 묶음과 이름으로 구분해요.
-let lastLines = null, freshLines = new Set(); // 방금 담긴 줄은 차례로 떠오르고 빛 선이 지나가요
+let lastLines = null, freshLines = new Set(); // 방금 담긴 줄은 위에서부터 차례로 붙어요
 let lastTops = null, freshTops = new Set(); // 방금 최대 할인에 닿은 줄은 금액에서 달러와 불꽃이 터져요
 const groupMarkup = group => `<section class="cq-kind" aria-labelledby="g-${group.category}"><h3 class="cq-kind-h" id="g-${group.category}">${brandMark(group.category, group.label)}<small>${group.lines.length}개</small></h3><ul class="cq-items">${group.lines.map(lineItem).join('')}</ul></section>`;
 
@@ -829,7 +833,7 @@ function onClick(event) {
     const title = (target.getAttribute('aria-label') || '').replace(/ 담기$/, '');
     state = core.addLine(state, owner, id);
     focusKey = neighbour?.dataset.key || 'pick-q'; pickScroll = list?.scrollTop ?? null; pickAnchor = list ? list.getBoundingClientRect().top : null;
-    showToast(`견적에 담았어요: ${title}`, true); announce(`${title}을 견적에 담았어요.`);
+    showToast('견적에 담았어요', true, {title, art: 'up'}); announce(`${title}을 견적에 담았어요.`);
     reveal = true;
     return render();
   }
