@@ -12,7 +12,7 @@ const app = document.getElementById('cq-app');
 const statusEl = document.getElementById('data-status');
 const liveEl = document.getElementById('cq-live');
 const toastRegion = document.getElementById('toast');
-let catalog = null, state = core.newState(), rendering = false, pendingFocus = null, focusKey = null, pickScroll = null, pickAnchor = null;
+let catalog = null, state = core.newState(), rendering = false, pendingFocus = null, focusKey = null, pickScroll = null, pickAnchor = null, reveal = false;
 // '서비스 더 담기' 화면 상태 (검색어·채널 필터·정렬·열림). 견적이 다시 그려져도 그대로 유지돼요.
 const pick = {open: false, query: '', platform: 'all', sort: 'default', tab: null}; // tab: 'next'(다음 단계) · 'all' · 분류 코드(ST·SD…) · null(기본)
 
@@ -755,6 +755,19 @@ function render() {
   const list = app.querySelector('#pick-list');
   if (list && pickScroll !== null) { list.scrollTop = pickScroll; if (pickAnchor !== null) window.scrollBy({top: list.getBoundingClientRect().top - pickAnchor, behavior: 'instant'}); }
   pickScroll = pickAnchor = null;
+  if (reveal) showFresh();
+  reveal = false;
+}
+// 방금 담긴 서비스가 보이게 옮겨 가요. 여러 개면 새로 담긴 첫 묶음부터, 하나면 그 줄을 화면 가운데로 (이미 보이면 그대로).
+function showFresh() {
+  const fresh = [...app.querySelectorAll('.cq-item.is-new')];
+  if (!fresh.length) return;
+  if (fresh.length > 1) {
+    const kind = fresh[0].closest('.cq-kind');
+    return (kind === app.querySelector('.cq-kind') ? app.querySelector('.cq-lines-head') : kind).scrollIntoView({block: 'start', behavior: smooth()});
+  }
+  const row = fresh[0].getBoundingClientRect(), bar = app.querySelector('.cq-stage').getBoundingClientRect();
+  if (row.top < Math.max(0, bar.bottom) + 12 || row.bottom > innerHeight - 90) fresh[0].scrollIntoView({block: 'center', behavior: smooth()});
 }
 
 // ───────── 동작 ─────────
@@ -780,10 +793,10 @@ function onClick(event) {
   }
   if (data.desc) { const info = document.getElementById(data.desc); if (info) { info.hidden = !info.hidden; target.setAttribute('aria-expanded', String(!info.hidden)); } return; }
   if (data.askTab) { askTab = data.askTab; return render(); }
-  if (data.askTier) { toggleTier(data.askTier); return render(); }
-  if (data.askItem) { toggleItem(data.askItem); return render(); }
+  if (data.askTier) { toggleTier(data.askTier); reveal = core.planOf(state) === data.askTier; return render(); }
+  if (data.askItem) { toggleItem(data.askItem); reveal = true; return render(); }
   if (data.remove) { const [owner, id] = splitPair(data.remove); state = core.removeLine(state, owner, id); return render(); }
-  if (data.restore) { const [owner, id] = splitPair(data.restore); state = core.restoreLine(state, owner, id); return render(); }
+  if (data.restore) { const [owner, id] = splitPair(data.restore); state = core.restoreLine(state, owner, id); reveal = true; return render(); }
   if (data.add) {
     const [owner, id] = splitPair(data.add), li = target.closest('li'), list = app.querySelector('#pick-list');
     const neighbour = li?.nextElementSibling?.querySelector('[data-add]') || li?.previousElementSibling?.querySelector('[data-add]');
@@ -791,6 +804,7 @@ function onClick(event) {
     state = core.addLine(state, owner, id);
     focusKey = neighbour?.dataset.key || 'pick-q'; pickScroll = list?.scrollTop ?? null; pickAnchor = list ? list.getBoundingClientRect().top : null;
     showToast(`견적에 담았어요: ${title}`, true); announce(`${title}을 견적에 담았어요.`);
+    reveal = true;
     return render();
   }
   if (data.pickTab) { pick.tab = data.pickTab; return refreshPick(); }
