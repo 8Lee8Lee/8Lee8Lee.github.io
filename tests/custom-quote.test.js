@@ -734,10 +734,9 @@ test('PSD 원본 제공도 SKU 개수를 따른다', async () => {
 });
 
 
-test('패키지만 고른 채널: 단계 구성·공통 항목 없이 직접 담은 패키지만 들어간다', () => {
-  let state = core.pickPackage(withPlatforms('SHP'), 'SHP');
-  assert.equal(core.allDecided(state), true);
-  assert.deepEqual(core.buildQuote(catalog, state).lines, [], '고르기만 하면 아무것도 없음');
+test('단계 구성 없이도 서비스를 바로 담을 수 있다 (공통 항목은 따라오지 않음)', () => {
+  let state = core.newState();
+  assert.deepEqual(core.buildQuote(catalog, state).lines, [], '처음에는 비어 있음');
   const add = core.addableItems(catalog, state).find(a => a.itemId === 'S-SHP-PLAN');
   assert.equal(add.owner, 'EXTRA');
   state = core.addLine(state, add.owner, add.itemId);
@@ -752,6 +751,23 @@ test('패키지만 고른 채널: 단계 구성·공통 항목 없이 직접 담
   assert.ok(m.lines.some(l => l.itemId === 'S-AMZ-THUMB'));
   assert.ok(m.lines.some(l => l.itemId === 'S-SHP-PLAN' && l.owner === 'EXTRA'));
   assert.equal(m.tiers.SHP, undefined);
+});
+test('단계 구성은 한 번에 하나: 바꾸면 갈아 끼우고, 빼도 따로 담은 서비스는 남는다', () => {
+  let state = core.addLine(core.newState(), 'EXTRA', 'S-SHP-PLAN');
+  assert.equal(core.planOf(state), null);
+  state = core.applyPlan(state, 'Beginner');
+  assert.equal(core.planOf(state), 'Beginner');
+  assert.deepEqual(state.platforms, ['AMZ']);
+  state = core.applyPlan(state, 'Master');
+  assert.equal(core.planOf(state), 'Master');
+  assert.deepEqual(state.platforms, ['AMZ', 'META', 'SHP', 'TT']);
+  assert.equal(core.buildQuote(catalog, state).lines.filter(l => l.itemId === 'S-SHP-PLAN').length, 1, '겹치면 한 줄만');
+  state = core.applyPlan(state, 'Pro');
+  assert.deepEqual(state.platforms, ['AMZ', 'META', 'SHP'], '이전 구성의 채널은 남지 않음');
+  state = core.applyPlan(state, null);
+  assert.equal(core.planOf(state), null);
+  assert.deepEqual(core.buildQuote(catalog, state).lines.map(l => l.itemId), ['S-SHP-PLAN']);
+  assert.deepEqual(core.buildQuote(catalog, core.removeLine(state, 'EXTRA', 'S-SHP-PLAN')).lines, []);
 });
 test('네 채널을 모두 고르면 Pro·Master 를 제안 견적안으로 바로 고를 수 있다', () => {
   let state = withPlatforms('AMZ', 'SHP', 'META', 'TT');

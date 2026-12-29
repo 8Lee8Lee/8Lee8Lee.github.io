@@ -15,7 +15,7 @@
   addEventListener('scroll', onScroll, {passive: true}); onScroll();
 
   // ── 카드 기울기 + 빛 ──
-  const TILT = '.price-card, .quote-hero-note, .cq-ch-card, .cq-plan-card, .cq-vs-card';
+  const TILT = '.price-card, .quote-hero-note';
   const MAX = 6;
   let active = null, frame = 0, last = null;
   function apply() {
@@ -55,7 +55,7 @@
   document.addEventListener('pointerdown', () => { if (active) active.style.transform = ''; }, true);
 
   // ── 큰 버튼이 마우스 쪽으로 살짝 ──
-  const MAGNET = '.jm-pill.is-dark, .cq-cta, .cq-vs-btn';
+  const MAGNET = '.jm-pill.is-dark, .cq-cta';
   document.addEventListener('pointermove', e => {
     if (!fine.matches) return;
     const el = e.target.closest?.(MAGNET);
@@ -67,15 +67,9 @@
     el.style.translate = `${(dx * 8).toFixed(1)}px ${(dy * 6).toFixed(1)}px`;
   }, {passive: true});
 
-  // ── 맞춤 견적: 화면 전환 + 숫자 굴림 ──
+  // ── 맞춤 견적: 숫자 굴림 ──
   const app = document.getElementById('cq-app');
   if (!app) return;
-  const signature = () => {
-    const step = document.querySelector('#cq-steps .is-current')?.textContent || '';
-    const sub = app.querySelector('.cq-plan-eyebrow')?.textContent || '';
-    return `${step}|${sub}`;
-  };
-  let lastSig = signature();
   const NUM = '.cq-summary dd, .cq-quote-main td.num strong';
   const seen = new Map();
   const keyOf = el => {
@@ -110,13 +104,6 @@
   scanNumbers(false);
   // 우리 숫자 굴림은 글자(characterData)만 바꿔서, 아래 감시(childList)에는 걸리지 않아요.
   new MutationObserver(() => {
-    const sig = signature();
-    if (sig !== lastSig) {
-      lastSig = sig; seen.clear(); scanNumbers(false);
-      app.classList.remove('jm-enter'); void app.offsetWidth; app.classList.add('jm-enter');
-      clearTimeout(app._jmEnter); app._jmEnter = setTimeout(() => app.classList.remove('jm-enter'), 900);
-      return;
-    }
     scanNumbers(true);
   }).observe(app, {childList: true, subtree: true});
 })();

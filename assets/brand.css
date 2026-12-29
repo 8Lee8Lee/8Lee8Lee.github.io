@@ -69,8 +69,6 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 .jm-pill.is-light:hover { background: #e6e3dc; }
 
 /* 누르면 쏙 들어가는 느낌 (모든 버튼·알약) */
-:where(button, .jm-pill, .back-home, .category-button, .view-switch button, .tier-filter button, .s-button, .cq-cta, .cq-plan-cta, .cq-vs-btn, .cq-pop-btn, .cq-ch-card) { -webkit-tap-highlight-color: transparent; }
-:where(button, .jm-pill, .back-home, .s-button, .cq-cta, .cq-plan-cta, .cq-vs-btn, .cq-pop-btn):not(:disabled):active { transform: scale(.96) !important; transition-duration: .08s !important; }
 
 /* ───────── 홈 ───────── */
 .home-page { background: #fff; }
@@ -182,17 +180,11 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 .cq-main { padding-bottom: 0; }
 .cq-head { padding-block: var(--space) 0; row-gap: var(--head-gap); }
 .cq-app { padding-block: var(--head-gap) var(--space); }
-.cq-select .s-fieldset { margin-top: var(--head-gap); }
-.cq-select .cq-ch-order { margin-top: 0; }
-.cq-main .cq-intro, .cq-select .s-body { margin-top: 8px; }
+
+.cq-main .cq-intro { margin-top: 8px; }
 .cq-title { font-size: clamp(34px, 4.4vw, 56px) !important; letter-spacing: -.045em !important; line-height: 1.06; }
 .cq-intro { color: var(--jm-body); }
-.cq-steps-nav { border-top: 0 !important; padding-top: 0; }
-.s-steplist { gap: 8px !important; padding: 5px; border-radius: var(--jm-r-pill); background: var(--jm-surface); width: fit-content; }
-.s-step:not(:last-child)::after { display: none !important; }
-.s-step-btn, .s-step-static { min-height: 36px !important; padding: 0 16px !important; font-weight: 600; transition: background .3s var(--jm-ease), color .2s, box-shadow .3s; }
-.s-step.is-current .s-step-static { background: #fff; color: var(--jm-ink); box-shadow: 0 1px 2px rgba(17, 17, 17, .06), 0 6px 16px rgba(17, 17, 17, .06); }
-.s-step-btn:hover { background: rgba(255, 255, 255, .7); }
+
 .s-surface, .cq-summary { border: 0 !important; border-radius: var(--jm-r-card) !important; background: var(--jm-surface) !important; box-shadow: none !important; }
 .cq-summary .is-total dd { letter-spacing: -.03em; }
 .cq-cta { border-radius: var(--jm-r-pill) !important; transition: transform .3s var(--jm-spring), box-shadow .3s, background .2s !important; }
@@ -202,25 +194,10 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 .s-button-accent:hover:not(:disabled) { background: #000 !important; }
 .s-table-wrap { border: 0 !important; border-radius: 20px !important; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px var(--jm-line); }
 .cq-section > h3, .cq-group > h4 { letter-spacing: -.03em; }
-.cq-ch-card { border: 0 !important; background: var(--jm-surface) !important; box-shadow: none !important; transition: transform .45s var(--jm-ease), box-shadow .45s var(--jm-ease), background .3s !important; }
-.cq-ch-card:hover { background: #f3f1ec !important; box-shadow: var(--jm-shadow) !important; }
-.cq-ch-card.is-on { background: #fff !important; box-shadow: 0 0 0 2px var(--jm-ink), 0 18px 40px rgba(17, 17, 17, .10) !important; }
-.cq-ch-name { letter-spacing: -.04em !important; }
-.s-heading { letter-spacing: -.04em !important; }
-.cq-plan .s-heading { font-size: clamp(28px, 3.4vw, 42px) !important; }
-.cq-plan-eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: var(--jm-r-pill); background: var(--jm-accent-soft); margin-bottom: calc(10px - var(--sp-5)) !important; }
-.cq-add { border-radius: 20px !important; border: 0 !important; background: var(--jm-surface) !important; }
 
-/* 화면이 바뀔 때 들어오는 움직임 (motion.js 가 단계·채널이 바뀔 때만 붙여요) */
-.jm-enter > * { animation: jm-enter .55s var(--jm-ease) both; }
-.jm-enter > *:nth-child(2) { animation-delay: .05s; }
-.jm-enter > *:nth-child(3) { animation-delay: .1s; }
-@keyframes jm-enter { from { opacity: 0; transform: translateY(18px) scale(.99); } }
-.jm-enter .cq-plan-card, .jm-enter .cq-ch-card { animation: jm-card-in .6s var(--jm-spring) both; }
-.jm-enter .cq-plan-card:nth-child(2), .jm-enter .cq-ch-card:nth-child(2) { animation-delay: .06s; }
-.jm-enter .cq-plan-card:nth-child(3), .jm-enter .cq-ch-card:nth-child(3) { animation-delay: .12s; }
-.jm-enter .cq-ch-card:nth-child(4) { animation-delay: .18s; }
-@keyframes jm-card-in { from { opacity: 0; transform: translateY(24px) scale(.97); } }
+.s-heading { letter-spacing: -.04em !important; }
+
+.cq-add { border-radius: 20px !important; border: 0 !important; background: var(--jm-surface) !important; }
 
 /* 숫자가 바뀌면 살짝 튀어요 */
 .jm-bump { display: inline-block; animation: jm-bump .5s var(--jm-spring); }
