@@ -104,7 +104,7 @@ test('quantities follow 계약 기간, SKU and 최소 단위', () => {
   assert.equal(lines['S-TT-SNS'].qty, 12); // 월 항목은 최소 단위(30)가 있어도 개월수를 따름
   assert.equal(lines['S-TT-SNS'].monthlyMinimum, 30);
   assert.equal(lines['S-SD-COST'].qty, 1);
-  assert.equal(core.setSku(state, 0).sku, 3); // 범위 보정 (SKU 는 3개부터)
+  assert.equal(core.setSku(state, 0).sku, 1); // 범위 보정 (SKU 는 1개부터)
   assert.equal(core.setMonths(state, 999).months, 36);
 });
 

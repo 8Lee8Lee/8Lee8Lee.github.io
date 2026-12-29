@@ -71,21 +71,18 @@ const fullQuoteLink = (secondary = true) => `<a class="s-button ${secondary ? 's
 // TODO(패키지): 채널 확장 패키지가 생기면 이 자리에서 “이 패키지를 더 담아 보세요”를 보여 주세요.
 const noServicesAlert = (id, tier) => alertBox({title: `${tier} 단계에는 ${labelOf(id)} 서비스가 포함되지 않아요`, text: `${labelOf(id)} 서비스는 전체 견적에서 확인할 수 있어요.`, actions: fullQuoteLink()});
 
-// SKU·계약 기간을 최소보다 줄이려 하면 그 칸 아래에 빨간 안내를 띄워요.
+// 계약 기간을 최소보다 줄이려 하면 그 칸 아래에 빨간 안내를 띄워요.
 // 안내 글자 자리는 늘 비워 둬서, 글자가 나타나도 칸 높이가 바뀌지 않아요.
 const MIN_WARN = {
-  sku: {min: 'SKU는 3개부터 시작해요. 더 적게 필요하면 따로 연락 주세요.', fixed: 'Beginner·Starter는 SKU 3개로 진행해요. 더 필요하면 따로 연락 주세요.'},
   months: {min: '계약 기간은 6개월부터예요. 더 짧게 원하면 따로 연락 주세요.'},
 };
 // 안내는 한 줄 자리에 마지막으로 누른 것 하나만 보여 줘요 (칸 크기·위치는 그대로).
 let lastWarn = '';
-let skuFixed = false;
 function checkMin(input, delta = 0) {
   const top = input?.dataset.top;
-  if (!top || !(top in MIN_WARN)) return;
+  if (!top) return;
   const next = Number(input.value || 0) + delta;
-  const kind = next < Number(input.min) ? 'min' : top === 'sku' && skuFixed && next > core.LIMITS.sku.min ? 'fixed' : '';
-  const text = kind === 'fixed' && !state.platforms.includes('AMZ') ? '지금 구성은 SKU 3개로 진행해요. 더 필요하면 따로 연락 주세요.' : kind ? MIN_WARN[top][kind] : '';
+  const text = next < Number(input.min) ? MIN_WARN[top]?.min || '' : '';
   if (text && text !== lastWarn) announce(text);
   lastWarn = text;
 }
@@ -300,9 +297,6 @@ function refreshPick() {
 
 function quoteMarkup() {
   let quote = core.buildQuote(catalog, state);
-  // Beginner·Starter 만 있는 견적은 SKU 3개로 고정해요 (더 필요하면 따로 상담).
-  skuFixed = Object.keys(quote.tiers).length > 0 && !Object.values(quote.tiers).some(core.isEditableTier);
-  if (skuFixed && state.sku !== core.LIMITS.sku.min) { state = core.setSku(state, core.LIMITS.sku.min); quote = core.buildQuote(catalog, state); }
   const keys = new Set(quote.lines.map(l => `${l.owner}:${l.itemId}`));
   freshLines = new Set(lastLines ? [...keys].filter(k => !lastLines.has(k)) : []); lastLines = keys;
   const addable = shownAddable(core.addableItems(catalog, state, quote));
@@ -330,7 +324,7 @@ function quoteMarkup() {
       <h3 id="sum-h">견적 요약</h3>
       <section class="cq-controls" aria-labelledby="basis-h">
         <h3 id="basis-h" class="s-vh">견적 기준</h3>
-        ${numberField({id: 'cq-sku', key: 'sku', value: state.sku, min: core.LIMITS.sku.min, max: skuFixed ? core.LIMITS.sku.min : core.LIMITS.sku.max, step: 1, unit: '개', label: 'SKU 개수', attrs: 'data-top="sku"'})}
+        ${numberField({id: 'cq-sku', key: 'sku', value: state.sku, min: core.LIMITS.sku.min, max: core.LIMITS.sku.max, step: 1, unit: '개', label: 'SKU 개수', attrs: 'data-top="sku"'})}
         ${numberField({id: 'cq-months', key: 'months', value: state.months, min: core.LIMITS.months.min, max: core.LIMITS.months.max, step: core.LIMITS.months.step, unit: '개월', label: '계약 기간', attrs: 'data-top="months"', help: '6개월 단위'})}
         <div class="s-field s-field-wide"><label class="s-label" for="cq-customer">받는 분</label><div class="s-textfield"><input id="cq-customer" type="text" maxlength="60" placeholder="회사 또는 브랜드 이름" value="${h(state.customer)}" autocomplete="organization" aria-describedby="cq-customer-help"></div><p class="s-vh" id="cq-customer-help">엑셀 견적서의 “수신” 칸에 들어가요.</p></div>
         <p class="cq-min-warn" id="cq-min-warn">${h(lastWarn)}</p>

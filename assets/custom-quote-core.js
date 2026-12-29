@@ -15,7 +15,7 @@ export const FIXED_TIERS = ['Beginner', 'Starter']; // 기본 구성 고정 (기
 export const QTY_EDITABLE_IN_FIXED = ['SD']; // 고정 단계에서도 수량은 바꿀 수 있는 분류 (시딩)
 export const VAT_RATE = 0.1;
 // 계약 기간은 6개월 단위(6·12·18…)로만 움직여요. 월 정액·성과 수수료 줄의 개월수도 같은 단위예요.
-export const LIMITS = {sku: {min: 3, max: 999}, months: {min: 6, max: 36, step: 6}}; // SKU 3개·계약 6개월보다 적으면 따로 상담해요
+export const LIMITS = {sku: {min: 1, max: 999}, months: {min: 6, max: 36, step: 6}}; // 계약 6개월보다 짧으면 따로 상담해요. SKU 는 1개부터 자유롭게
 export const DEFAULTS = {sku: 3, months: 6};
 
 // 견적 계산에서는 모르는 분류를 '기타'로 묶어요 (catalog.js 의 categoryCode 기본값).
