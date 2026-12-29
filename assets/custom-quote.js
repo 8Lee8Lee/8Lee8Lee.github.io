@@ -6,6 +6,7 @@ import * as core from './custom-quote-core.js';
 import {buildQuoteXlsx, COMPANY, VALIDITY, quoteNotes} from './quote-sheet.js';
 import {XLSX_MIME} from './xlsx.js';
 import {floatDollars} from './dollar-float.js';
+import {flyStage} from './stage-rocket.js';
 
 const app = document.getElementById('cq-app');
 const statusEl = document.getElementById('data-status');
@@ -369,14 +370,15 @@ function stageSteps(quote) {
     {done: wide, title: '서비스 넓히기', act: info ? 'grow-add' : 'grow-ask', how: `${info ? `${info.name} 서비스나 ` : ''}다른 채널 서비스를 하나 더 담아 주세요.`},
   ];
 }
+const STAGE_SAY = ['발사 준비 중이에요', '로켓이 출발했어요', '산을 오르고 있어요', '우주에 도착했어요'];
 function stageMarkup(quote) {
   const steps = stageSteps(quote), at = steps.findIndex(st => !st.done), level = at < 0 ? steps.length : at, next = steps[level];
   const items = steps.map((st, i) => {
     const now = i === level - 1, cls = `cq-stage-step${st.done ? ' is-done' : ''}${now ? ' is-now' : ''}${i === level ? ' is-next' : ''}`;
     return `<li class="${cls}"${now ? ' aria-current="step"' : ''}><button type="button" class="cq-stage-btn" data-action="${st.act}" data-key="stage-${i + 1}"><span class="cq-stage-top"><span class="cq-stage-dot" aria-hidden="true">${st.done ? ICON.check : ''}</span><span class="cq-stage-no">${i + 1}단계</span></span><strong>${h(st.title)}${st.done ? '<span class="s-vh"> (완료)</span>' : ''}</strong></button></li>`;
   }).join('');
-  return `<section class="cq-stage" aria-labelledby="stage-h">
-    <div class="cq-stage-head"><h2 id="stage-h">${level ? `지금 <em>${level}단계</em>예요` : '아직 <em>시작 전</em>이에요'}</h2>
+  return `<section class="cq-stage" data-level="${level}" aria-labelledby="stage-h">
+    <div class="cq-stage-head"><h2 id="stage-h"><em>${level ? `지금 ${level}단계` : '아직 시작 전'}</em> ${STAGE_SAY[level]}</h2>
     <p>${next ? `<strong>${level + 1}단계로 올라가려면</strong> ${h(next.how)}` : '세 단계를 모두 마쳤어요. 최종 금액을 확인해 보세요.'}</p></div>
     <ol class="cq-stage-list">${items}</ol>
   </section>`;
@@ -750,6 +752,8 @@ function render() {
   try { app.innerHTML = markup; } finally { rendering = false; }
   app.setAttribute('aria-busy', String(!catalog));
   floatDollars(app.querySelector('.cq-empty'));
+  const stage = app.querySelector('.cq-stage');
+  flyStage(stage, Number(stage?.dataset.level));
   rollReach(app);
   if (pendingFocus === 'heading') { app.querySelector('[data-heading]')?.focus({preventScroll: true}); pendingFocus = null; }
   else if (focused) app.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus({preventScroll: true});
