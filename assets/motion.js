@@ -70,12 +70,12 @@
   // ── 맞춤 견적: 숫자 굴림 ──
   const app = document.getElementById('cq-app');
   if (!app) return;
-  const NUM = '.cq-summary dd, .cq-quote-main td.num strong';
+  const NUM = '.cq-summary dd, .cq-item-amt strong';
   const seen = new Map();
   const keyOf = el => {
     if (el.matches('.cq-summary dd')) return `sum:${el.previousElementSibling?.textContent || ''}`;
-    const row = el.closest('tr');
-    return `row:${row?.querySelector('[data-line]')?.dataset.line || row?.querySelector('th')?.textContent || ''}`;
+    const row = el.closest('.cq-item');
+    return `row:${row?.querySelector('[data-line]')?.dataset.line || row?.querySelector('.cq-item-name')?.textContent || ''}`;
   };
   const digits = t => { const d = String(t).replace(/[^0-9]/g, ''); return d ? Number(d) : null; };
   function roll(el, from, to) {

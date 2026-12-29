@@ -181,9 +181,7 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 .cq-head { padding-block: var(--space) 0; row-gap: var(--head-gap); }
 .cq-app { padding-block: var(--head-gap) var(--space); }
 
-.cq-main .cq-intro { margin-top: 8px; }
 .cq-title { font-size: clamp(34px, 4.4vw, 56px) !important; letter-spacing: -.045em !important; line-height: 1.06; }
-.cq-intro { color: var(--jm-body); }
 
 .s-surface, .cq-summary { border: 0 !important; border-radius: var(--jm-r-card) !important; background: var(--jm-surface) !important; box-shadow: none !important; }
 .cq-summary .is-total dd { letter-spacing: -.03em; }
@@ -192,8 +190,6 @@ body { background: var(--jm-bg); color: var(--jm-ink); -webkit-font-smoothing: a
 .s-button { border-radius: var(--jm-r-pill); }
 .s-button-accent { background: var(--jm-ink) !important; border-color: var(--jm-ink) !important; color: #fff !important; }
 .s-button-accent:hover:not(:disabled) { background: #000 !important; }
-.s-table-wrap { border: 0 !important; border-radius: 20px !important; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px var(--jm-line); }
-.cq-section > h3, .cq-group > h4 { letter-spacing: -.03em; }
 
 .s-heading { letter-spacing: -.04em !important; }
 
