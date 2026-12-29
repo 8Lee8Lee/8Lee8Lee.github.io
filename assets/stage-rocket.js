@@ -42,18 +42,21 @@ function measure() {
   const host = root.parentElement, list = host?.querySelector('.cq-stage-list');
   if (!list) return;
   const at = host.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
-  const rects = [...list.children].map(li => li.getBoundingClientRect()), xs = rects.map(r => r.left - at.left + r.width / 2);
-  const w = Math.round(at.width), h = Math.round(at.height), floor = Math.round(rects[0].top - at.top - 6), step = xs[1] - xs[0];
+  const rects = [...list.children].map(li => li.getBoundingClientRect()), names = [...list.children].map(li => li.firstElementChild.getBoundingClientRect());
   const top = Number.parseFloat(getComputedStyle(host).getPropertyValue('--sky-top')) || 0; // 좁은 화면에서는 글 아래부터 하늘
+  const beside = !top; // 넓은 화면: 이름표가 그림 오른쪽. 좁은 화면: 이름표가 그림 아래
+  const xs = rects.map((r, i) => (beside ? (r.left + names[i].left) / 2 : r.left + r.width / 2) - at.left);
+  const w = Math.round(at.width), h = Math.round(at.height), step = xs[1] - xs[0];
+  const floor = Math.round(beside ? h - 12 : names[0].top - at.top - 4);
   if (box && box.w === w && box.h === h && box.floor === floor && box.step === step && box.dpr === dpr) return;
-  const s = Math.min(1.25, (floor - top) / 172, step / 172);
+  const s = Math.min(1.25, (floor - top) / 168, step / 172);
   canvas.width = w * dpr; canvas.height = h * dpr;
   const [a, b, c] = xs, moon = [c, floor - 84 * s], entry = orbitAt({moon, s}, 0).at;
   const s0 = [a, floor - 55 * s], s1 = [a, floor - 100 * s], s2 = [b - 16 * s, floor - 122 * s];
   const legs = [
     [s0, [a, mix(s0[1], s1[1], .3)], [a, mix(s0[1], s1[1], .7)], s1],
-    [s1, [a, s1[1] - 48 * s], [mix(a, b, .5), floor - 40 * s], s2],
-    [s2, [b + step * .16, s2[1] - 40 * s], [mix(b, c, .5), floor - 30 * s], entry],
+    [s1, [a, s1[1] - 48 * s], [mix(a, b, .5), floor - 84 * s], s2],
+    [s2, [b + step * .16, s2[1] - 40 * s], [mix(b, c, .5), floor - 76 * s], entry],
   ].map(leg => Array.from({length: 61}, (_, i) => bez(leg, i / 60)));
   box = {w, h, floor, step, dpr, s, xs, moon, legs, dots: dotted(legs, 9 * Math.max(.7, s))};
   stars = Array.from({length: Math.round(w * h / 2600)}, () => ({x: (1 - Math.random() ** 1.7) * w, y: Math.random() * h, r: rand(.4, 1.3), tw: rand(.6, 2.4), at: rand(0, 7)}));
