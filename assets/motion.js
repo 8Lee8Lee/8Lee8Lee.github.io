@@ -72,6 +72,7 @@
   if (!app) return;
   const NUM = '.cq-summary dd, .cq-item-amt strong';
   const seen = new Map();
+  const rolling = new WeakSet(); // 굴러가는 중인 금액. 중간 숫자를 진짜 금액으로 잘못 읽지 않게 건너뛰어요
   const keyOf = el => {
     if (el.matches('.cq-summary dd')) return `sum:${el.previousElementSibling?.textContent || ''}`;
     const row = el.closest('.cq-item');
@@ -83,17 +84,19 @@
     if (!node) return;
     const text = node.nodeValue, start = performance.now(), dur = 520;
     const fmt = v => text.replace(/[\d,]+/, Math.round(v).toLocaleString('en-US'));
+    rolling.add(el);
     el.classList.remove('jm-bump'); void el.offsetWidth; el.classList.add('jm-bump');
     const tick = now => {
       if (!node.isConnected) return;
       const t = Math.min(1, (now - start) / dur), ease = 1 - Math.pow(1 - t, 3);
       node.nodeValue = t < 1 ? fmt(from + (to - from) * ease) : text;
-      if (t < 1) requestAnimationFrame(tick);
+      if (t < 1) requestAnimationFrame(tick); else rolling.delete(el);
     };
     requestAnimationFrame(tick);
   }
   function scanNumbers(animate) {
     app.querySelectorAll(NUM).forEach(el => {
+      if (rolling.has(el)) return;
       const key = keyOf(el), value = digits(el.textContent);
       if (value === null) return;
       const before = seen.get(key);
