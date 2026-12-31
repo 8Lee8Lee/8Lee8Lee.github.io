@@ -15,7 +15,7 @@
   addEventListener('scroll', onScroll, {passive: true}); onScroll();
 
   // ── 카드 기울기 + 빛 ──
-  const TILT = '.price-card, .quote-hero-note, .cq-ch-card, .cq-plan-card, .cq-vs-card';
+  const TILT = '.price-card, .quote-hero-note';
   const MAX = 6;
   let active = null, frame = 0, last = null;
   function apply() {
@@ -55,7 +55,7 @@
   document.addEventListener('pointerdown', () => { if (active) active.style.transform = ''; }, true);
 
   // ── 큰 버튼이 마우스 쪽으로 살짝 ──
-  const MAGNET = '.jm-pill.is-dark, .cq-cta, .cq-vs-btn';
+  const MAGNET = '.jm-pill.is-dark, .cq-cta';
   document.addEventListener('pointermove', e => {
     if (!fine.matches) return;
     const el = e.target.closest?.(MAGNET);
@@ -67,21 +67,16 @@
     el.style.translate = `${(dx * 8).toFixed(1)}px ${(dy * 6).toFixed(1)}px`;
   }, {passive: true});
 
-  // ── 맞춤 견적: 화면 전환 + 숫자 굴림 ──
+  // ── 맞춤 견적: 숫자 굴림 ──
   const app = document.getElementById('cq-app');
   if (!app) return;
-  const signature = () => {
-    const step = document.querySelector('#cq-steps .is-current')?.textContent || '';
-    const sub = app.querySelector('.cq-plan-eyebrow')?.textContent || '';
-    return `${step}|${sub}`;
-  };
-  let lastSig = signature();
-  const NUM = '.cq-summary dd, .cq-quote-main td.num strong';
+  const NUM = '.cq-summary dd, .cq-item-amt strong';
   const seen = new Map();
+  const rolling = new WeakSet(); // 굴러가는 중인 금액. 중간 숫자를 진짜 금액으로 잘못 읽지 않게 건너뛰어요
   const keyOf = el => {
     if (el.matches('.cq-summary dd')) return `sum:${el.previousElementSibling?.textContent || ''}`;
-    const row = el.closest('tr');
-    return `row:${row?.querySelector('[data-line]')?.dataset.line || row?.querySelector('th')?.textContent || ''}`;
+    const row = el.closest('.cq-item');
+    return `row:${row?.querySelector('[data-line]')?.dataset.line || row?.querySelector('.cq-item-name')?.textContent || ''}`;
   };
   const digits = t => { const d = String(t).replace(/[^0-9]/g, ''); return d ? Number(d) : null; };
   function roll(el, from, to) {
@@ -89,17 +84,19 @@
     if (!node) return;
     const text = node.nodeValue, start = performance.now(), dur = 520;
     const fmt = v => text.replace(/[\d,]+/, Math.round(v).toLocaleString('en-US'));
+    rolling.add(el);
     el.classList.remove('jm-bump'); void el.offsetWidth; el.classList.add('jm-bump');
     const tick = now => {
       if (!node.isConnected) return;
       const t = Math.min(1, (now - start) / dur), ease = 1 - Math.pow(1 - t, 3);
       node.nodeValue = t < 1 ? fmt(from + (to - from) * ease) : text;
-      if (t < 1) requestAnimationFrame(tick);
+      if (t < 1) requestAnimationFrame(tick); else rolling.delete(el);
     };
     requestAnimationFrame(tick);
   }
   function scanNumbers(animate) {
     app.querySelectorAll(NUM).forEach(el => {
+      if (rolling.has(el)) return;
       const key = keyOf(el), value = digits(el.textContent);
       if (value === null) return;
       const before = seen.get(key);
@@ -110,13 +107,6 @@
   scanNumbers(false);
   // 우리 숫자 굴림은 글자(characterData)만 바꿔서, 아래 감시(childList)에는 걸리지 않아요.
   new MutationObserver(() => {
-    const sig = signature();
-    if (sig !== lastSig) {
-      lastSig = sig; seen.clear(); scanNumbers(false);
-      app.classList.remove('jm-enter'); void app.offsetWidth; app.classList.add('jm-enter');
-      clearTimeout(app._jmEnter); app._jmEnter = setTimeout(() => app.classList.remove('jm-enter'), 900);
-      return;
-    }
     scanNumbers(true);
   }).observe(app, {childList: true, subtree: true});
 })();

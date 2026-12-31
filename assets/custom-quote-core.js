@@ -15,7 +15,7 @@ export const FIXED_TIERS = ['Beginner', 'Starter']; // 기본 구성 고정 (기
 export const QTY_EDITABLE_IN_FIXED = ['SD']; // 고정 단계에서도 수량은 바꿀 수 있는 분류 (시딩)
 export const VAT_RATE = 0.1;
 // 계약 기간은 6개월 단위(6·12·18…)로만 움직여요. 월 정액·성과 수수료 줄의 개월수도 같은 단위예요.
-export const LIMITS = {sku: {min: 3, max: 999}, months: {min: 6, max: 36, step: 6}}; // SKU 3개·계약 6개월보다 적으면 따로 상담해요
+export const LIMITS = {sku: {min: 1, max: 999}, months: {min: 6, max: 36, step: 6}}; // 계약 6개월보다 짧으면 따로 상담해요. SKU 는 1개부터 자유롭게
 export const DEFAULTS = {sku: 3, months: 6};
 
 // 견적 계산에서는 모르는 분류를 '기타'로 묶어요 (catalog.js 의 categoryCode 기본값).
@@ -28,17 +28,15 @@ const rank = tier => TIER_ORDER.indexOf(tier);
 export const isEditableTier = tier => rank(tier) >= rank('Pro');
 export const ownerOfCategory = category => PLATFORMS.find(p => p.categories.includes(categoryCode(category)))?.id || 'COMMON';
 
-// ───────── 1. 구성 고르기 ─────────
-// 채널마다 카드에서 바로 골라요. 고른 값(picks)은 둘 중 하나예요.
-//   · 단계 이름 (Beginner·Starter·Pro·Master): 그 단계의 기본 구성이 견적에 들어가요.
-//   · PACKAGE: 단계 구성 없이, 손님이 고른 패키지만 견적에 들어가요 (직접 추가로 담아요).
-export const PACKAGE = 'PACKAGE';
+// ───────── 1. 단계 구성 ─────────
+// 질문 하나로 담는 단계 구성. 한 번에 하나만 고르고, 고르면 아래 채널이 모두 그 단계가 돼요.
+export const PLAN_PLATFORMS = {Beginner: ['AMZ'], Starter: ['AMZ'], Pro: ['AMZ', 'META', 'SHP'], Master: ['AMZ', 'META', 'SHP', 'TT']};
 
 // ───────── 2. 상태 ─────────
 export function newState() {
-  return {phase: 'select', platforms: [], picks: {}, upgrades: {}, tiers: {}, sku: DEFAULTS.sku, months: DEFAULTS.months, customer: '', edits: {}};
+  return {platforms: [], picks: {}, upgrades: {}, tiers: {}, sku: DEFAULTS.sku, months: DEFAULTS.months, customer: '', edits: {}};
 }
-// 채널이 고른 단계 (패키지만 고른 채널·아직 안 고른 채널은 null)
+// 채널이 고른 단계 (아직 안 고른 채널은 null)
 export const pickedTier = (state, platformId) => (TIER_ORDER.includes(state.picks?.[platformId]) ? state.picks[platformId] : null);
 export const isDecided = (state, platformId) => !!state.picks?.[platformId];
 export const allDecided = state => state.platforms.length > 0 && state.platforms.every(id => isDecided(state, id));
@@ -71,8 +69,8 @@ function settle(state, {preserveSelections = false} = {}) {
   if (common) tiers.COMMON = common;
   const edits = {};
   for (const [owner, value] of Object.entries(state.edits || {})) {
-    // 단계가 그대로면 모든 수정 내역을 유지해요. 'EXTRA'(직접 더 담은 것)는 고른 채널이 하나라도 있으면 유지.
-    if (owner === 'EXTRA' ? Object.keys(picks).length > 0 : tiers[owner] && tiers[owner] === state.tiers?.[owner]) edits[owner] = value;
+    // 단계가 그대로면 모든 수정 내역을 유지해요. 'EXTRA'(직접 더 담은 것)는 단계와 상관없이 늘 유지.
+    if (owner === 'EXTRA' || (tiers[owner] && tiers[owner] === state.tiers?.[owner])) edits[owner] = value;
     else if (preserveSelections && tiers[owner] && isEditableTier(tiers[owner])) {
       // 다음 단계에서는 새 기본 구성을 쓰되, 직접 담은 서비스와 지정한 수량은 유지해요.
       edits[owner] = {added: [...(value.added || [])], removed: [], qty: {...value.qty}};
@@ -97,10 +95,9 @@ export function clearUpgrade(state, platformId) {
 export function togglePlatform(state, id) {
   if (!platformById(id)) return state;
   const platforms = state.platforms.includes(id) ? state.platforms.filter(p => p !== id) : [...state.platforms, id];
-  const next = settle({...state, platforms});
-  return platforms.length ? next : {...next, phase: 'select'};
+  return settle({...state, platforms});
 }
-// 채널의 단계를 고르거나(pickTier), 패키지만 쓰기로 하거나(pickPackage), 고른 것을 지워요(clearPick).
+// 채널의 단계를 고르거나(pickTier) 고른 것을 지워요(clearPick).
 function setPick(state, platformId, value) {
   if (!state.platforms.includes(platformId)) return state;
   const picks = {...state.picks}; if (value) picks[platformId] = value; else delete picks[platformId];
@@ -108,8 +105,13 @@ function setPick(state, platformId, value) {
   return settle({...state, picks, upgrades});
 }
 export const pickTier = (state, platformId, tier) => (TIER_ORDER.includes(tier) ? setPick(state, platformId, tier) : state);
-export const pickPackage = (state, platformId) => setPick(state, platformId, PACKAGE);
 export const clearPick = (state, platformId) => setPick(state, platformId, null);
+// 단계 구성을 통째로 바꿔요 (null 이면 빼기). 따로 담은 서비스(EXTRA)는 그대로 남아요.
+export function applyPlan(state, tier) {
+  const platforms = PLAN_PLATFORMS[tier] || [];
+  return settle({...state, platforms, picks: Object.fromEntries(platforms.map(id => [id, tier])), upgrades: {}});
+}
+export const planOf = state => TIER_ORDER.find(tier => PLAN_PLATFORMS[tier].length === state.platforms.length && PLAN_PLATFORMS[tier].every(id => state.picks?.[id] === tier)) || null;
 export function clampInt(value, {min, max}) {
   const n = Math.round(Number(value));
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min;
@@ -313,15 +315,13 @@ export function buildQuote(catalog, state) {
     }
   }
   // 기본 구성 밖에서 따로 더 담은 서비스. 다른 채널 서비스도 담을 수 있어요 (Beginner·Starter 도 더 담기는 돼요).
-  // 패키지만 고른 견적은 단계가 없으니, 직접 담은 줄은 자유롭게 바꿀 수 있는 단계(Pro)로 다뤄요.
-  const extraTier = owners.map(o => o.tier).sort((a, b) => rank(b) - rank(a))[0] || (Object.keys(state.picks || {}).length ? 'Pro' : null);
-  if (extraTier) {
-    const edits = editsOf(state, 'EXTRA');
-    for (const id of edits.added) {
-      const item = allItems.get(id);
-      if (!item || lines.some(l => l.itemId === id)) continue;
-      lines.push(makeLine(catalog, state, item, {pricing: item, tierQty: 1, owner: 'EXTRA', ownerTier: extraTier, edits, added: true}));
-    }
+  // 단계 구성 없이 담은 견적은 단계가 없으니, 직접 담은 줄은 자유롭게 바꿀 수 있는 단계(Pro)로 다뤄요.
+  const extraTier = owners.map(o => o.tier).sort((a, b) => rank(b) - rank(a))[0] || 'Pro';
+  const extra = editsOf(state, 'EXTRA');
+  for (const id of extra.added) {
+    const item = allItems.get(id);
+    if (!item || lines.some(l => l.itemId === id)) continue;
+    lines.push(makeLine(catalog, state, item, {pricing: item, tierQty: 1, owner: 'EXTRA', ownerTier: extraTier, edits: extra, added: true}));
   }
   lines.sort((a, b) => GROUP_ORDER.indexOf(a.category) - GROUP_ORDER.indexOf(b.category));
   const sections = [
@@ -362,7 +362,6 @@ export const PICK_SORTS = [['default', '기본 순서'], ['priceAsc', '가격 �
 
 export function addableItems(catalog, state, quote = buildQuote(catalog, state)) {
   const editableOwners = Object.entries(quote.tiers).filter(([, tier]) => isEditableTier(tier)).map(([id]) => id);
-  if (!Object.keys(state.picks || {}).length) return [];
   const inQuote = new Set(quote.lines.map(l => l.itemId));
   const packageTitles = new Map(); // 서비스 → 이미 견적에 담긴 패키지 이름 (패키지에 포함된 서비스는 따로 금액을 더하지 않아요)
   for (const line of quote.lines) {
