@@ -510,6 +510,7 @@ function sheetLine(l) {
 // 회사·이름·이메일·전화번호·마케팅 예산을 남기면 할인가로, 건너뛰면 정가로 견적을 보여 주고 내려받아요.
 // ⚠ 지금은 남긴 정보를 어디로도 보내지 않아요 (이 화면과 엑셀 ‘받는 분’에만 써요). 받아 보려면 시트 연결(Apps Script 주소)이 필요해요.
 let lead = null, leadSkipped = false;
+let leadDraft = {}; // X로 닫았다 다시 열어도 적던 내용이 남아 있게 (이 화면에서만 기억)
 // ⚠ 보유 기간은 회사 개인정보 처리방침에 맞춰 바꿔 주세요.
 const PRIVACY_KEEP = '상담이 끝난 뒤 1년';
 const BUDGETS = ['월 500만 원 미만', '월 500만~1,000만 원', '월 1,000만~3,000만 원', '월 3,000만 원 이상', '아직 정하지 않았어요'];
@@ -527,8 +528,9 @@ function leadMarkup(quote) {
   const save = -quote.discount.total;
   const f = (id, label, input) => `<div class="cq-lead-field"><label for="${id}">${label}</label>${input}</div>`;
   return `<div class="cq-lead" role="dialog" aria-modal="true" aria-labelledby="lead-h"><form class="cq-lead-card" data-lead-form novalidate>
+    <button type="button" class="cq-lead-x" data-close aria-label="닫기">${ICON.close}</button>
     <p class="cq-lead-eyebrow">정글메이커와 함께</p>
-    <h3 id="lead-h">미국 진출에<br>합류하세요</h3>
+    <h3 id="lead-h">미국 진출에 <br>합류하세요</h3>
     <p class="cq-lead-sub">정보를 남기면 할인된 견적을 바로 보여드려요.</p>
     ${save > 0 ? `<p class="cq-lead-save">지금 견적이면 <strong data-roll-to="${save}">${won(0)}</strong> 할인돼요</p>` : ''}
     ${f('lead-company', '회사', `<input id="lead-company" name="company" type="text" maxlength="60" autocomplete="organization" required value="${h(lead?.company || state.customer || '')}" placeholder="회사 또는 브랜드 이름">`)}
@@ -639,6 +641,10 @@ function ensureModal() {
     // Tab 으로 칸을 옮기는 도중에 창을 다시 그리면 안 돼서, 포커스 이동이 끝난 뒤에 반영해요.
     setTimeout(() => (dialog.open ? refreshSheet() : render()));
   });
+  dialog.addEventListener('input', event => {
+    const el = event.target;
+    if (el.closest('[data-lead-form]')) leadDraft[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+  });
   dialog.addEventListener('submit', event => {
     if (!event.target.matches('[data-lead-form]')) return;
     event.preventDefault(); submitLead(event.target);
@@ -651,7 +657,7 @@ function ensureModal() {
     if (modalOpener) app.querySelector(`[data-key="${CSS.escape(modalOpener)}"]`)?.focus({preventScroll: true});
   });
   modalEl.addEventListener('click', event => {
-    if (event.target === modalEl) return modalEl.close(); // 어두운 바깥을 누르면 닫기
+    if (event.target === modalEl || event.target.matches('.cq-lead')) return modalEl.close(); // 어두운 바깥을 누르면 닫기
     const button = event.target.closest('button');
     if (!button) return;
     if (button.dataset.step) {
@@ -737,7 +743,10 @@ function showSheet({fresh = false} = {}) {
   if (!quote.lines.length) return modalEl?.close();
   showModal(detailMarkup(quote), {narrow: true, keep: !fresh});
   modalEl.classList.toggle('has-lead', !!modalEl.querySelector('.cq-lead'));
-  if (modalEl.querySelector('.cq-lead')) {
+  const cover = modalEl.querySelector('.cq-lead');
+  if (cover) {
+    for (const el of cover.parentElement.children) if (el !== cover) el.inert = true; // 뒤의 견적은 눌리지 않게
+    for (const [id, value] of Object.entries(leadDraft)) { const el = cover.querySelector(`#${id}`); if (el) el[el.type === 'checkbox' ? 'checked' : 'value'] = value; }
     modalEl.scrollTop = 0; modalEl.querySelector('.cq-lead input')?.focus({preventScroll: true});
     const n = modalEl.querySelector('.cq-lead [data-roll-to]');
     if (n) setTimeout(() => rollNumber(n, 0, Number(n.dataset.rollTo), 1200), 250);
